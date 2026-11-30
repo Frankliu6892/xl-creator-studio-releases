@@ -397,7 +397,200 @@ async function createWindow() {
 
   mainWindow.on("closed", () => {
     mainWindow = null;
+    if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
+      try { liveManagerWindow.close(); } catch (e) {}
+    }
   });
+
+  // Companion TikTok LIVE Manager / Seller Center LIVE Console Window + Live DOM Telemetry Reader
+  let liveManagerWindow = null;
+  let liveManagerPollTimer = null;
+
+  const LIVE_MANAGER_OBSERVER_SCRIPT = `
+    (function() {
+      try {
+        var out = { managerLinked: true, newChats: [] };
+        var host = location.hostname || '';
+        if (/login|passport/i.test(location.pathname || '')) {
+          out.statusText = 'Sign in to TikTok LIVE Manager window...';
+          return out;
+        }
+        out.statusText = host.indexOf('seller') !== -1 ? 'TikTok Shop Console Linked' : 'TikTok LIVE Manager Linked';
+
+        // 1. Scan visible KPI label/value pairs (Orders, Viewers, Buyers, GMV)
+        var parseCompactInt = function(raw) {
+          var s = String(raw || '').replace(/,/g, '').trim();
+          var m = s.match(/^([0-9]+(?:\\.[0-9]+)?)\\s*([kKmM])?$/);
+          if (!m) return null;
+          var n = parseFloat(m[1]);
+          if (!isFinite(n)) return null;
+          var suf = (m[2] || '').toLowerCase();
+          if (suf === 'k') n *= 1000;
+          if (suf === 'm') n *= 1000000;
+          return Math.round(n);
+        };
+
+        var allLeaf = Array.from(document.querySelectorAll('div, span, p, dt, th, label'));
+        for (var i = 0; i < allLeaf.length && i < 1600; i++) {
+          var el = allLeaf[i];
+          if (el.children.length > 1) continue;
+          var t = (el.textContent || '').trim();
+          if (!t || t.length > 36) continue;
+
+          if (/^(LIVE orders|Paid orders|Created orders|Orders|Items sold|Units sold)$/i.test(t)) {
+            var sib = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            var valTxt = sib ? (sib.textContent || '').trim() : '';
+            var parsedOrd = parseCompactInt(valTxt);
+            if (parsedOrd !== null) out.ordersTotal = parsedOrd;
+          } else if (/^(Current viewers|Concurrent viewers|Viewers)$/i.test(t)) {
+            var sibV = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            var parsedV = parseCompactInt(sibV ? sibV.textContent : '');
+            if (parsedV !== null) out.viewers = parsedV;
+          } else if (/^(Buyers|Customers)$/i.test(t)) {
+            var sibB = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            var parsedB = parseCompactInt(sibB ? sibB.textContent : '');
+            if (parsedB !== null) out.buyersTotal = parsedB;
+          } else if (/^(GMV|LIVE GMV|Direct GMV)$/i.test(t)) {
+            var sibG = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            var gTxt = sibG ? (sibG.textContent || '').trim() : '';
+            if (/^\\$[0-9,.]+/.test(gTxt)) out.gmvText = gTxt.split(/\\s+/)[0];
+          }
+        }
+
+        // 2. Detect Active / Pinned Product Title & Price in LIVE Manager Product List
+        var pinBadges = allLeaf.filter(function(n) {
+          var tx = (n.textContent || '').trim();
+          return /^(Pinned|Pinning|Promoting|CurrentPinned)$/i.test(tx);
+        });
+        if (pinBadges.length > 0) {
+          var card = pinBadges[0].closest('tr, li, [class*="product"], [class*="item"], [class*="card"]') || pinBadges[0].parentElement?.parentElement;
+          if (card) {
+            var cardText = (card.innerText || '').split(/\\r?\\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+            var priceLine = cardText.find(function(s){ return /^\\$[0-9]+(?:\\.[0-9]{2})?/.test(s); }) || '';
+            var titleLine = cardText.find(function(s){
+              return s.length >= 8 && !/^(Pinned|Pinning|Promoting|Unpin|Flash|Stock|Sold|\\$)/i.test(s);
+            }) || '';
+            var numLine = cardText.find(function(s){ return /^#?[0-9]{1,3}$/.test(s); }) || '';
+            if (titleLine) {
+              out.pinnedProduct = {
+                title: titleLine.slice(0, 72),
+                price: priceLine.match(/^\\$[0-9]+(?:\\.[0-9]{2})?/)?.[0] || '',
+                index: numLine.replace('#', '')
+              };
+            }
+          }
+        }
+
+        // 3. Detect Active Flash Sale / Flash Deal Countdown (MM:SS or HH:MM:SS)
+        var bodyTxt = document.body ? (document.body.innerText || '') : '';
+        var flashMatch = bodyTxt.match(/Flash\\s*(?:Sale|Deal|Price)[\\s\\S]{0,60}?\\b(?:(\\d{1,2}):)?(\\d{2}):(\\d{2})\\b/i);
+        if (flashMatch) {
+          var hh = parseInt(flashMatch[1] || '0', 10) || 0;
+          var mm = parseInt(flashMatch[2] || '0', 10) || 0;
+          var ss = parseInt(flashMatch[3] || '0', 10) || 0;
+          var rem = hh * 3600 + mm * 60 + ss;
+          if (rem > 0 && rem < 86400) out.flashRemainingSec = rem;
+        }
+
+        // 4. Extract Recent Chat Rows for Live A/B Poll Voting
+        window.__xlSeenDomChatIds = window.__xlSeenDomChatIds || [];
+        var chatNodes = document.querySelectorAll('[data-e2e*="chat-message"], [class*="ChatMessage"], [class*="chat-item"], [class*="comment-item"]');
+        for (var c = Math.max(0, chatNodes.length - 25); c < chatNodes.length; c++) {
+          var cn = chatNodes[c];
+          var rawLine = (cn.innerText || '').replace(/\\s+/g, ' ').trim();
+          if (!rawLine || rawLine.length > 180) continue;
+          if (window.__xlSeenDomChatIds.indexOf(rawLine) !== -1) continue;
+          window.__xlSeenDomChatIds.push(rawLine);
+          if (window.__xlSeenDomChatIds.length > 120) window.__xlSeenDomChatIds.shift();
+          var parts = rawLine.split(':');
+          var author = parts.length > 1 ? parts[0].trim().slice(0, 32) : 'viewer';
+          var msg = parts.length > 1 ? parts.slice(1).join(':').trim() : rawLine;
+          if (msg) out.newChats.push({ author: author, comment: msg });
+        }
+
+        // 5. Detect RTMPS Server URL & Stream Key if Stream Setup Modal is Open
+        var inputs = Array.from(document.querySelectorAll('input'));
+        for (var k = 0; k < inputs.length; k++) {
+          var val = (inputs[k].value || '').trim();
+          if (/^rtmps?:\\/\\//i.test(val)) {
+            out.detectedRtmpsUrl = val;
+            if (inputs[k + 1] && (inputs[k + 1].value || '').trim().length >= 8) {
+              out.detectedStreamKey = (inputs[k + 1].value || '').trim();
+            }
+          }
+        }
+        return out;
+      } catch (err) {
+        return null;
+      }
+    })();
+  `;
+
+  global.xlLiveManagerController = {
+    isOpen: () => Boolean(liveManagerWindow && !liveManagerWindow.isDestroyed()),
+    openWindow: (target = "livecenter") => {
+      const targetUrl =
+        target === "shop_console"
+          ? "https://seller-us.tiktok.com/compass/live-Streaming"
+          : "https://livecenter.tiktok.com/";
+
+      if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
+        liveManagerWindow.loadURL(targetUrl).catch(() => {});
+        if (liveManagerWindow.isMinimized()) liveManagerWindow.restore();
+        liveManagerWindow.focus();
+        return { open: true, url: targetUrl };
+      }
+
+      liveManagerWindow = new BrowserWindow({
+        title: "TikTok LIVE Manager — Linked to XL Creator Studio",
+        width: 1180,
+        height: 840,
+        backgroundColor: "#0b101b",
+        autoHideMenuBar: true,
+        icon: path.join(__dirname, "assets", "icon.ico"),
+        webPreferences: {
+          partition: "persist:tiktok_live_manager",
+          contextIsolation: true,
+          nodeIntegration: false,
+          backgroundThrottling: false
+        }
+      });
+
+      // Standard Chromium UA string so TikTok's web bundle serves its desktop console cleanly
+      const cleanUa = liveManagerWindow.webContents
+        .getUserAgent()
+        .replace(/\s*Electron\/[^\s]+/i, "")
+        .replace(/\s*xl-creator-studio\/[^\s]+/i, "");
+      liveManagerWindow.webContents.setUserAgent(cleanUa);
+      liveManagerWindow.loadURL(targetUrl).catch(() => {});
+
+      if (liveManagerPollTimer) clearInterval(liveManagerPollTimer);
+      liveManagerPollTimer = setInterval(() => {
+        if (!liveManagerWindow || liveManagerWindow.isDestroyed()) return;
+        liveManagerWindow.webContents
+          .executeJavaScript(LIVE_MANAGER_OBSERVER_SCRIPT)
+          .then((patch) => {
+            if (patch && typeof global.xlIngestLiveTelemetry === "function") {
+              global.xlIngestLiveTelemetry(patch);
+            }
+          })
+          .catch(() => {});
+      }, 1500);
+
+      liveManagerWindow.on("closed", () => {
+        if (liveManagerPollTimer) {
+          clearInterval(liveManagerPollTimer);
+          liveManagerPollTimer = null;
+        }
+        liveManagerWindow = null;
+        if (typeof global.xlIngestLiveTelemetry === "function") {
+          global.xlIngestLiveTelemetry({ managerLinked: false, statusText: "LIVE Manager closed" });
+        }
+      });
+
+      return { open: true, url: targetUrl };
+    }
+  };
 
   setupAutoUpdater();
 }

@@ -4079,6 +4079,98 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // --- TikTok LIVE & TikTok LIVE Manager Real-Time Telemetry Endpoints ---
+  if (req.method === 'OPTIONS' && cleanUrl.startsWith('/live-telemetry/')) {
+    req.resume();
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
+      'Connection': 'close'
+    });
+    res.end();
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/live-telemetry/status') {
+    req.resume();
+    const u = new URL(req.url, 'http://127.0.0.1:3100');
+    const sinceSeq = parseInt(u.searchParams.get('sinceSeq') || '0', 10) || 0;
+    const newChats = liveTelemetryChatBuffer.filter((c) => c.seq > sinceSeq);
+    const mgrOpen = Boolean(
+      global.xlLiveManagerController &&
+      typeof global.xlLiveManagerController.isOpen === 'function' &&
+      global.xlLiveManagerController.isOpen()
+    );
+    return sendJson(res, 200, {
+      ok: true,
+      telemetry: Object.assign({}, liveTelemetryState, { managerWindowOpen: mgrOpen }),
+      newChats,
+      latestSeq: liveTelemetryChatSeq
+    });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/connect-handle') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const rawHandle = String(body.handle || '').replace(/^@+/, '').trim();
+        if (!rawHandle) {
+          return sendJson(res, 400, { ok: false, error: 'Enter a TikTok @handle first.' });
+        }
+        const result = await connectTikTokWebcastHandle(rawHandle);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: (e && e.message) || 'Failed to connect handle' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/disconnect') {
+    req.resume();
+    disconnectTikTokWebcastHandle();
+    return sendJson(res, 200, { ok: true, telemetry: liveTelemetryState });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/open-manager') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let target = 'livecenter';
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (body.target === 'shop_console') target = 'shop_console';
+      } catch (e) {}
+      if (global.xlLiveManagerController && typeof global.xlLiveManagerController.openWindow === 'function') {
+        const st = global.xlLiveManagerController.openWindow(target);
+        return sendJson(res, 200, { ok: true, state: st });
+      }
+      return sendJson(res, 200, { ok: false, error: 'Desktop LIVE Manager controller unavailable' });
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/ingest') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+      try {
+        const patch = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        ingestExternalLiveTelemetry(patch);
+        return sendJson(res, 200, { ok: true, latestSeq: liveTelemetryChatSeq });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid telemetry payload' });
+      }
+    });
+    return;
+  }
+
   if (req.method === 'POST' && cleanUrl === '/upload-bg') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -4216,11 +4308,282 @@ const server = http.createServer((req, res) => {
   res.end(htmlBuf);
 });
 
-server.listen(3100, '0.0.0.0', () => {
-  console.log(`Creator Academy 2D Illustration & Teleprompter Studio listening on http://localhost:3100 (LAN: http://${getLanIp()}:3100)`);
+// ============================================================================
+// TIKTOK LIVE & TIKTOK LIVE MANAGER REAL-TIME TELEMETRY HUB
+// ============================================================================
+let activeWebcastConn = null;
+let liveTelemetryChatSeq = 0;
+const liveTelemetryChatBuffer = [];
+const seenChatDedupKeys = new Set();
+
+const liveTelemetryState = {
+  connected: false,
+  webcastConnected: false,
+  managerLinked: false,
+  source: 'none',
+  handle: '',
+  statusText: 'Not connected',
+  viewers: 0,
+  likes: 0,
+  ordersTotal: 0,
+  buyersTotal: 0,
+  gmvText: '',
+  bagProductCount: 0,
+  pinnedProduct: {
+    index: '',
+    title: '',
+    price: '',
+    originalPrice: '',
+    discount: ''
+  },
+  flashSaleEndsAtEpochMs: 0,
+  detectedRtmpsUrl: '',
+  detectedStreamKey: '',
+  lastUpdatedAt: 0
+};
+
+function pushTelemetryChat(uniqueId, nickname, comment) {
+  const cleanComment = String(comment || '').trim();
+  if (!cleanComment) return;
+  const uid = String(uniqueId || nickname || 'viewer').trim();
+  // Deduplicate identical DOM/webcast bursts within 4s window
+  const bucket = Math.floor(Date.now() / 4000);
+  const dedupKey = `${uid}::${cleanComment}::${bucket}`;
+  if (seenChatDedupKeys.has(dedupKey)) return;
+  seenChatDedupKeys.add(dedupKey);
+  if (seenChatDedupKeys.size > 600) {
+    const first = seenChatDedupKeys.values().next().value;
+    seenChatDedupKeys.delete(first);
+  }
+  liveTelemetryChatSeq += 1;
+  liveTelemetryChatBuffer.push({
+    seq: liveTelemetryChatSeq,
+    uniqueId: uid,
+    nickname: String(nickname || uid),
+    comment: cleanComment,
+    ts: Date.now()
+  });
+  if (liveTelemetryChatBuffer.length > 160) {
+    liveTelemetryChatBuffer.splice(0, liveTelemetryChatBuffer.length - 160);
+  }
+}
+
+function recomputeTelemetrySource() {
+  if (liveTelemetryState.webcastConnected && liveTelemetryState.managerLinked) {
+    liveTelemetryState.source = 'hybrid';
+    liveTelemetryState.connected = true;
+  } else if (liveTelemetryState.managerLinked) {
+    liveTelemetryState.source = 'live_manager';
+    liveTelemetryState.connected = true;
+  } else if (liveTelemetryState.webcastConnected) {
+    liveTelemetryState.source = 'webcast';
+    liveTelemetryState.connected = true;
+  } else {
+    liveTelemetryState.source = 'none';
+    liveTelemetryState.connected = false;
+  }
+}
+
+function ingestExternalLiveTelemetry(patch) {
+  if (!patch || typeof patch !== 'object') return;
+  if (patch.managerLinked !== undefined) {
+    liveTelemetryState.managerLinked = Boolean(patch.managerLinked);
+  } else {
+    liveTelemetryState.managerLinked = true;
+  }
+  if (typeof patch.handle === 'string' && patch.handle.trim()) {
+    liveTelemetryState.handle = patch.handle.trim();
+  }
+  if (typeof patch.statusText === 'string' && patch.statusText.trim()) {
+    liveTelemetryState.statusText = patch.statusText.trim();
+  }
+  if (typeof patch.viewers === 'number' && Number.isFinite(patch.viewers) && patch.viewers >= 0) {
+    liveTelemetryState.viewers = Math.round(patch.viewers);
+  }
+  if (typeof patch.likes === 'number' && Number.isFinite(patch.likes) && patch.likes >= 0) {
+    liveTelemetryState.likes = Math.round(patch.likes);
+  }
+  if (typeof patch.ordersTotal === 'number' && Number.isFinite(patch.ordersTotal) && patch.ordersTotal >= 0) {
+    liveTelemetryState.ordersTotal = Math.max(liveTelemetryState.ordersTotal, Math.round(patch.ordersTotal));
+  }
+  if (typeof patch.ordersIncrement === 'number' && patch.ordersIncrement > 0) {
+    liveTelemetryState.ordersTotal += Math.round(patch.ordersIncrement);
+  }
+  if (typeof patch.buyersTotal === 'number' && Number.isFinite(patch.buyersTotal) && patch.buyersTotal >= 0) {
+    liveTelemetryState.buyersTotal = Math.round(patch.buyersTotal);
+  }
+  if (typeof patch.gmvText === 'string' && patch.gmvText.trim()) {
+    liveTelemetryState.gmvText = patch.gmvText.trim();
+  }
+  if (typeof patch.bagProductCount === 'number' && patch.bagProductCount > 0) {
+    liveTelemetryState.bagProductCount = Math.round(patch.bagProductCount);
+  }
+  if (patch.pinnedProduct && typeof patch.pinnedProduct === 'object') {
+    const pp = patch.pinnedProduct;
+    if (pp.title) liveTelemetryState.pinnedProduct.title = String(pp.title).trim();
+    if (pp.price) liveTelemetryState.pinnedProduct.price = String(pp.price).trim();
+    if (pp.index) liveTelemetryState.pinnedProduct.index = String(pp.index).trim();
+    if (pp.originalPrice !== undefined) liveTelemetryState.pinnedProduct.originalPrice = String(pp.originalPrice || '').trim();
+    if (pp.discount !== undefined) liveTelemetryState.pinnedProduct.discount = String(pp.discount || '').trim();
+  }
+  if (typeof patch.flashSaleEndsAtEpochMs === 'number' && patch.flashSaleEndsAtEpochMs > Date.now()) {
+    liveTelemetryState.flashSaleEndsAtEpochMs = patch.flashSaleEndsAtEpochMs;
+  } else if (typeof patch.flashRemainingSec === 'number' && patch.flashRemainingSec > 0) {
+    liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + Math.round(patch.flashRemainingSec * 1000);
+  }
+  if (typeof patch.detectedRtmpsUrl === 'string' && patch.detectedRtmpsUrl.startsWith('rtmp')) {
+    liveTelemetryState.detectedRtmpsUrl = patch.detectedRtmpsUrl.trim();
+  }
+  if (typeof patch.detectedStreamKey === 'string' && patch.detectedStreamKey.trim()) {
+    liveTelemetryState.detectedStreamKey = patch.detectedStreamKey.trim();
+  }
+  if (Array.isArray(patch.newChats)) {
+    patch.newChats.forEach((c) => {
+      if (c && c.comment) pushTelemetryChat(c.uniqueId || c.author, c.nickname || c.author, c.comment);
+    });
+  }
+  liveTelemetryState.lastUpdatedAt = Date.now();
+  recomputeTelemetrySource();
+}
+
+global.xlIngestLiveTelemetry = ingestExternalLiveTelemetry;
+
+function disconnectTikTokWebcastHandle() {
+  if (activeWebcastConn) {
+    try {
+      activeWebcastConn.disconnect();
+    } catch (e) {}
+    activeWebcastConn = null;
+  }
+  liveTelemetryState.webcastConnected = false;
+  if (!liveTelemetryState.managerLinked) {
+    liveTelemetryState.statusText = 'Not connected';
+  }
+  recomputeTelemetrySource();
+}
+
+async function connectTikTokWebcastHandle(cleanHandle) {
+  disconnectTikTokWebcastHandle();
+  let TikTokLiveConnection, WebcastEvent, ControlEvent;
+  try {
+    const mod = require('tiktok-live-connector');
+    TikTokLiveConnection = mod.TikTokLiveConnection;
+    WebcastEvent = mod.WebcastEvent || {};
+    ControlEvent = mod.ControlEvent || {};
+  } catch (e) {
+    return { ok: false, error: 'tiktok-live-connector module not available' };
+  }
+
+  try {
+    const conn = new TikTokLiveConnection(cleanHandle, {
+      processInitialData: true,
+      fetchRoomInfoOnConnect: true,
+      enableExtendedGiftInfo: false
+    });
+    activeWebcastConn = conn;
+    liveTelemetryState.handle = `@${cleanHandle}`;
+    liveTelemetryState.statusText = `Connecting to @${cleanHandle}...`;
+
+    conn.on(WebcastEvent.ROOM_USER || 'roomUser', (data) => {
+      if (data && typeof data.viewerCount === 'number') {
+        liveTelemetryState.viewers = data.viewerCount;
+        liveTelemetryState.lastUpdatedAt = Date.now();
+      }
+    });
+
+    conn.on(WebcastEvent.LIKE || 'like', (data) => {
+      if (data && typeof data.totalLikeCount === 'number') {
+        liveTelemetryState.likes = data.totalLikeCount;
+        liveTelemetryState.lastUpdatedAt = Date.now();
+      }
+    });
+
+    conn.on(WebcastEvent.CHAT || 'chat', (data) => {
+      if (!data) return;
+      const uid = (data.user && (data.user.uniqueId || data.user.userId)) || '';
+      const nick = (data.user && data.user.nickname) || uid || 'viewer';
+      pushTelemetryChat(uid, nick, data.comment || '');
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.OEC_LIVE_SHOPPING || 'oecLiveShopping', (data) => {
+      if (!data) return;
+      const sd = data.shopData || {};
+      const pop = data.popProduct || {};
+      const snap = data.productSnapShot || {};
+      const title = sd.title || pop.title || snap.title || '';
+      const price = sd.priceString || pop.price || snap.price || '';
+      const idx = pop.productIndex || pop.bagIndex || '';
+      if (title) liveTelemetryState.pinnedProduct.title = String(title).trim();
+      if (price) liveTelemetryState.pinnedProduct.price = String(price).trim();
+      if (idx) liveTelemetryState.pinnedProduct.index = String(idx).trim();
+      if (typeof data.liveProductNumber === 'number' && data.liveProductNumber > 0) {
+        liveTelemetryState.bagProductCount = data.liveProductNumber;
+      }
+      if (Array.isArray(data.flashSaleAtmosphereInfo) && data.flashSaleAtmosphereInfo.length > 0) {
+        const fsInfo = data.flashSaleAtmosphereInfo[0];
+        const rawEnd = Number(fsInfo.endTime || fsInfo.endTimestamp || 0);
+        if (rawEnd > 0) {
+          const endMs = rawEnd < 1e11 ? rawEnd * 1000 : rawEnd;
+          if (endMs > Date.now()) liveTelemetryState.flashSaleEndsAtEpochMs = endMs;
+        }
+      }
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.BARRAGE || 'barrage', (data) => {
+      if (!data) return;
+      const pat = String((data.content && data.content.defaultPattern) || '');
+      const piecesTxt = Array.isArray(data.content && data.content.pieces)
+        ? data.content.pieces.map((p) => p.stringValue || '').join(' ')
+        : '';
+      if (/bought|purchased|ordered|grabbed|shop/i.test(pat + ' ' + piecesTxt)) {
+        liveTelemetryState.ordersTotal += 1;
+        liveTelemetryState.lastUpdatedAt = Date.now();
+      }
+    });
+
+    conn.on(ControlEvent.DISCONNECTED || 'disconnected', () => {
+      if (activeWebcastConn === conn) {
+        liveTelemetryState.webcastConnected = false;
+        if (!liveTelemetryState.managerLinked) {
+          liveTelemetryState.statusText = `@${cleanHandle} stream ended`;
+        }
+        recomputeTelemetrySource();
+      }
+    });
+
+    conn.on(ControlEvent.ERROR || 'error', () => {});
+
+    const state = await conn.connect();
+    liveTelemetryState.webcastConnected = true;
+    if (state && state.roomInfo && typeof state.roomInfo.user_count === 'number') {
+      liveTelemetryState.viewers = state.roomInfo.user_count;
+    }
+    liveTelemetryState.statusText = `LIVE • @${cleanHandle}`;
+    liveTelemetryState.lastUpdatedAt = Date.now();
+    recomputeTelemetrySource();
+    return { ok: true, telemetry: liveTelemetryState };
+  } catch (err) {
+    activeWebcastConn = null;
+    liveTelemetryState.webcastConnected = false;
+    recomputeTelemetrySource();
+    const msg = String((err && err.message) || err || 'Could not connect');
+    const friendly = /offline|not live|room_id|LIVE has ended/i.test(msg)
+      ? `@${cleanHandle} is not currently LIVE on TikTok.`
+      : `Could not connect to @${cleanHandle}: ${msg.slice(0, 90)}`;
+    liveTelemetryState.statusText = friendly;
+    return { ok: false, error: friendly };
+  }
+}
+
+const STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
+server.listen(STUDIO_LISTEN_PORT, '0.0.0.0', () => {
+  console.log(`Creator Academy 2D Illustration & Teleprompter Studio listening on http://localhost:${STUDIO_LISTEN_PORT} (LAN: http://${getLanIp()}:${STUDIO_LISTEN_PORT})`);
 });
 
 function shutdownStudioServer() {
+  disconnectTikTokWebcastHandle();
   stopLiveStreamInternal();
   stopNativeLiveSpeechWorker();
   if (typeof warmWavSpeechWorker !== 'undefined' && warmWavSpeechWorker) {

@@ -1942,6 +1942,10 @@
         Pin Top Bar
       </button>
 
+      <button type="button" id="topInstallUpdateBtn" class="btn-popout" style="display:none;background:#059669;border-color:#10b981;color:#ffffff;font-weight:700;" title="Click to restart and install downloaded update">
+        Install Update
+      </button>
+
       <div class="view-dropdown-wrap">
         <button id="viewMenuToggleBtn" type="button" class="btn-popout" title="Script editor, Post Hub, OBS links & software updates">
           Menu ▾
@@ -1968,7 +1972,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.0.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.1.0</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -2645,7 +2649,7 @@
               <!-- Row 1: Host Shop Identity + Positive Feedback + Follow + Viewers + Close -->
               <circle cx="46" cy="27" r="11.5" fill="rgba(15, 23, 42, 0.92)" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
               <text x="46" y="29.5" text-anchor="middle" fill="#ffffff" font-size="6.2" font-weight="800" font-family="sans-serif">SHOP</text>
-              <text x="62" y="24" fill="#ffffff" font-size="8.6" font-weight="700" font-family="sans-serif">@shop_live</text>
+              <text id="liveGuideHandleText" x="62" y="24" fill="#ffffff" font-size="8.6" font-weight="700" font-family="sans-serif">@shop_live</text>
               <circle cx="115" cy="21" r="4.2" fill="#38bdf8" />
               <path d="M113.2 21 L114.5 22.3 L117 19.6" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" />
               <text x="62" y="34" fill="rgba(248,250,252,0.82)" font-size="6.8" font-family="sans-serif">96% positive feedback</text>
@@ -2655,7 +2659,7 @@
               <rect x="256" y="18.5" width="34" height="16" rx="8" fill="rgba(10, 14, 23, 0.56)" />
               <circle cx="264" cy="25" r="2" fill="rgba(248,250,252,0.85)" />
               <path d="M261 30 C261 28, 267 28, 267 30" fill="rgba(248,250,252,0.85)" />
-              <text x="278" y="29" text-anchor="middle" fill="#ffffff" font-size="7.4" font-weight="700" font-family="sans-serif">188</text>
+              <text id="liveGuideViewersText" x="278" y="29" text-anchor="middle" fill="#ffffff" font-size="7.4" font-weight="700" font-family="sans-serif">188</text>
               <circle cx="301" cy="26.5" r="7.5" fill="rgba(10, 14, 23, 0.52)" stroke="rgba(248,250,252,0.65)" stroke-width="1" />
               <path d="M298.5 25.5 L301 28 L303.5 25.5" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" />
               <line x1="315" y1="22" x2="324" y2="31" stroke="rgba(248,250,252,0.88)" stroke-width="1.5" stroke-linecap="round" />
@@ -2704,10 +2708,10 @@
               <rect x="34" y="502" width="292" height="78" rx="10" fill="rgba(255, 255, 255, 0.95)" stroke="rgba(226, 232, 240, 0.9)" stroke-width="0.8" />
               <rect x="39" y="507" width="58" height="68" rx="6" fill="#f1f2f4" />
               <rect x="42" y="510" width="15" height="12" rx="3.5" fill="#52525b" />
-              <text x="49.5" y="518.5" text-anchor="middle" fill="#ffffff" font-size="7" font-weight="700" font-family="sans-serif">1</text>
+              <text id="liveGuidePinIndexText" x="49.5" y="518.5" text-anchor="middle" fill="#ffffff" font-size="7" font-weight="700" font-family="sans-serif">1</text>
               <text x="68" y="544" text-anchor="middle" fill="#71717a" font-size="7.2" font-weight="700" font-family="sans-serif">SKU</text>
 
-              <text x="103" y="517" fill="#18181b" font-size="7.4" font-weight="700" font-family="sans-serif">@shop_live</text>
+              <text id="liveGuidePinHandleText" x="103" y="517" fill="#18181b" font-size="7.4" font-weight="700" font-family="sans-serif">@shop_live</text>
               <circle cx="149" cy="514.5" r="3.6" fill="#38bdf8" />
               <path d="M147.5 514.5 L148.6 515.6 L150.7 513.3" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" />
               <circle cx="315" cy="513" r="6.5" fill="#f4f4f5" />
@@ -2716,13 +2720,13 @@
 
               <rect x="103" y="522" width="38" height="11" rx="2" fill="#6b4c35" />
               <text x="122" y="529.5" text-anchor="middle" fill="#ffffff" font-size="6" font-weight="800" font-family="sans-serif">OFFICIAL</text>
-              <text x="145" y="530" fill="#111827" font-size="8.2" font-weight="700" font-family="sans-serif">Featured LIVE Drop (#01)...</text>
+              <text id="liveGuidePinTitleText" x="145" y="530" fill="#111827" font-size="8.2" font-weight="700" font-family="sans-serif">Featured LIVE Drop (#01)...</text>
 
               <text x="103" y="543" fill="#0d9488" font-size="6.6" font-weight="600" font-family="sans-serif">Free shipping</text>
               <text x="149" y="543" fill="#6b7280" font-size="6.6" font-family="sans-serif">| Free returns | Money-back</text>
 
               <text x="103" y="568" fill="#374151" font-size="6.8" font-weight="600" font-family="sans-serif">From</text>
-              <text x="122" y="568.5" fill="#111827" font-size="11.2" font-weight="800" font-family="sans-serif">$24.99</text>
+              <text id="liveGuidePinPriceText" x="122" y="568.5" fill="#111827" font-size="11.2" font-weight="800" font-family="sans-serif">$24.99</text>
               <text x="161" y="568" fill="#9ca3af" font-size="7.4" font-family="sans-serif" text-decoration="line-through">$65.00</text>
               <text x="188" y="568" fill="#fe2c55" font-size="7.4" font-weight="700" font-family="sans-serif">(-62%)</text>
 
@@ -2734,7 +2738,7 @@
               <path d="M38 598 H54 L55.5 615 H36.5 Z" rx="2" fill="#f97316" />
               <path d="M42 598 V595 C42 592.2, 50 592.2, 50 595 V598" fill="none" stroke="#fed7aa" stroke-width="1.6" stroke-linecap="round" />
               <rect x="44" y="588" width="16" height="10" rx="5" fill="#ffffff" stroke="#f97316" stroke-width="0.8" />
-              <text x="52" y="595.2" text-anchor="middle" fill="#fe2c55" font-size="6.4" font-weight="800" font-family="sans-serif">54</text>
+              <text id="liveGuideBagCountText" x="52" y="595.2" text-anchor="middle" fill="#fe2c55" font-size="6.4" font-weight="800" font-family="sans-serif">54</text>
 
               <!-- 2. Compact Type... Input Pill -->
               <rect x="64" y="591" width="102" height="25" rx="12.5" fill="rgba(24, 24, 27, 0.62)" stroke="rgba(255, 255, 255, 0.16)" stroke-width="0.8" />
@@ -2933,6 +2937,30 @@
 
     <!-- RIGHT DOCKED PANE: LIVE LOOP, 8 COMMERCE WIDGETS & SCRIPT BEATS -->
     <aside id="rightDock" class="operator-column director-only" data-dock="right">
+
+      <!-- TIKTOK LIVE & LIVE MANAGER REAL-TIME TELEMETRY SYNC CARD -->
+      <div class="deck-card" id="module-live-sync">
+        <div class="card-title">
+          <span>TikTok LIVE Data Sync</span>
+          <span id="liveSyncStatusBadge" class="mono-readout" style="color:#94a3b8;">Offline</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr auto;gap:4px;">
+          <input id="liveSyncHandleInput" type="text" placeholder="@tiktok_handle (live chat &amp; Shop)" style="font-size:11px;padding:4px 7px;" />
+          <button type="button" id="liveSyncConnectBtn" class="btn-secondary" style="flex:0 0 auto;min-height:26px;padding:2px 9px;font-size:10.5px;border-color:rgba(254,44,85,0.55);color:#fda4af;font-weight:700;">Connect</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;">
+          <button type="button" id="openLiveManagerBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;color:#25f4ee;border-color:rgba(37,244,238,0.35);" title="Open linked TikTok LIVE Manager window (syncs Orders, Pinned Product, Flash Timer & Stream Key)">Open LIVE Manager</button>
+          <button type="button" id="openShopConsoleBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;" title="Open linked TikTok Shop Seller Center LIVE Console">Shop Console</button>
+          <button type="button" id="copyChromeSyncBtn" class="seg-mini-btn" style="padding:4px 7px;font-size:10px;" title="Copy 1-click sync snippet if TikTok LIVE Manager is open in external Chrome">Chrome</button>
+        </div>
+
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:#cbd5e1;cursor:pointer;">
+          <span>Auto-sync Orders, Pinned Item &amp; Chat Votes</span>
+          <input type="checkbox" id="liveAutoSyncCheck" checked style="width:14px;height:14px;accent-color:#fe2c55;" />
+        </label>
+      </div>
 
       <!-- 4-MINUTE TIKTOK LIVE LOOP CARD (Visible in LIVE Stream Mode) -->
       <div class="deck-card" id="module-live-loop">
@@ -8773,17 +8801,27 @@
 
     // Auto-Updater & Package Download Listener
     const appUpdateBtn = document.getElementById("appUpdateBtn");
-    let currentUpdateState = { status: "idle", currentVersion: "2.0.0", latestVersion: "2.0.0", percent: 0 };
+    const topInstallUpdateBtn = document.getElementById("topInstallUpdateBtn");
+    let currentUpdateState = { status: "idle", currentVersion: "2.1.0", latestVersion: "2.1.0", percent: 0 };
     let updateResetTimer = null;
 
     function applyUpdateButtonState(uState) {
       if (!uState || !appUpdateBtn) return;
       currentUpdateState = uState;
-      const ver = uState.currentVersion || "2.0.0";
+      const ver = uState.currentVersion || "2.1.0";
       const nextVer = uState.latestVersion || ver;
       if (updateResetTimer) {
         clearTimeout(updateResetTimer);
         updateResetTimer = null;
+      }
+
+      if (topInstallUpdateBtn) {
+        if (uState.status === "downloaded") {
+          topInstallUpdateBtn.style.display = "inline-flex";
+          topInstallUpdateBtn.textContent = `Update to v${nextVer}`;
+        } else {
+          topInstallUpdateBtn.style.display = "none";
+        }
       }
 
       if (uState.status === "checking") {
@@ -8856,9 +8894,18 @@
       });
     }
 
+    if (topInstallUpdateBtn) {
+      topInstallUpdateBtn.addEventListener("click", async () => {
+        topInstallUpdateBtn.textContent = "Restarting...";
+        try {
+          await fetch(`${baseHost}/install-update`, { method: "POST" });
+        } catch (e) {}
+      });
+    }
+
     // ============================================================================
-    // 12. XL CREATOR STUDIO v2.0 — 2-MODE UI, MULTI-CAM, LAYERS, 8 WIDGETS,
-    //     AUTO-DUCKING MUSIC / PC LOOPBACK, STRIP MODE & DIRECT RTMPS BROADCASTER
+    // 12. XL CREATOR STUDIO v2.1 — 2-MODE UI, MULTI-CAM, LAYERS, 8 WIDGETS,
+    //     LIVE TIKTOK TELEMETRY SYNC, STRIP MODE & DIRECT RTMPS BROADCASTER
     // ============================================================================
     (function initXlStudioV2() {
       const urlRole = new URLSearchParams(window.location.search).get("role") || "";
@@ -8879,6 +8926,7 @@
       const modHook = document.getElementById("module-hook");
       const modLayers = document.getElementById("module-layers");
 
+      const modLiveSync = document.getElementById("module-live-sync");
       const modLiveLoop = document.getElementById("module-live-loop");
       const modLiveWidgets = document.getElementById("module-live-widgets");
       const modTakes = document.getElementById("module-takes");
@@ -8894,7 +8942,7 @@
         });
       }
       if (rightDock) {
-        [modLiveLoop, modLiveWidgets, modTakes, modScript].forEach((m) => {
+        [modLiveSync, modLiveLoop, modLiveWidgets, modTakes, modScript].forEach((m) => {
           if (m && m.parentElement !== rightDock) rightDock.appendChild(m);
         });
       }
@@ -8913,6 +8961,7 @@
         if (modLayers) modLayers.classList.toggle("left-tab-hidden", !(isLive && activeLeftTab === "layers"));
         if (modHook) modHook.classList.toggle("left-tab-hidden", !(!isLive && activeLeftTab === "layers"));
 
+        if (modLiveSync) modLiveSync.classList.toggle("ws-hidden", !isLive);
         if (modLiveLoop) modLiveLoop.classList.toggle("ws-hidden", !isLive);
         if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
         if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
@@ -9790,8 +9839,41 @@
           setWidgetActive("group_deal", true);
         });
       }
+      // Live Telemetry Baseline & Deduplication State
+      let lastSeenLiveOrdersTotal = 0;
+      let groupRoundBaselineOrders = 0;
+      let groupManualOffset = 18;
+      let lastSyncedPinnedKey = "";
+      let lastSyncedFlashEpoch = 0;
+      let lastProcessedChatSeq = 0;
+      const votedUsersRoundSet = new Set();
+
+      if (wGroupCountInput) {
+        wGroupCountInput.addEventListener("change", () => {
+          const typed = Math.max(0, parseInt(wGroupCountInput.value || "0", 10) || 0);
+          const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
+          groupManualOffset = typed - liveDelta;
+        });
+      }
+      if (wGroupMinus1Btn) {
+        wGroupMinus1Btn.addEventListener("click", () => {
+          groupManualOffset -= 1;
+        });
+      }
+      if (wGroupPlus1Btn) {
+        wGroupPlus1Btn.addEventListener("click", () => {
+          groupManualOffset += 1;
+        });
+      }
+      if (wGroupPlus5Btn) {
+        wGroupPlus5Btn.addEventListener("click", () => {
+          groupManualOffset += 5;
+        });
+      }
       if (wGroupResetBtn) {
         wGroupResetBtn.addEventListener("click", () => {
+          groupRoundBaselineOrders = lastSeenLiveOrdersTotal;
+          groupManualOffset = 0;
           groupDealCount = 0;
           groupDealUnlocked = false;
           syncWidgetButtonsUI();
@@ -9829,6 +9911,7 @@
         wVoteResetBtn.addEventListener("click", () => {
           voteACount = 0;
           voteBCount = 0;
+          votedUsersRoundSet.clear();
           syncWidgetButtonsUI();
         });
       }
@@ -9842,6 +9925,278 @@
           else if (tgt === "follow") wCtaTextInput.value = "TAP + FOLLOW FOR LIVE DROPS";
         });
       }
+
+      // 6B. Real-Time TikTok LIVE & TikTok LIVE Manager Telemetry Sync Engine
+      const liveSyncStatusBadge = document.getElementById("liveSyncStatusBadge");
+      const liveSyncHandleInput = document.getElementById("liveSyncHandleInput");
+      const liveSyncConnectBtn = document.getElementById("liveSyncConnectBtn");
+      const openLiveManagerBtn = document.getElementById("openLiveManagerBtn");
+      const openShopConsoleBtn = document.getElementById("openShopConsoleBtn");
+      const copyChromeSyncBtn = document.getElementById("copyChromeSyncBtn");
+      const liveAutoSyncCheck = document.getElementById("liveAutoSyncCheck");
+
+      try {
+        const savedHandle = localStorage.getItem("xl_live_sync_handle") || "";
+        if (savedHandle && liveSyncHandleInput) liveSyncHandleInput.value = savedHandle;
+      } catch (e) {}
+
+      let webcastCurrentlyConnected = false;
+
+      if (liveSyncConnectBtn && liveSyncHandleInput) {
+        liveSyncConnectBtn.addEventListener("click", async () => {
+          if (webcastCurrentlyConnected) {
+            liveSyncConnectBtn.textContent = "...";
+            try {
+              await fetch(`${baseHost}/live-telemetry/disconnect`, { method: "POST" });
+            } catch (e) {}
+            webcastCurrentlyConnected = false;
+            liveSyncConnectBtn.textContent = "Connect";
+            return;
+          }
+          const h = (liveSyncHandleInput.value || "").replace(/^@+/, "").trim();
+          if (!h) {
+            liveSyncHandleInput.focus();
+            return;
+          }
+          try { localStorage.setItem("xl_live_sync_handle", `@${h}`); } catch (e) {}
+          liveSyncConnectBtn.disabled = true;
+          liveSyncConnectBtn.textContent = "Linking...";
+          if (liveSyncStatusBadge) {
+            liveSyncStatusBadge.textContent = `Connecting @${h}...`;
+            liveSyncStatusBadge.style.color = "#fde68a";
+          }
+          try {
+            const r = await fetch(`${baseHost}/live-telemetry/connect-handle`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ handle: h })
+            });
+            const d = await r.json();
+            if (!d || !d.ok) {
+              if (liveSyncStatusBadge) {
+                liveSyncStatusBadge.textContent = (d && d.error) ? d.error.slice(0, 34) : "Not LIVE";
+                liveSyncStatusBadge.style.color = "#fda4af";
+              }
+            } else {
+              // Start Group Deal round cleanly from current live orders
+              const curOrd = (d.telemetry && d.telemetry.ordersTotal) || 0;
+              lastSeenLiveOrdersTotal = curOrd;
+              groupRoundBaselineOrders = curOrd;
+              groupManualOffset = 0;
+              groupDealCount = 0;
+              groupDealUnlocked = false;
+              syncWidgetButtonsUI();
+            }
+          } catch (e) {
+            if (liveSyncStatusBadge) {
+              liveSyncStatusBadge.textContent = "Connection error";
+              liveSyncStatusBadge.style.color = "#fda4af";
+            }
+          } finally {
+            liveSyncConnectBtn.disabled = false;
+          }
+        });
+      }
+
+      if (openLiveManagerBtn) {
+        openLiveManagerBtn.addEventListener("click", async () => {
+          try {
+            await fetch(`${baseHost}/live-telemetry/open-manager`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ target: "livecenter" })
+            });
+          } catch (e) {}
+        });
+      }
+
+      if (openShopConsoleBtn) {
+        openShopConsoleBtn.addEventListener("click", async () => {
+          try {
+            await fetch(`${baseHost}/live-telemetry/open-manager`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ target: "shop_console" })
+            });
+          } catch (e) {}
+        });
+      }
+
+      if (copyChromeSyncBtn) {
+        copyChromeSyncBtn.addEventListener("click", () => {
+          // 1-line external Chrome console / bookmarklet bridge for already-logged-in Chrome tabs
+          const bridgeSnippet = `setInterval(()=>{var o={},lf=Array.from(document.querySelectorAll('div,span,p,dt,th'));lf.forEach(e=>{if(e.children.length>1)return;var t=(e.textContent||'').trim();if(/^(LIVE orders|Paid orders|Orders|Items sold)$/i.test(t)){var n=parseInt((e.nextElementSibling?.textContent||'').replace(/,/g,''),10);if(!isNaN(n))o.ordersTotal=n;}if(/^(Current viewers|Viewers)$/i.test(t)){var v=parseInt((e.nextElementSibling?.textContent||'').replace(/,/g,''),10);if(!isNaN(v))o.viewers=v;}});fetch('http://127.0.0.1:3100/live-telemetry/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(()=>{});},1500);`;
+          if (navigator.clipboard) navigator.clipboard.writeText(bridgeSnippet).catch(() => {});
+          copyChromeSyncBtn.textContent = "Copied!";
+          setTimeout(() => { copyChromeSyncBtn.textContent = "Chrome"; }, 1800);
+        });
+      }
+
+      function extractOptionKeyword(rawLabel, letter) {
+        const cleaned = String(rawLabel || "")
+          .replace(new RegExp(`^\\s*${letter}\\s*[:.\\-•]\\s*`, "i"), "")
+          .trim()
+          .toLowerCase();
+        return cleaned.length >= 3 ? cleaned : "";
+      }
+
+      function processIncomingLiveChatVote(chatItem) {
+        if (!chatItem || !chatItem.comment) return;
+        const voterId = String(chatItem.uniqueId || chatItem.nickname || "").toLowerCase();
+        if (voterId && votedUsersRoundSet.has(voterId)) return;
+
+        const msg = String(chatItem.comment || "").trim().toLowerCase();
+        const kwA = extractOptionKeyword(document.getElementById("wVoteAInput")?.value, "a");
+        const kwB = extractOptionKeyword(document.getElementById("wVoteBInput")?.value, "b");
+
+        const isVoteA =
+          msg === "a" ||
+          msg === "1" ||
+          /^a[\s!.🔥❤️]*$/i.test(msg) ||
+          /\bvote\s*a\b|\boption\s*a\b|\bteam\s*a\b/i.test(msg) ||
+          (kwA && msg.includes(kwA) && (!kwB || !msg.includes(kwB)));
+
+        const isVoteB =
+          !isVoteA &&
+          (msg === "b" ||
+            msg === "2" ||
+            /^b[\s!.🔥❤️]*$/i.test(msg) ||
+            /\bvote\s*b\b|\boption\s*b\b|\bteam\s*b\b/i.test(msg) ||
+            (kwB && msg.includes(kwB) && (!kwA || !msg.includes(kwA))));
+
+        if (isVoteA) {
+          voteACount += 1;
+          if (voterId) votedUsersRoundSet.add(voterId);
+          syncWidgetButtonsUI();
+        } else if (isVoteB) {
+          voteBCount += 1;
+          if (voterId) votedUsersRoundSet.add(voterId);
+          syncWidgetButtonsUI();
+        }
+      }
+
+      setInterval(async () => {
+        try {
+          const r = await fetch(`${baseHost}/live-telemetry/status?sinceSeq=${lastProcessedChatSeq}`);
+          const d = await r.json();
+          if (!d || !d.ok || !d.telemetry) return;
+          const tel = d.telemetry;
+
+          webcastCurrentlyConnected = Boolean(tel.webcastConnected);
+          if (liveSyncConnectBtn) {
+            liveSyncConnectBtn.textContent = webcastCurrentlyConnected ? "Disconnect" : "Connect";
+          }
+
+          if (liveSyncStatusBadge) {
+            if (tel.connected) {
+              const parts = [];
+              if (tel.viewers > 0) parts.push(`${tel.viewers} Viewers`);
+              if (tel.ordersTotal > 0) parts.push(`${tel.ordersTotal} Orders`);
+              if (tel.gmvText) parts.push(tel.gmvText);
+              liveSyncStatusBadge.textContent = parts.length ? `LIVE • ${parts.join(" • ")}` : (tel.statusText || "LIVE Linked");
+              liveSyncStatusBadge.style.color = "#25f4ee";
+            } else {
+              liveSyncStatusBadge.textContent = tel.statusText && tel.statusText !== "Not connected" ? tel.statusText.slice(0, 28) : "Offline";
+              liveSyncStatusBadge.style.color = "#94a3b8";
+            }
+          }
+
+          // Mirror live room stats into private LIVE Guide overlay on host monitor
+          if (tel.handle) {
+            const gh1 = document.getElementById("liveGuideHandleText");
+            const gh2 = document.getElementById("liveGuidePinHandleText");
+            if (gh1) gh1.textContent = tel.handle;
+            if (gh2) gh2.textContent = tel.handle;
+          }
+          if (tel.viewers > 0) {
+            const gv = document.getElementById("liveGuideViewersText");
+            if (gv) gv.textContent = tel.viewers >= 1000 ? `${(tel.viewers / 1000).toFixed(1)}K` : String(tel.viewers);
+          }
+          if (tel.bagProductCount > 0) {
+            const gb = document.getElementById("liveGuideBagCountText");
+            if (gb) gb.textContent = String(tel.bagProductCount);
+          }
+
+          // Auto-fill Go LIVE RTMPS Server URL & Stream Key if detected in linked LIVE Manager window
+          const rUrlIn = document.getElementById("rtmpsUrlInput");
+          const rKeyIn = document.getElementById("rtmpsKeyInput");
+          if (tel.detectedRtmpsUrl && rUrlIn && !rUrlIn.value.trim()) {
+            rUrlIn.value = tel.detectedRtmpsUrl;
+          }
+          if (tel.detectedStreamKey && rKeyIn && !rKeyIn.value.trim()) {
+            rKeyIn.value = tel.detectedStreamKey;
+          }
+
+          const autoSyncOn = !liveAutoSyncCheck || liveAutoSyncCheck.checked;
+          if (!autoSyncOn) {
+            if (typeof d.latestSeq === "number") lastProcessedChatSeq = d.latestSeq;
+            return;
+          }
+
+          // 1. Live Orders -> Group Deal Unlock Auto-Sync
+          if (tel.connected && typeof tel.ordersTotal === "number") {
+            if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupRoundBaselineOrders === 0 && groupManualOffset === 18) {
+              // First live sync snapshot: start tracking live orders cleanly from 0 + new orders (or actual orders if <= goal)
+              if (tel.ordersTotal < groupDealGoal) {
+                groupRoundBaselineOrders = 0;
+                groupManualOffset = 0;
+              } else {
+                groupRoundBaselineOrders = tel.ordersTotal;
+                groupManualOffset = 0;
+              }
+            }
+            lastSeenLiveOrdersTotal = tel.ordersTotal;
+            const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
+            const nextCount = Math.max(0, liveDelta + groupManualOffset);
+            if (nextCount !== groupDealCount) {
+              groupDealCount = Math.min(groupDealGoal, nextCount);
+              if (groupDealCount >= groupDealGoal && !groupDealUnlocked) {
+                groupDealUnlocked = true;
+                flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
+              }
+              syncWidgetButtonsUI();
+            }
+          }
+
+          // 2. Live Pinned Product -> Active Item Pill & LIVE Guide White Card Auto-Sync
+          if (tel.pinnedProduct && tel.pinnedProduct.title) {
+            const pKey = `${tel.pinnedProduct.index}|${tel.pinnedProduct.title}|${tel.pinnedProduct.price}`;
+            if (pKey !== lastSyncedPinnedKey) {
+              lastSyncedPinnedKey = pKey;
+              const pIdx = tel.pinnedProduct.index ? String(tel.pinnedProduct.index).padStart(2, "0") : "01";
+              const bIn = document.getElementById("wSpotlightBadgeInput");
+              const tIn = document.getElementById("wSpotlightInput");
+              if (bIn && document.activeElement !== bIn) bIn.value = `#${pIdx} LIVE`;
+              if (tIn && document.activeElement !== tIn) {
+                tIn.value = tel.pinnedProduct.price
+                  ? `${tel.pinnedProduct.title} • ${tel.pinnedProduct.price}`
+                  : tel.pinnedProduct.title;
+              }
+              const gPinIdx = document.getElementById("liveGuidePinIndexText");
+              const gPinTitle = document.getElementById("liveGuidePinTitleText");
+              const gPinPrice = document.getElementById("liveGuidePinPriceText");
+              if (gPinIdx && tel.pinnedProduct.index) gPinIdx.textContent = String(tel.pinnedProduct.index);
+              if (gPinTitle) gPinTitle.textContent = tel.pinnedProduct.title.slice(0, 28);
+              if (gPinPrice && tel.pinnedProduct.price) gPinPrice.textContent = tel.pinnedProduct.price;
+            }
+          }
+
+          // 3. Live Flash Sale Countdown -> Flash Deal Timer Auto-Sync
+          if (tel.flashSaleEndsAtEpochMs && tel.flashSaleEndsAtEpochMs > Date.now() && Math.abs(tel.flashSaleEndsAtEpochMs - lastSyncedFlashEpoch) > 2500) {
+            lastSyncedFlashEpoch = tel.flashSaleEndsAtEpochMs;
+            const remMs = tel.flashSaleEndsAtEpochMs - Date.now();
+            flashDealEndsAtMs = performance.now() + remMs;
+          }
+
+          // 4. Live Viewer Chat -> A vs. B Live Vote Auto-Tally
+          if (Array.isArray(d.newChats) && d.newChats.length > 0) {
+            d.newChats.forEach(processIncomingLiveChatVote);
+          }
+          if (typeof d.latestSeq === "number") {
+            lastProcessedChatSeq = d.latestSeq;
+          }
+        } catch (e) {}
+      }, 850);
 
       // Continuous 4-Minute Loop UI Ticker
       setInterval(() => {
