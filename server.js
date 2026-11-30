@@ -2678,10 +2678,10 @@ const server = http.createServer((req, res) => {
     studioState.asrEngine = (fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath)) ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi';
     studioState.updateStatus = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '1.0.0',
-      latestVersion: '1.0.0',
+      currentVersion: '1.0.4',
+      latestVersion: '1.0.4',
       percent: 0,
-      message: 'v1.0.0'
+      message: 'v1.0.4'
     };
     const activeTranscript = getActiveTranscriptForHookAnalysis();
     if (activeTranscript.length > 0) {
@@ -2722,10 +2722,10 @@ const server = http.createServer((req, res) => {
     req.resume();
     const update = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '1.0.0',
-      latestVersion: '1.0.0',
+      currentVersion: '1.0.4',
+      latestVersion: '1.0.4',
       percent: 0,
-      message: 'v1.0.0'
+      message: 'v1.0.4'
     };
     return sendJson(res, 200, { ok: true, update });
   }
@@ -2742,7 +2742,7 @@ const server = http.createServer((req, res) => {
     }
     return sendJson(res, 200, {
       ok: true,
-      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: '1.0.0', latestVersion: '1.0.0', percent: 0, message: 'v1.0.0 Up to Date' }
+      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: '1.0.4', latestVersion: '1.0.4', percent: 0, message: 'v1.0.4 Up to Date' }
     });
   }
 
