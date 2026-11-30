@@ -42,18 +42,18 @@
       --font-caption: "Poppins", "Plus Jakarta Sans", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-      /* Surface & Border Tokens */
-      --bg-stage: #07080c;
-      --bg-panel: #0e1017;
-      --bg-elevated: #151923;
-      --bg-input: #1b202d;
-      --border-hairline: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.15);
+      /* Surface & Border Tokens (v2.0 Obsidian Broadcast Refresh) */
+      --bg-stage: #06090f;
+      --bg-panel: #0b101b;
+      --bg-elevated: #111827;
+      --bg-input: #162032;
+      --border-hairline: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
       --text-primary: #f8fafc;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-blue: #3b82f6;
-      --accent-rec: #ef4444;
+      --accent-blue: #38bdf8;
+      --accent-rec: #f43f5e;
       --accent-amber: #f59e0b;
       --accent-emerald: #10b981;
     }
@@ -1182,7 +1182,7 @@
       color: var(--text-primary);
     }
 
-    select, input[type="range"], input[type="text"] {
+    select, input[type="range"], input[type="text"], input[type="password"] {
       width: 100%;
       background: var(--bg-elevated);
       color: var(--text-primary);
@@ -1201,7 +1201,7 @@
       cursor: pointer;
     }
 
-    select:focus, input[type="text"]:focus {
+    select:focus, input[type="text"]:focus, input[type="password"]:focus {
       border-color: var(--accent-blue);
     }
 
@@ -1516,88 +1516,460 @@
         height: 520px;
       }
     }
+
+    /* =========================================================================
+       v2.0 STUDIO UI REFRESH, 3-TAB INSPECTOR, VERTICAL LUFS METER & WIDGETS
+       ========================================================================= */
+    .module-grip-dots,
+    .module-ctrl-bar,
+    #wizardStepperBar,
+    #wizardSidebarNav {
+      display: none !important;
+    }
+
+    .top-bar {
+      height: 52px;
+      padding: 0 14px;
+      background: #090d16;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .card-title {
+      cursor: default;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: #e2e8f0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .deck-card {
+      background: #0d1320;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 10px;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .workspace-mode-switch {
+      display: inline-flex;
+      background: #06090f;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .ws-mode-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: 5px;
+      padding: 5px 12px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .ws-mode-btn:hover {
+      color: #ffffff;
+    }
+
+    .ws-mode-btn.active[data-ws-mode="live"] {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.5);
+    }
+
+    .ws-mode-btn.active[data-ws-mode="video"] {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.48);
+    }
+
+    /* 3-Tab Left Dock Navigation */
+    .dock-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      background: #06090f;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .dock-tab-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .dock-tab-btn:hover {
+      color: #f8fafc;
+    }
+
+    .dock-tab-btn.active {
+      background: #162032;
+      color: #f8fafc;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .left-tab-hidden,
+    .ws-hidden {
+      display: none !important;
+    }
+
+    /* Stage + Vertical -14 LUFS Meter Row */
+    .stage-viewport-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .lufs-vertical-meter {
+      height: 100%;
+      max-height: 100%;
+      width: 66px;
+      background: #0b101b;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .lufs-bar-columns {
+      flex: 1;
+      width: 100%;
+      margin: 6px 0;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 8px;
+    }
+
+    .lufs-target-band {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      top: 16%;
+      height: 18%;
+      border-top: 1px dashed rgba(52, 211, 153, 0.65);
+      border-bottom: 1px dashed rgba(52, 211, 153, 0.65);
+      background: rgba(16, 185, 129, 0.09);
+      pointer-events: none;
+    }
+
+    .lufs-col-track {
+      width: 9px;
+      height: 100%;
+      background: #05080f;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .lufs-col-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to top, #10b981 0%, #34d399 72%, #fbbf24 88%, #f43f5e 100%);
+      transition: height 0.06s linear;
+    }
+
+    /* Multi-Cam & Widget Cards */
+    .seg-4-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .seg-mini-btn {
+      background: #141c2b;
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .seg-mini-btn:hover {
+      color: #ffffff;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .seg-mini-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .widget-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .widget-row-card {
+      background: #080c14;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.14s ease;
+    }
+
+    .widget-row-card.active-widget {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: rgba(16, 185, 129, 0.07);
+    }
+
+    .widget-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .widget-title-txt {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .widget-toggle-btn {
+      background: #162032;
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .widget-row-card.active-widget .widget-toggle-btn {
+      background: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .layer-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #080c14;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11px;
+    }
+
+    .layer-item-row.active-layer {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Always-On-Top Floating Teleprompter Strip Mode */
+    #stripTopHudBar {
+      display: none;
+      width: 100%;
+      height: 36px;
+      background: #090d16;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 0 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+    }
+
+    #stripTopHudBar button,
+    #stripTopHudBar input {
+      -webkit-app-region: no-drag;
+    }
+
+    body.prompter-strip-mode .top-bar,
+    body.prompter-strip-mode #leftDock,
+    body.prompter-strip-mode #rightDock,
+    body.prompter-strip-mode .left-pane-resizer,
+    body.prompter-strip-mode .right-pane-resizer,
+    body.prompter-strip-mode .stage-viewport-wrap,
+    body.prompter-strip-mode .transport-dock {
+      display: none !important;
+    }
+
+    body.prompter-strip-mode #stripTopHudBar {
+      display: flex !important;
+    }
+
+    body.prompter-strip-mode .workspace-grid {
+      display: flex !important;
+      flex: 1;
+      padding: 0 !important;
+    }
+
+    body.prompter-strip-mode .monitor-column {
+      width: 100% !important;
+      height: 100% !important;
+      padding: 6px 10px !important;
+      justify-content: stretch !important;
+    }
+
+    body.prompter-strip-mode .teleprompter-card {
+      flex: 1 !important;
+      max-height: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+
+    /* OBS Clean Feed Role (?role=obs-clean) */
+    body.obs-clean-mode .top-bar,
+    body.obs-clean-mode #leftDock,
+    body.obs-clean-mode #rightDock,
+    body.obs-clean-mode .teleprompter-card,
+    body.obs-clean-mode .transport-dock,
+    body.obs-clean-mode .lufs-vertical-meter,
+    body.obs-clean-mode #safeZoneOverlay,
+    body.obs-clean-mode #eyelineGuide {
+      display: none !important;
+    }
+
+    body.obs-clean-mode .monitor-column,
+    body.obs-clean-mode .stage-viewport-wrap,
+    body.obs-clean-mode .preview-frame {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
   </style>
 </head>
 <body data-role="director">
 
-  <!-- 1. UNIFIED 1-ROW 3-ZONE STUDIO HEADER BAR (48px) -->
+  <!-- ALWAYS-ON-TOP FLOATING TELEPROMPTER STRIP BAR (Visible in Pin Top Bar Mode) -->
+  <div id="stripTopHudBar">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <span style="font-size:11px;font-weight:800;color:#7dd3fc;white-space:nowrap;">XL Eye-Line Strip</span>
+      <span id="stripLufsBadge" class="mono-readout" style="color:#6ee7b7;">-- LUFS</span>
+      <span id="stripLoopPhaseBadge" style="font-size:11px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">0:00 Hook &amp; Proof • 04:00</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+      <button type="button" id="stripLoopToggleBtn" class="seg-mini-btn" style="padding:3px 8px;">Start 4m</button>
+      <button type="button" id="stripPrevBtn" class="seg-mini-btn" style="padding:3px 7px;">Prev</button>
+      <button type="button" id="stripNextBtn" class="seg-mini-btn" style="padding:3px 7px;">Next</button>
+      <input type="range" id="stripOpacityRange" min="50" max="100" value="94" title="Strip Window Opacity" style="width:56px;" />
+      <button type="button" id="expandFromStripBtn" class="btn-primary-rec" style="padding:3px 10px;font-size:11px;background:#0284c7;">Expand Studio</button>
+    </div>
+  </div>
+
+  <!-- 1. CLEAN 3-ZONE STUDIO HEADER BAR (52px) -->
   <header class="top-bar">
-    <!-- Left Zone: Brand + Source -->
-    <div class="header-left">
-      <div style="display:inline-flex;align-items:center;gap:7px;padding-right:4px;">
-        <img src="/icon.svg" alt="XL Creator Studio" width="24" height="24" style="display:block;border-radius:5px;" />
-        <span style="font-size:12.5px;font-weight:800;letter-spacing:0.02em;color:#f8fafc;white-space:nowrap;">XL Creator Studio</span>
+    <!-- Left Zone: Brand + Primary Mode Switch (LIVE Stream vs Short Video) -->
+    <div class="header-left" style="gap:10px;">
+      <div style="display:inline-flex;align-items:center;gap:8px;">
+        <img src="/icon.svg" alt="XL Studio" width="24" height="24" style="display:block;border-radius:5px;" />
+        <span style="font-size:13px;font-weight:800;letter-spacing:0.01em;color:#f8fafc;white-space:nowrap;">XL Creator Studio</span>
       </div>
 
-      <select id="visualFormatSelect" class="top-select" title="Switch between On-Camera Webcam or 2D Illustration">
+      <div class="workspace-mode-switch" role="tablist" aria-label="Workspace Mode">
+        <button type="button" class="ws-mode-btn active" data-ws-mode="live">LIVE Stream</button>
+        <button type="button" class="ws-mode-btn" data-ws-mode="video">Short Video</button>
+      </div>
+
+      <select id="visualFormatSelect" style="display:none;">
         <option value="illustration">2D Illustration</option>
         <option value="webcam" selected>On-Camera Webcam</option>
       </select>
       <select id="episodeSelect" style="display:none;"></select>
     </div>
 
-    <!-- Center Zone: 4-Step Guided Workflow Tabs -->
+    <!-- Hidden Legacy Wizard Bar (Kept for DOM Compatibility) -->
     <nav id="wizardStepperBar" class="header-center director-only" aria-label="Studio Setup Steps">
       <div class="wizard-steps-track">
-        <button type="button" class="wizard-step-btn active" data-wizard-step="1" title="Step 1: Connect your camera & frame your shot">
-          <span class="wizard-step-num">1</span>
-          <span>Camera</span>
-        </button>
-        <span class="wizard-step-arrow">›</span>
-        <button type="button" class="wizard-step-btn" data-wizard-step="2" title="Step 2: Select microphone & run 5s Sound Check (-14 LUFS)">
-          <span class="wizard-step-num">2</span>
-          <span>Sound Check</span>
-        </button>
-        <span class="wizard-step-arrow">›</span>
-        <button type="button" class="wizard-step-btn" data-wizard-step="3" title="Step 3: Choose Free Record or Custom Script">
-          <span class="wizard-step-num">3</span>
-          <span>Script</span>
-        </button>
-        <span class="wizard-step-arrow">›</span>
-        <button type="button" class="wizard-step-btn" data-wizard-step="4" title="Step 4: Record take, adjust Hook Banner & export 1080p MP4">
-          <span class="wizard-step-num">4</span>
-          <span>Export</span>
-        </button>
+        <button type="button" class="wizard-step-btn active" data-wizard-step="1"><span>Camera</span></button>
+        <button type="button" class="wizard-step-btn" data-wizard-step="2"><span>Sound Check</span></button>
+        <button type="button" class="wizard-step-btn" data-wizard-step="3"><span>Script</span></button>
+        <button type="button" class="wizard-step-btn" data-wizard-step="4"><span>Export</span></button>
       </div>
     </nav>
 
-    <!-- Right Zone: Live Tally/Timer + Safe Zones + View & Panels Menu -->
-    <div class="sync-actions">
-      <div id="tallyBox" class="tally-status" title="Live Studio Status">
-        <span class="tally-dot"></span>
-        <span id="statusPrompt" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">STANDBY • Free Record Mode</span>
+    <!-- Right Zone: Live Status + TikTok UI Guide + Pin Top Bar + Menu -->
+    <div class="sync-actions" style="gap:8px;">
+      <div id="tallyBox" class="tally-status" title="Studio & Stream Status" style="flex:0 1 auto;max-width:260px;">
+        <span class="tally-dot" id="mainTallyDot"></span>
+        <span id="statusPrompt" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Ready</span>
       </div>
-      <span id="timerDisplay" class="timer-text">00:00.0 • FREE</span>
+      <span id="timerDisplay" class="timer-text">00:00</span>
 
       <div class="guide-segmented-wrap" role="group" aria-label="TikTok UI Guide Mode">
-        <button type="button" class="guide-seg-btn" data-guide="tiktok-live" title="Show authentic TikTok Shop LIVE viewer UI overlay">LIVE Guide</button>
+        <button type="button" class="guide-seg-btn active" data-guide="tiktok-live" title="Show authentic TikTok Shop LIVE viewer UI overlay">LIVE Guide</button>
         <button type="button" class="guide-seg-btn" data-guide="tiktok-fyp" title="Show authentic TikTok FYP Short Video UI overlay">Video Guide</button>
-        <button type="button" class="guide-seg-btn active" data-guide="off" title="Hide TikTok UI overlay">Guide Off</button>
+        <button type="button" class="guide-seg-btn" data-guide="off" title="Hide TikTok UI overlay">Guide Off</button>
       </div>
 
+      <button type="button" id="pinStripBtn" class="btn-popout" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;font-weight:700;" title="Shrink into an Always-On-Top Eye-Line Teleprompter Strip above TikTok LIVE Manager or OBS">
+        Pin Top Bar
+      </button>
+
       <div class="view-dropdown-wrap">
-        <button id="viewMenuToggleBtn" type="button" class="btn-popout" title="Workspace panels, layout modes, script editor & software updates">
-          View ▾
+        <button id="viewMenuToggleBtn" type="button" class="btn-popout" title="Script editor, Post Hub, OBS links & software updates">
+          Menu ▾
         </button>
         <div id="viewDropdownMenu" class="view-dropdown-menu">
           <div class="view-menu-section-label">View Mode</div>
           <div class="role-tabs">
-            <button id="tabDirector" class="role-tab active">Studio</button>
-            <button id="tabTalent" class="role-tab">Minimal</button>
+            <button id="tabDirector" class="role-tab active">Full Studio</button>
+            <button id="tabTalent" class="role-tab">Stage Only</button>
           </div>
 
           <div class="view-menu-divider"></div>
-          <div class="view-menu-section-label">Workspace Panels</div>
-          <button type="button" id="toggleWizardModeBtn" class="btn-popout" title="Toggle between step-by-step Guided Wizard and showing all panels at once">All Panels</button>
-          <button id="toggleLeftDockBtn" type="button" class="btn-popout director-only" title="Show or Hide Left Studio Panel">Left Panel</button>
-          <button id="toggleRightDockBtn" type="button" class="btn-popout director-only" title="Show or Hide Right Studio Panel">Right Panel</button>
-          <button id="headerEditScriptBtn" type="button" class="btn-popout" title="Write or paste a custom teleprompter script">Write / Paste Script</button>
-          <button id="resetLayoutBtn" class="btn-popout" title="Reset all docked, floating, collapsed, and resized workspace panels to default">Reset Layout</button>
+          <div class="view-menu-section-label">Tools</div>
+          <button id="headerEditScriptBtn" type="button" class="btn-popout">Edit Teleprompter Script</button>
+          <button id="menuPostHubBtn" type="button" class="btn-popout">TikTok Post Copy &amp; Phone QR</button>
+          <button id="copyObsCleanUrlBtn" type="button" class="btn-popout" title="Copy clean 1080x1920 Browser Source URL if feeding OBS">Copy Clean Feed URL</button>
+          <button id="resetLayoutBtn" class="btn-popout">Reset Panels</button>
+
+          <div style="display:none;">
+            <button type="button" id="toggleWizardModeBtn">All Panels</button>
+            <button type="button" id="toggleLeftDockBtn">Left Panel</button>
+            <button type="button" id="toggleRightDockBtn">Right Panel</button>
+          </div>
 
           <div class="view-menu-divider"></div>
-          <div class="view-menu-section-label">System &amp; Network</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for XL Creator Studio updates • Right-click to uninstall">v1.0.4</button>
-          <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy Studio URL">localhost:3100</span>
+          <div class="view-menu-section-label">Version</div>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.0.0</button>
+          <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
 
@@ -1702,6 +2074,58 @@
     </div>
   </div>
 
+  <!-- DIRECT TIKTOK RTMPS GO-LIVE MODAL -->
+  <div id="goLiveModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:130;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;width:min(500px,95vw);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Go LIVE to TikTok (Direct RTMPS)</h3>
+        <button id="closeGoLiveModalBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Close</button>
+      </div>
+
+      <p style="font-size:12px;color:#94a3b8;line-height:1.45;margin:0;">
+        Paste your <strong>Server URL</strong> and <strong>Stream Key</strong> from TikTok LIVE Manager (Streaming Software). Your teleprompter and guide overlay stay private on your monitor.
+      </p>
+
+      <div class="control-group">
+        <label class="control-label" for="rtmpsUrlInput">TikTok Server URL</label>
+        <input id="rtmpsUrlInput" type="text" placeholder="rtmps://push-rtmp-l11-us01.tiktokcdn.com/game/" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <label for="rtmpsKeyInput">Stream Key</label>
+          <button id="toggleShowKeyBtn" type="button" class="btn-secondary" style="flex:0 0 auto;min-height:19px;padding:1px 7px;font-size:10px;">Show</button>
+        </div>
+        <input id="rtmpsKeyInput" type="password" placeholder="stream-7495..." />
+      </div>
+
+      <div class="grid-2">
+        <div class="control-group">
+          <label class="control-label" for="streamBitrateSelect">Video Bitrate</label>
+          <select id="streamBitrateSelect">
+            <option value="3500">3,500 kbps (Standard)</option>
+            <option value="4200" selected>4,200 kbps (Crisp 1080p)</option>
+            <option value="5200">5,200 kbps (High Fiber)</option>
+          </select>
+        </div>
+        <div class="control-group" style="justify-content:flex-end;">
+          <label class="studio-switch-row" style="height:34px;padding:0 8px;background:#080c14;border:1px solid rgba(148,163,184,0.18);border-radius:6px;">
+            <span style="font-size:11px;">Save MP4 Backup</span>
+            <input type="checkbox" id="recordStreamBackupCheck" checked />
+            <span class="switch-pill"></span>
+          </label>
+        </div>
+      </div>
+
+      <div id="goLiveErrorMsg" style="display:none;font-size:11.5px;color:#fda4af;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);border-radius:6px;padding:7px 9px;"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+        <button id="cancelGoLiveBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 14px;">Cancel</button>
+        <button id="confirmStartStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 18px;">Start Stream</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 2. EDGE-TO-EDGE 3-PANE WORKSPACE -->
   <main class="workspace-grid" id="workspaceGrid">
 
@@ -1709,8 +2133,14 @@
     <div id="leftPaneResizer" class="left-pane-resizer director-only" title="Drag to resize Left Dock width"></div>
     <div id="rightPaneResizer" class="right-pane-resizer director-only" title="Drag to resize Right Dock width"></div>
 
-    <!-- LEFT DOCKED PANE: AUDIO, CAMERA & MASTERING INSPECTOR -->
+    <!-- LEFT DOCKED PANE: CLEAN 3-TAB INSPECTOR (CAMERA | AUDIO | LAYERS) -->
     <aside id="leftDock" class="engineering-column director-only" data-dock="left">
+
+      <div class="dock-tab-bar" role="tablist" aria-label="Studio Input Inspector">
+        <button type="button" class="dock-tab-btn active" data-left-tab="camera">Camera</button>
+        <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio &amp; Music</button>
+        <button type="button" class="dock-tab-btn" data-left-tab="layers" id="leftTabLayersBtn">Layers</button>
+      </div>
 
       <div class="deck-card" id="module-audio" data-module-id="module-audio">
         <div class="card-title">
@@ -1780,8 +2210,35 @@
           </div>
         </div>
 
+        <div class="control-group" style="border-top:1px solid rgba(148,163,184,0.14);padding-top:8px;">
+          <div class="control-label">
+            <label for="liveMusicSourceSelect">Auto-Ducking Background Music</label>
+            <button id="uploadCustomMusicBtn" type="button" class="btn-secondary" style="flex:0 0 auto;min-height:19px;padding:1px 6px;font-size:10px;">Upload</button>
+          </div>
+          <select id="liveMusicSourceSelect">
+            <option value="off" selected>Music Off</option>
+            <option value="lofi_warm">Warm Studio Lo-Fi (Copyright-Safe)</option>
+            <option value="retail_112bpm">Upbeat Retail 112 BPM (Copyright-Safe)</option>
+            <option value="clean_tech">Minimal Tech Pulse (Copyright-Safe)</option>
+            <option value="flash_energy">Flash-Deal Energy (Copyright-Safe)</option>
+            <option value="custom">Uploaded Royalty-Free Loop</option>
+            <option value="pc_loopback">Capture PC Playlist Audio (Commercial-Safe Only)</option>
+          </select>
+          <input id="customMusicFileInput" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,.mp3,.wav,.m4a,.ogg" style="display:none;" />
+          <div id="musicDuckStatusText" style="font-size:10px;color:#94a3b8;line-height:1.35;">
+            Auto-ducks to -26 dB when speaking, -17 dB on pauses. Never stream copyrighted Spotify tracks.
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="audioSinkSelect">Monitor / Virtual Cable Output</label>
+          <select id="audioSinkSelect">
+            <option value="">Default Speakers / Headphones</option>
+          </select>
+        </div>
+
         <details class="adv-drawer">
-          <summary>Advanced Audio Options</summary>
+          <summary>Advanced Audio</summary>
           <div class="adv-drawer-body">
             <div class="grid-2">
               <div class="control-group">
@@ -1868,8 +2325,24 @@
           <button id="flipHBtn" class="btn-secondary" style="min-height:30px;padding:4px 8px;font-size:11.5px;">Flip H</button>
         </div>
 
+        <div class="control-group" style="border-top:1px solid rgba(148,163,184,0.14);padding-top:8px;">
+          <div class="control-label">
+            <label for="cam2Select">Camera 2 (Close-Up / Macro)</label>
+            <span id="multiCamModeBadge" class="mono-readout">Cam 1</span>
+          </div>
+          <select id="cam2Select">
+            <option value="">None (Single Camera)</option>
+          </select>
+          <div class="seg-4-grid" style="margin-top:4px;">
+            <button type="button" class="seg-mini-btn active" data-cam-layout="cam1">1: Host</button>
+            <button type="button" class="seg-mini-btn" data-cam-layout="cam2">2: Macro</button>
+            <button type="button" class="seg-mini-btn" data-cam-layout="split">50/50 Split</button>
+            <button type="button" class="seg-mini-btn" data-cam-layout="pip">Corner PiP</button>
+          </div>
+        </div>
+
         <details class="adv-drawer">
-          <summary>Advanced Camera &amp; B-Roll</summary>
+          <summary>Sensor &amp; Color</summary>
           <div class="adv-drawer-body">
             <div class="grid-2">
               <div class="control-group">
@@ -2051,6 +2524,37 @@
         </details>
 
         <button id="remasterBtn" class="btn-secondary">Apply Banner &amp; Re-Master Take</button>
+      </div>
+
+      <!-- LIVE VIDEO & GRAPHIC LAYERS CARD (Tab 3 in LIVE Stream Mode) -->
+      <div class="deck-card left-tab-hidden" id="module-layers" data-module-id="module-layers">
+        <div class="card-title">
+          <span>Video &amp; Image Layers</span>
+          <span class="mono-readout">Safe-Zone Locked</span>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="layerDisplayModeSelect">B-Roll Video Display Style</label>
+          <select id="layerDisplayModeSelect">
+            <option value="card" selected>Upper Safe-Zone Card (Host Visible)</option>
+            <option value="cutaway">Full Cutaway (Host Mic Stays Live)</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button id="uploadVideoLayerBtn" type="button" class="btn-secondary" style="font-size:11px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">
+            + Add Video (.mp4)
+          </button>
+          <button id="uploadImageLayerBtn" type="button" class="btn-secondary" style="font-size:11px;">
+            + Add PNG / Card
+          </button>
+          <input id="videoLayerFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" style="display:none;" />
+          <input id="imageLayerFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" style="display:none;" />
+        </div>
+
+        <div id="layersListContainer" style="display:flex;flex-direction:column;gap:5px;">
+          <div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to trigger live on stream.</div>
+        </div>
       </div>
 
     </aside>
@@ -2274,6 +2778,22 @@
             <span id="enableOverlaySub" style="font-size: 11px; color: #cbd5e1;">Click to allow Webcam &amp; Microphone access</span>
           </button>
         </div>
+
+        <!-- Vertical -14 LUFS Broadcast Meter (Matching Coaching Room) -->
+        <div class="lufs-vertical-meter" title="Real-Time -14 LUFS Broadcast Voice Level">
+          <div style="text-align:center;line-height:1.2;">
+            <div id="stageLufsReadout" style="font-family:var(--font-mono);font-size:13px;font-weight:800;color:#6ee7b7;">--</div>
+            <div style="font-size:9.5px;font-weight:700;color:#64748b;">LUFS</div>
+          </div>
+          <div class="lufs-bar-columns">
+            <div class="lufs-target-band" title="-14 LUFS Broadcast Target Band"></div>
+            <div class="lufs-col-track"><div id="stageLufsFillL" class="lufs-col-fill"></div></div>
+            <div class="lufs-col-track"><div id="stageLufsFillR" class="lufs-col-fill"></div></div>
+          </div>
+          <div style="display:flex;gap:10px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:#94a3b8;">
+            <span>L</span><span>R</span>
+          </div>
+        </div>
       </div>
 
       <!-- Minimal View Quick Camera Framing Bar (Hidden in Studio View) -->
@@ -2304,8 +2824,20 @@
         </a>
       </div>
 
-      <!-- Unified Studio Transport & Export Dock Beneath 9:16 Stage -->
-      <div class="transport-dock director-only">
+      <!-- LIVE STREAM BROADCAST TRANSPORT BAR -->
+      <div id="liveStreamTransportDock" class="transport-dock director-only">
+        <button id="goLiveStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;">Go LIVE (RTMPS)</button>
+        <div class="dock-divider"></div>
+        <button type="button" class="btn-secondary" data-cam-layout="cam1" style="flex:0 0 auto;padding:6px 10px;">1: Host</button>
+        <button type="button" class="btn-secondary" data-cam-layout="cam2" style="flex:0 0 auto;padding:6px 10px;">2: Macro</button>
+        <button type="button" class="btn-secondary" data-cam-layout="split" style="flex:0 0 auto;padding:6px 10px;">Split</button>
+        <button type="button" class="btn-secondary" data-cam-layout="pip" style="flex:0 0 auto;padding:6px 10px;">PiP</button>
+        <div class="dock-divider"></div>
+        <button id="bottomLoopToggleBtn" type="button" class="btn-secondary" style="flex:0 0 auto;border-color:rgba(16,185,129,0.5);color:#6ee7b7;">Start 4m Loop</button>
+      </div>
+
+      <!-- SHORT VIDEO TRANSPORT & EXPORT DOCK -->
+      <div id="shortVideoTransportDock" class="transport-dock director-only ws-hidden">
         <button id="recordBtn" class="btn-primary-rec" style="flex:0 0 auto;">Record <kbd>Space</kbd></button>
         <button id="pauseBtn" class="btn-secondary" style="flex:0 0 auto;" disabled title="Pause or Resume Recording (Key: P)">Pause <kbd>P</kbd></button>
         <button id="retakeBtn" class="btn-secondary" style="flex:0 0 auto;" title="Discard &amp; restart countdown (Backspace)">Retake <kbd>Bksp</kbd></button>
@@ -2319,10 +2851,134 @@
 
     </section>
 
-    <!-- RIGHT DOCKED PANE: RECORDING MODE, PACING & SCRIPT BEATS -->
+    <!-- RIGHT DOCKED PANE: LIVE LOOP, 8 COMMERCE WIDGETS & SCRIPT BEATS -->
     <aside id="rightDock" class="operator-column director-only" data-dock="right">
 
-      <div class="deck-card" id="module-takes" data-module-id="module-takes">
+      <!-- 4-MINUTE TIKTOK LIVE LOOP CARD (Visible in LIVE Stream Mode) -->
+      <div class="deck-card" id="module-live-loop">
+        <div class="card-title">
+          <span>4-Minute LIVE Loop</span>
+          <button type="button" id="rightLoopToggleBtn" class="btn-secondary" style="flex:0 0 auto;min-height:22px;padding:2px 9px;font-size:10.5px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;font-weight:700;">Start Loop</button>
+        </div>
+
+        <div id="liveLoopBannerBox" style="background:#070b13;border-left:3.5px solid #38bdf8;border-radius:6px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+            <span id="liveLoopPhaseLabel" style="font-size:11.5px;font-weight:800;color:#38bdf8;">0:00–1:00 Product Hook</span>
+            <span id="liveLoopActionCue" style="font-size:10px;color:#94a3b8;">Show physical proof in first 10 seconds</span>
+          </div>
+          <span id="liveLoopClock" class="mono-readout" style="font-size:13px;font-weight:800;color:#f8fafc;">04:00</span>
+        </div>
+      </div>
+
+      <!-- 8 COMPLIANCE-SAFE COMMERCE WIDGETS DECK (Visible in LIVE Stream Mode) -->
+      <div class="deck-card" id="module-live-widgets">
+        <div class="card-title">
+          <span>Stream Widgets</span>
+          <span id="activeWidgetCountLabel" class="mono-readout">0 / 2 Active</span>
+        </div>
+
+        <div class="widget-grid">
+          <!-- 1. Active Item / Nova Drop Pill -->
+          <div class="widget-row-card" data-widget-card="spotlight">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Active Item Pill</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="spotlight">Show</button>
+            </div>
+            <input id="wSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+          </div>
+
+          <!-- 2. Group Deal / Flash Unlock Bar -->
+          <div class="widget-row-card" data-widget-card="group_deal">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Group Deal Unlock</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="group_deal">Show</button>
+            </div>
+            <input id="wGroupLabelInput" type="text" value="Unlocks $29 Flash Price on #01" style="font-size:11px;padding:4px 7px;" />
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+              <span id="wGroupProgressReadout" class="mono-readout" style="font-size:10.5px;color:#6ee7b7;">18 / 25</span>
+              <div style="display:flex;gap:3px;">
+                <button type="button" class="seg-mini-btn" id="wGroupPlus1Btn" style="padding:2px 6px;">+1</button>
+                <button type="button" class="seg-mini-btn" id="wGroupPlus5Btn" style="padding:2px 6px;">+5</button>
+                <button type="button" class="seg-mini-btn" id="wGroupUnlockBtn" style="padding:2px 7px;color:#6ee7b7;">Unlock</button>
+                <button type="button" class="seg-mini-btn" id="wGroupResetBtn" style="padding:2px 6px;">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. A vs. B Live Product Vote -->
+          <div class="widget-row-card" data-widget-card="ab_vote">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">A vs. B Live Vote</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="ab_vote">Show</button>
+            </div>
+            <div class="grid-2" style="gap:4px;">
+              <input id="wVoteAInput" type="text" value="A: Matte Black" style="font-size:10.5px;padding:4px 6px;" />
+              <input id="wVoteBInput" type="text" value="B: Desert Sage" style="font-size:10.5px;padding:4px 6px;" />
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+              <span id="wVoteScoreReadout" class="mono-readout" style="font-size:10.5px;color:#93c5fd;">A: 12 • B: 9</span>
+              <div style="display:flex;gap:3px;">
+                <button type="button" class="seg-mini-btn" id="wVotePlusABtn" style="padding:2px 8px;">+A</button>
+                <button type="button" class="seg-mini-btn" id="wVotePlusBBtn" style="padding:2px 8px;">+B</button>
+                <button type="button" class="seg-mini-btn" id="wVoteResetBtn" style="padding:2px 7px;">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Flash Deal Countdown -->
+          <div class="widget-row-card" data-widget-card="flash_timer">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Flash Deal Timer</span>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="seg-mini-btn" id="wFlashResetBtn" style="padding:2px 7px;">3m Reset</button>
+                <button type="button" class="widget-toggle-btn" data-toggle-widget="flash_timer">Show</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Bundle Value Math Bar -->
+          <div class="widget-row-card" data-widget-card="bundle_math">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Bundle Value Math</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="bundle_math">Show</button>
+            </div>
+            <input id="wBundleInput" type="text" value="2-Pack Bundle = Save $18 + Free US Ship" style="font-size:11px;padding:4px 7px;" />
+          </div>
+
+          <!-- 6. Timed Proof / FAQ Badge (8s Auto-Hide) -->
+          <div class="widget-row-card" data-widget-card="proof_badge">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Proof Callout (8s)</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="proof_badge">Pop 8s</button>
+            </div>
+            <select id="wProofSelect" style="font-size:11px;padding:4px 6px;">
+              <option value="Ships in 24h from US Warehouse">Ships in 24h from US Warehouse</option>
+              <option value="Fits Standard Car Cupholders">Fits Standard Car Cupholders</option>
+              <option value="100% Leakproof & Dishwasher Safe">100% Leakproof &amp; Dishwasher Safe</option>
+              <option value="30-Day Hassle-Free Guarantee">30-Day Hassle-Free Guarantee</option>
+            </select>
+          </div>
+
+          <!-- 7. Timed Shop Bag / Pin Card Arrow (5s Auto-Hide) -->
+          <div class="widget-row-card" data-widget-card="cta_arrow">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Point to Shop Bag (5s)</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="cta_arrow">Point 5s</button>
+            </div>
+          </div>
+
+          <!-- 8. Up-Next Drop Teaser -->
+          <div class="widget-row-card" data-widget-card="up_next">
+            <div class="widget-row-head">
+              <span class="widget-title-txt">Up-Next Teaser</span>
+              <button type="button" class="widget-toggle-btn" data-toggle-widget="up_next">Show</button>
+            </div>
+            <input id="wUpNextInput" type="text" value="NEXT DROP: Limited Collector Set" style="font-size:11px;padding:4px 7px;" />
+          </div>
+        </div>
+      </div>
+
+      <div class="deck-card ws-hidden" id="module-takes" data-module-id="module-takes">
         <div class="card-title">
           <div class="module-header-left">
             <span class="module-grip-dots" title="Drag to reorder or move between Left & Right Docks">⋮⋮</span>
@@ -2605,8 +3261,12 @@
       const savedGuide = localStorage.getItem("xl_studio_guide_mode");
       if (savedGuide === "tiktok-live" || savedGuide === "tiktok-fyp" || savedGuide === "off") {
         setSafeZoneGuideMode(savedGuide, false);
+      } else {
+        setSafeZoneGuideMode("tiktok-live", false);
       }
-    } catch (e) {}
+    } catch (e) {
+      setSafeZoneGuideMode("tiktok-live", false);
+    }
     let currentMode = "free";
     let isRunning = false;
     let isPaused = false;
@@ -3175,6 +3835,10 @@
         }
         targetCtx.restore();
       }
+
+      if (typeof window.drawV2BroadcastLayersAndWidgets === "function") {
+        window.drawV2BroadcastLayersAndWidgets(targetCtx);
+      }
     }
 
     const bgUploadBtn = document.getElementById("bgUploadBtn");
@@ -3460,10 +4124,12 @@
         .join(" ");
     }
 
-    // Continuous 60fps Unified Canvas Loop (Supports both 2D Illustration Mode and On-Camera Webcam Mode)
+    // Continuous Unified Canvas Loop + Background-Safe 30fps Pump for Minimized / Occluded Live Streams
     let segmenterHasResult = false;
+    let lastRafRenderMs = 0;
     function startIllustrationLoop() {
-      async function renderFrameLoop(now) {
+      async function renderSingleCanvasStep(now) {
+        lastRafRenderMs = now;
         try {
           if (!isReplaying) {
             if (visualFormat === "illustration" && STUDIO_LIB.renderIllustrationFrame) {
@@ -3575,25 +4241,49 @@
                   }
                 }
               } else {
-                // Clean dark camera standby backdrop when waiting for camera stream
+                // Clean dark camera standby backdrop (supports Camera-Off OBS Mode + Live Widgets/Layers)
                 ctx.save();
-                ctx.fillStyle = "#0f172a";
+                ctx.fillStyle = "#080d18";
                 ctx.fillRect(0, 0, camCanvas.width, camCanvas.height);
-                ctx.fillStyle = "#38bdf8";
-                ctx.font = "700 18px 'Segoe UI', Arial, sans-serif";
+                const isCamOffMode = camSelect && camSelect.value === "__none__";
+                ctx.fillStyle = isCamOffMode ? "#6ee7b7" : "#7dd3fc";
+                ctx.font = "700 17px 'Inter', 'Segoe UI', sans-serif";
                 ctx.textAlign = "center";
-                ctx.fillText("Connecting Webcam...", camCanvas.width / 2, camCanvas.height / 2 - 48);
+                ctx.fillText(
+                  isCamOffMode ? "Camera Off (External / OBS Mode)" : "Camera Standby",
+                  camCanvas.width / 2,
+                  camCanvas.height / 2 - 14
+                );
                 ctx.fillStyle = "#94a3b8";
-                ctx.font = "600 14px 'Segoe UI', Arial, sans-serif";
-                ctx.fillText("Select your camera below if using an external webcam", camCanvas.width / 2, camCanvas.height / 2 - 18);
+                ctx.font = "500 13px 'Inter', 'Segoe UI', sans-serif";
+                ctx.fillText(
+                  isCamOffMode
+                    ? "Teleprompter, -14 LUFS Mic & Overlays Active"
+                    : "Connect a camera in the Left Camera tab",
+                  camCanvas.width / 2,
+                  camCanvas.height / 2 + 12
+                );
                 ctx.restore();
+                drawCanvasStageOverlays(ctx);
+                drawWebcamOverlayCaptions();
               }
             }
           }
         } catch (err) {}
+      }
+      function renderFrameLoop(now) {
+        renderSingleCanvasStep(now);
         requestAnimationFrame(renderFrameLoop);
       }
       requestAnimationFrame(renderFrameLoop);
+      setInterval(() => {
+        if (performance.now() - lastRafRenderMs > 45) {
+          renderSingleCanvasStep(performance.now());
+          if (window.xlActiveCanvasVideoTrack && typeof window.xlActiveCanvasVideoTrack.requestFrame === "function") {
+            try { window.xlActiveCanvasVideoTrack.requestFrame(); } catch (e) {}
+          }
+        }
+      }, 33);
     }
     startIllustrationLoop();
 
@@ -4480,7 +5170,7 @@
         } else {
           scriptList.innerHTML = `
             <div class="script-line active" id="prompterEmptyPrompt" style="cursor:pointer;" title="Click to write or paste a custom teleprompter script">
-              ${isRunning ? '<span class="beat-pill-tag">LIVE CAPTION</span> Listening — speak naturally...' : "FREE RECORD MODE — Speak naturally (or click here to write/paste a script)"}
+              ${isRunning ? '<span class="beat-pill-tag">LIVE CAPTION</span> Listening...' : "Click here to paste a script, or speak freely"}
             </div>
           `;
           operatorScriptList.innerHTML = `
@@ -5407,18 +6097,31 @@
 
     function populateDeviceDropdowns(devices, activeVideoLabel, activeVideoId, activeAudioLabel, activeAudioId) {
       const videoInputs = (devices || []).filter((d) => d.kind === "videoinput");
-      if (videoInputs.length > 0) {
-        const camOpts = videoInputs
+      const isNoneSel = activeVideoId === "__none__";
+      const noneOpt = `<option value="__none__" ${isNoneSel ? "selected" : ""}>Camera Off (Let OBS / External App Own Cam)</option>`;
+      const camOpts =
+        noneOpt +
+        videoInputs
           .map((d, i) => {
             const isSel =
-              (activeVideoId && d.deviceId === activeVideoId) ||
-              (!activeVideoId && activeVideoLabel && d.label === activeVideoLabel) ||
-              (!activeVideoId && !activeVideoLabel && i === 0);
+              !isNoneSel &&
+              ((activeVideoId && d.deviceId === activeVideoId) ||
+                (!activeVideoId && activeVideoLabel && d.label === activeVideoLabel) ||
+                (!activeVideoId && !activeVideoLabel && i === 0));
             return `<option value="${d.deviceId}" ${isSel ? "selected" : ""}>${d.label || "Camera " + (i + 1)}</option>`;
           })
           .join("");
-        if (camSelect) camSelect.innerHTML = camOpts;
-        if (quickCamSelect) quickCamSelect.innerHTML = camOpts;
+      if (camSelect) camSelect.innerHTML = camOpts;
+      if (quickCamSelect) quickCamSelect.innerHTML = camOpts;
+
+      const cam2El = document.getElementById("cam2Select");
+      if (cam2El) {
+        const curCam2 = cam2El.value || "";
+        cam2El.innerHTML =
+          `<option value="">None (Single Camera)</option>` +
+          videoInputs
+            .map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === curCam2 ? "selected" : ""}>${d.label || "Camera " + (i + 1)}</option>`)
+            .join("");
       }
 
       const audioInputs = (devices || []).filter((d) => d.kind === "audioinput");
@@ -5431,6 +6134,15 @@
               (!activeAudioId && !activeAudioLabel && i === 0);
             return `<option value="${d.deviceId}" ${isSel ? "selected" : ""}>${d.label || "Mic " + (i + 1)}</option>`;
           })
+          .join("");
+      }
+
+      const audioOutputs = (devices || []).filter((d) => d.kind === "audiooutput");
+      const sinkEl = document.getElementById("audioSinkSelect");
+      if (sinkEl && audioOutputs.length > 0) {
+        const curSink = sinkEl.value || localStorage.getItem("xl_preferred_sink_id") || "";
+        sinkEl.innerHTML = audioOutputs
+          .map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === curSink ? "selected" : ""}>${d.label || "Output " + (i + 1)}</option>`)
           .join("");
       }
     }
@@ -5516,11 +6228,20 @@
             ? { deviceId: { exact: preferredAudioId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 }
             : { echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 };
 
-          if (visualFormat === "illustration") {
+          if (visualFormat === "illustration" || preferredVideoId === "__none__") {
+            if (preferredVideoId === "__none__") {
+              try { localStorage.setItem("xl_preferred_video_id", "__none__"); } catch (e) {}
+              if (camSelect) camSelect.value = "__none__";
+              if (quickCamSelect) quickCamSelect.value = "__none__";
+              if (enableCamOverlay) enableCamOverlay.style.display = "none";
+              if (statusPrompt && !isRunning) statusPrompt.textContent = "Camera Off • Mic & Prompter Ready";
+            }
             try {
               stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints });
             } catch (audErr) {
-              stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+              try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+              } catch (audErr2) {}
             }
           } else {
             ensureMediaPipeLoaded().then(() => initSegmenter()).catch(() => {});
@@ -5587,10 +6308,6 @@
               }
             }
 
-            if (!videoStream) {
-              throw lastVideoError || new Error("No available webcam stream");
-            }
-
             let audioStream = null;
             try {
               audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints });
@@ -5598,6 +6315,18 @@
               try {
                 audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
               } catch (aErr2) {}
+            }
+
+            if (!videoStream) {
+              // Graceful OBS Camera-Lock Fallback: keep Mic-Only Teleprompter & -14 LUFS active instead of failing!
+              if (audioStream) {
+                stream = audioStream;
+                if (enableCamOverlay) enableCamOverlay.style.display = "none";
+                if (statusPrompt && !isRunning) statusPrompt.textContent = "Camera Busy • Mic & Prompter Ready";
+                setupAudioMastering(stream);
+                return;
+              }
+              throw lastVideoError || new Error("No available webcam stream");
             }
 
             // Hardware-agnostic silent-dongle check: if no explicit mic was selected and the system default mic is outputting 0.0 digital silence,
@@ -5801,8 +6530,10 @@
         monitorGainNode.gain.value = isMonitoringAudio ? 1.0 : 0.0;
 
         analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
+        analyser.fftSize = 512;
         masteredDest = audioCtx.createMediaStreamDestination();
+        window.xlLiveBroadcastDest = audioCtx.createMediaStreamDestination();
+        window.xlAudioCtx = audioCtx;
 
         // 1. Clean high-headroom path to MediaRecorder (prevents double-EQ when FFmpeg masters the take)
         src.connect(rawAnalyser);
@@ -5810,7 +6541,7 @@
         recordGainNode.connect(recSafetyLimiter);
         recSafetyLimiter.connect(masteredDest);
 
-        // 2. Real-time Broadcast Monitor & Level Meter Chain
+        // 2. Real-time Broadcast Monitor, Live RTMPS Stream Bus & Level Meter Chain
         src.connect(hpFilter);
         hpFilter.connect(mudFilter);
         mudFilter.connect(echoFilter);
@@ -5822,19 +6553,68 @@
         gainNode.connect(compressor);
         compressor.connect(safetyLimiter);
         safetyLimiter.connect(analyser);
+        safetyLimiter.connect(window.xlLiveBroadcastDest);
         safetyLimiter.connect(monitorGainNode);
         monitorGainNode.connect(audioCtx.destination);
 
+        if (typeof window.attachMusicBusToAudioContext === "function") {
+          window.attachMusicBusToAudioContext(audioCtx, window.xlLiveBroadcastDest);
+        }
+
         applyAudioMasteringParams();
 
-        const buf = new Uint8Array(analyser.frequencyBinCount);
+        const timeBuf = new Float32Array(analyser.fftSize);
+        let smoothLufs = -58;
+        let lastVoiceSpeechMs = 0;
+        const stageLufsReadout = document.getElementById("stageLufsReadout");
+        const stageLufsFillL = document.getElementById("stageLufsFillL");
+        const stageLufsFillR = document.getElementById("stageLufsFillR");
+        const stripLufsBadge = document.getElementById("stripLufsBadge");
+
         function updateMeter() {
           if (!analyser) return;
-          analyser.getByteFrequencyData(buf);
-          let sum = 0;
-          for (let i = 0; i < buf.length; i++) sum += buf[i];
-          const pct = Math.min(100, Math.round((sum / buf.length / 65) * 100));
-          micBar.style.width = pct + "%";
+          analyser.getFloatTimeDomainData(timeBuf);
+          let sumSq = 0;
+          let peak = 0;
+          for (let i = 0; i < timeBuf.length; i++) {
+            const v = timeBuf[i];
+            sumSq += v * v;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+          }
+          const rms = Math.sqrt(sumSq / timeBuf.length);
+          const instLufs = rms > 1e-5 ? Math.max(-60, Math.min(0, 20 * Math.log10(rms) - 0.691)) : -60;
+          smoothLufs = smoothLufs * 0.82 + instLufs * 0.18;
+          const roundedLufs = Math.round(smoothLufs * 10) / 10;
+          const pct = Math.max(0, Math.min(100, Math.round(((smoothLufs + 55) / 55) * 100)));
+          if (micBar) micBar.style.width = pct + "%";
+
+          if (stageLufsFillL) stageLufsFillL.style.height = pct + "%";
+          if (stageLufsFillR) stageLufsFillR.style.height = Math.max(0, pct - 1) + "%";
+
+          const dispTxt = smoothLufs <= -54 ? "--" : roundedLufs.toFixed(1);
+          const lufsColor =
+            peak >= 0.96 ? "#f43f5e" : smoothLufs >= -18 && smoothLufs <= -11 ? "#34d399" : "#7dd3fc";
+          if (stageLufsReadout) {
+            stageLufsReadout.textContent = dispTxt;
+            stageLufsReadout.style.color = lufsColor;
+          }
+          if (stripLufsBadge) {
+            stripLufsBadge.textContent = dispTxt === "--" ? "-- LUFS" : `${dispTxt} LUFS`;
+            stripLufsBadge.style.color = lufsColor;
+          }
+
+          // Automatic Voice Sidechain Auto-Ducking (-26 dB while speaking -> -17 dB during pauses)
+          const nowMs = performance.now();
+          if (smoothLufs > -37) {
+            lastVoiceSpeechMs = nowMs;
+          }
+          if (window.xlMusicDuckGain && audioCtx) {
+            const isSpeakingNow = nowMs - lastVoiceSpeechMs < 450;
+            const targetDuck = window.xlMusicActive ? (isSpeakingNow ? 0.05 : 0.14) : 0.0;
+            window.xlMusicDuckGain.gain.setTargetAtTime(targetDuck, audioCtx.currentTime, isSpeakingNow ? 0.06 : 0.28);
+          }
+
           requestAnimationFrame(updateMeter);
         }
         updateMeter();
@@ -7579,7 +8359,7 @@
     const wizardNextBtn = document.getElementById("wizardNextBtn");
     const toggleWizardModeBtn = document.getElementById("toggleWizardModeBtn");
 
-    let wizardMode = true;
+    let wizardMode = false;
     let currentWizardStep = 1;
     const wizardStepDone = {
       1: false,
@@ -7852,13 +8632,13 @@
 
     // Auto-Updater & Package Download Listener
     const appUpdateBtn = document.getElementById("appUpdateBtn");
-    let currentUpdateState = { status: "idle", currentVersion: "1.0.4", latestVersion: "1.0.4", percent: 0 };
+    let currentUpdateState = { status: "idle", currentVersion: "2.0.0", latestVersion: "2.0.0", percent: 0 };
     let updateResetTimer = null;
 
     function applyUpdateButtonState(uState) {
       if (!uState || !appUpdateBtn) return;
       currentUpdateState = uState;
-      const ver = uState.currentVersion || "1.0.4";
+      const ver = uState.currentVersion || "2.0.0";
       const nextVer = uState.latestVersion || ver;
       if (updateResetTimer) {
         clearTimeout(updateResetTimer);
@@ -7934,6 +8714,1170 @@
         }
       });
     }
+
+    // ============================================================================
+    // 12. XL CREATOR STUDIO v2.0 — 2-MODE UI, MULTI-CAM, LAYERS, 8 WIDGETS,
+    //     AUTO-DUCKING MUSIC / PC LOOPBACK, STRIP MODE & DIRECT RTMPS BROADCASTER
+    // ============================================================================
+    (function initXlStudioV2() {
+      const urlRole = new URLSearchParams(window.location.search).get("role") || "";
+      if (urlRole === "obs-clean") {
+        document.body.classList.add("obs-clean-mode");
+      }
+
+      // 1. Workspace Mode ("live" vs "video") & 3-Tab Left Dock ("camera" | "audio" | "layers")
+      let workspaceMode = localStorage.getItem("xl_v2_ws_mode") === "video" ? "video" : "live";
+      let activeLeftTab = "camera";
+
+      const wsModeBtns = Array.from(document.querySelectorAll(".ws-mode-btn[data-ws-mode]"));
+      const dockTabBtns = Array.from(document.querySelectorAll(".dock-tab-btn[data-left-tab]"));
+      const leftTabLayersBtn = document.getElementById("leftTabLayersBtn");
+
+      const modCamera = document.getElementById("webcamSettingsCard");
+      const modAudio = document.getElementById("module-audio");
+      const modHook = document.getElementById("module-hook");
+      const modLayers = document.getElementById("module-layers");
+
+      const modLiveLoop = document.getElementById("module-live-loop");
+      const modLiveWidgets = document.getElementById("module-live-widgets");
+      const modTakes = document.getElementById("module-takes");
+      const modScript = document.getElementById("module-script");
+
+      const liveTransport = document.getElementById("liveStreamTransportDock");
+      const videoTransport = document.getElementById("shortVideoTransportDock");
+
+      // Ensure Left Dock cards stay docked cleanly inside leftDock in deterministic order
+      if (leftDock) {
+        [modCamera, modAudio, modLayers, modHook].forEach((m) => {
+          if (m && m.parentElement !== leftDock) leftDock.appendChild(m);
+        });
+      }
+      if (rightDock) {
+        [modLiveLoop, modLiveWidgets, modTakes, modScript].forEach((m) => {
+          if (m && m.parentElement !== rightDock) rightDock.appendChild(m);
+        });
+      }
+
+      function applyWorkspaceAndTabUI() {
+        const isLive = workspaceMode === "live";
+        wsModeBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-ws-mode") === workspaceMode));
+        dockTabBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-left-tab") === activeLeftTab));
+
+        if (leftTabLayersBtn) {
+          leftTabLayersBtn.textContent = isLive ? "Layers" : "Captions";
+        }
+
+        if (modCamera) modCamera.classList.toggle("left-tab-hidden", activeLeftTab !== "camera");
+        if (modAudio) modAudio.classList.toggle("left-tab-hidden", activeLeftTab !== "audio");
+        if (modLayers) modLayers.classList.toggle("left-tab-hidden", !(isLive && activeLeftTab === "layers"));
+        if (modHook) modHook.classList.toggle("left-tab-hidden", !(!isLive && activeLeftTab === "layers"));
+
+        if (modLiveLoop) modLiveLoop.classList.toggle("ws-hidden", !isLive);
+        if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
+        if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
+        if (modScript) modScript.classList.remove("ws-hidden");
+
+        if (liveTransport) liveTransport.classList.toggle("ws-hidden", !isLive);
+        if (videoTransport) videoTransport.classList.toggle("ws-hidden", isLive);
+      }
+
+      wsModeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          workspaceMode = btn.getAttribute("data-ws-mode") === "video" ? "video" : "live";
+          try { localStorage.setItem("xl_v2_ws_mode", workspaceMode); } catch (e) {}
+          if (workspaceMode === "live") {
+            setSafeZoneGuideMode("tiktok-live", true);
+          } else {
+            setSafeZoneGuideMode("tiktok-fyp", true);
+          }
+          applyWorkspaceAndTabUI();
+        });
+      });
+
+      dockTabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeLeftTab = btn.getAttribute("data-left-tab") || "camera";
+          applyWorkspaceAndTabUI();
+        });
+      });
+
+      applyWorkspaceAndTabUI();
+
+      // Menu shortcuts
+      const menuPostHubBtn = document.getElementById("menuPostHubBtn");
+      if (menuPostHubBtn && openPostCopyBtn) {
+        menuPostHubBtn.addEventListener("click", () => {
+          if (viewDropdownMenu) viewDropdownMenu.classList.remove("open");
+          openPostCopyBtn.click();
+        });
+      }
+      const copyObsCleanUrlBtn = document.getElementById("copyObsCleanUrlBtn");
+      if (copyObsCleanUrlBtn) {
+        copyObsCleanUrlBtn.addEventListener("click", () => {
+          const cleanUrl = "http://127.0.0.1:3100/?role=obs-clean";
+          if (navigator.clipboard) navigator.clipboard.writeText(cleanUrl).catch(() => {});
+          copyObsCleanUrlBtn.textContent = "Copied Clean URL";
+          setTimeout(() => { copyObsCleanUrlBtn.textContent = "Copy Clean Feed URL"; }, 1800);
+        });
+      }
+
+      // 2. Always-On-Top Floating Teleprompter Strip Controller
+      const pinStripBtn = document.getElementById("pinStripBtn");
+      const expandFromStripBtn = document.getElementById("expandFromStripBtn");
+      const stripOpacityRange = document.getElementById("stripOpacityRange");
+      const stripPrevBtn = document.getElementById("stripPrevBtn");
+      const stripNextBtn = document.getElementById("stripNextBtn");
+
+      async function setStripWindowMode(toStrip) {
+        const opacity = stripOpacityRange ? Number(stripOpacityRange.value) / 100 : 0.94;
+        document.body.classList.toggle("prompter-strip-mode", Boolean(toStrip));
+        try {
+          await fetch(`${baseHost}/window-mode`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: toStrip ? "strip" : "normal", opacity })
+          });
+        } catch (e) {}
+      }
+
+      if (pinStripBtn) pinStripBtn.addEventListener("click", () => setStripWindowMode(true));
+      if (expandFromStripBtn) expandFromStripBtn.addEventListener("click", () => setStripWindowMode(false));
+      if (stripOpacityRange) {
+        stripOpacityRange.addEventListener("input", () => {
+          if (document.body.classList.contains("prompter-strip-mode")) {
+            setStripWindowMode(true);
+          }
+        });
+      }
+      if (stripPrevBtn && prevLineBtn) stripPrevBtn.addEventListener("click", () => prevLineBtn.click());
+      if (stripNextBtn && nextLineBtn) stripNextBtn.addEventListener("click", () => nextLineBtn.click());
+
+      // 3. Camera 2 (Macro / Close-Up) & Multi-Cam Layout ("cam1" | "cam2" | "split" | "pip")
+      const cam2Select = document.getElementById("cam2Select");
+      const multiCamModeBadge = document.getElementById("multiCamModeBadge");
+      const camLayoutBtns = Array.from(document.querySelectorAll("[data-cam-layout]"));
+      const rawVideo2 = document.createElement("video");
+      rawVideo2.muted = true;
+      rawVideo2.playsInline = true;
+      rawVideo2.style.display = "none";
+      document.body.appendChild(rawVideo2);
+      let streamCam2 = null;
+      let multiCamLayout = "cam1";
+
+      function setMultiCamLayout(nextLayout) {
+        multiCamLayout = ["cam1", "cam2", "split", "pip"].includes(nextLayout) ? nextLayout : "cam1";
+        if (multiCamModeBadge) {
+          multiCamModeBadge.textContent =
+            multiCamLayout === "cam1" ? "Cam 1" : multiCamLayout === "cam2" ? "Cam 2" : multiCamLayout === "split" ? "50/50" : "PiP";
+        }
+        camLayoutBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-cam-layout") === multiCamLayout));
+      }
+
+      camLayoutBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setMultiCamLayout(btn.getAttribute("data-cam-layout") || "cam1"));
+      });
+
+      if (cam2Select) {
+        cam2Select.addEventListener("change", async () => {
+          if (streamCam2) {
+            try { streamCam2.getTracks().forEach((t) => t.stop()); } catch (e) {}
+            streamCam2 = null;
+            rawVideo2.srcObject = null;
+          }
+          const devId = cam2Select.value;
+          if (!devId) {
+            setMultiCamLayout("cam1");
+            return;
+          }
+          try {
+            streamCam2 = await navigator.mediaDevices.getUserMedia({
+              video: { deviceId: { exact: devId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false
+            });
+            rawVideo2.srcObject = streamCam2;
+            await rawVideo2.play().catch(() => {});
+          } catch (e) {}
+        });
+      }
+
+      // 4. Auto-Ducking Background Music Mixer + PC Playlist Loopback + Virtual Audio Sink (setSinkId)
+      const liveMusicSourceSelect = document.getElementById("liveMusicSourceSelect");
+      const uploadCustomMusicBtn = document.getElementById("uploadCustomMusicBtn");
+      const customMusicFileInput = document.getElementById("customMusicFileInput");
+      const musicDuckStatusText = document.getElementById("musicDuckStatusText");
+      const audioSinkSelect = document.getElementById("audioSinkSelect");
+
+      const musicAudioEl = new Audio();
+      musicAudioEl.loop = true;
+      musicAudioEl.crossOrigin = "anonymous";
+      let musicMediaSourceNode = null;
+      let pcLoopbackStream = null;
+      let pcLoopbackNode = null;
+      window.xlMusicActive = false;
+
+      window.attachMusicBusToAudioContext = function (aCtx, liveDest) {
+        if (!aCtx || !liveDest) return;
+        if (!window.xlMusicDuckGain || window.xlMusicDuckGain.context !== aCtx) {
+          window.xlMusicDuckGain = aCtx.createGain();
+          window.xlMusicDuckGain.gain.value = window.xlMusicActive ? 0.12 : 0.0;
+          window.xlMusicDuckGain.connect(liveDest);
+          // Also play softly in local speakers/headphones unless capturing PC system loopback (avoids feedback loop!)
+          window.xlMusicLocalMonitorGain = aCtx.createGain();
+          window.xlMusicLocalMonitorGain.gain.value =
+            liveMusicSourceSelect && liveMusicSourceSelect.value === "pc_loopback" ? 0.0 : 0.9;
+          window.xlMusicDuckGain.connect(window.xlMusicLocalMonitorGain);
+          window.xlMusicLocalMonitorGain.connect(aCtx.destination);
+        }
+        if (!musicMediaSourceNode) {
+          try {
+            musicMediaSourceNode = aCtx.createMediaElementSource(musicAudioEl);
+            musicMediaSourceNode.connect(window.xlMusicDuckGain);
+          } catch (e) {}
+        }
+      };
+
+      async function setMusicSource(srcKey) {
+        if (!window.xlAudioCtx) {
+          await connectCameraAndMic().catch(() => {});
+        }
+        if (window.xlAudioCtx && window.xlAudioCtx.state === "suspended") {
+          await window.xlAudioCtx.resume().catch(() => {});
+        }
+        if (window.xlAudioCtx && window.xlLiveBroadcastDest) {
+          window.attachMusicBusToAudioContext(window.xlAudioCtx, window.xlLiveBroadcastDest);
+        }
+
+        if (pcLoopbackNode) {
+          try { pcLoopbackNode.disconnect(); } catch (e) {}
+          pcLoopbackNode = null;
+        }
+        if (pcLoopbackStream) {
+          try { pcLoopbackStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          pcLoopbackStream = null;
+        }
+        musicAudioEl.pause();
+
+        if (!srcKey || srcKey === "off") {
+          window.xlMusicActive = false;
+          if (window.xlMusicDuckGain) window.xlMusicDuckGain.gain.value = 0.0;
+          if (musicDuckStatusText) {
+            musicDuckStatusText.textContent = "Auto-ducks to -26 dB when speaking, -17 dB on pauses.";
+          }
+          return;
+        }
+
+        if (srcKey === "pc_loopback") {
+          try {
+            const dispStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+            // Stop unneeded screen video track immediately; keep only system loopback audio!
+            dispStream.getVideoTracks().forEach((vt) => vt.stop());
+            const aTracks = dispStream.getAudioTracks();
+            if (!aTracks.length) throw new Error("No system audio track");
+            pcLoopbackStream = new MediaStream(aTracks);
+            if (window.xlAudioCtx && window.xlMusicDuckGain) {
+              if (window.xlMusicLocalMonitorGain) window.xlMusicLocalMonitorGain.gain.value = 0.0;
+              // Mute voice headphone loopback too while capturing full system loopback to guarantee zero feedback
+              if (isMonitoringAudio && monitorAudioBtn) monitorAudioBtn.click();
+              pcLoopbackNode = window.xlAudioCtx.createMediaStreamSource(pcLoopbackStream);
+              pcLoopbackNode.connect(window.xlMusicDuckGain);
+              window.xlMusicActive = true;
+              if (musicDuckStatusText) {
+                musicDuckStatusText.textContent = "Capturing PC Audio (Auto-Ducked) • Use commercial-safe playlists only.";
+              }
+            }
+          } catch (e) {
+            window.xlMusicActive = false;
+            if (liveMusicSourceSelect) liveMusicSourceSelect.value = "off";
+            if (musicDuckStatusText) musicDuckStatusText.textContent = "Unable to capture PC audio.";
+          }
+          return;
+        }
+
+        if (window.xlMusicLocalMonitorGain) window.xlMusicLocalMonitorGain.gain.value = 0.9;
+        musicAudioEl.src = `${baseHost}/music-loop/${encodeURIComponent(srcKey)}?t=${Date.now()}`;
+        try {
+          await musicAudioEl.play();
+          window.xlMusicActive = true;
+          if (musicDuckStatusText) {
+            musicDuckStatusText.textContent = "Playing Copyright-Safe Loop • Auto-Ducking Active (-26 dB / -17 dB).";
+          }
+        } catch (e) {
+          window.xlMusicActive = false;
+        }
+      }
+
+      if (liveMusicSourceSelect) {
+        liveMusicSourceSelect.addEventListener("change", () => setMusicSource(liveMusicSourceSelect.value));
+      }
+      if (uploadCustomMusicBtn && customMusicFileInput) {
+        uploadCustomMusicBtn.addEventListener("click", () => customMusicFileInput.click());
+        customMusicFileInput.addEventListener("change", async () => {
+          const f = customMusicFileInput.files && customMusicFileInput.files[0];
+          if (!f) return;
+          const ext = (f.name.split(".").pop() || "mp3").toLowerCase();
+          try {
+            const buf = await f.arrayBuffer();
+            const res = await fetch(`${baseHost}/upload-music?ext=${encodeURIComponent(ext)}`, {
+              method: "POST",
+              body: buf
+            });
+            const data = await res.json();
+            if (data && data.ok && liveMusicSourceSelect) {
+              liveMusicSourceSelect.value = "custom";
+              await setMusicSource("custom");
+            }
+          } catch (e) {}
+          customMusicFileInput.value = "";
+        });
+      }
+
+      // Virtual Audio Output Routing (setSinkId for VB-Cable / Headphones)
+      const sinkRoutingAudioEl = new Audio();
+      sinkRoutingAudioEl.autoplay = true;
+      if (audioSinkSelect) {
+        audioSinkSelect.addEventListener("change", async () => {
+          const sinkId = audioSinkSelect.value || "";
+          try { localStorage.setItem("xl_preferred_sink_id", sinkId); } catch (e) {}
+          if (typeof sinkRoutingAudioEl.setSinkId === "function" && window.xlLiveBroadcastDest) {
+            try {
+              sinkRoutingAudioEl.srcObject = window.xlLiveBroadcastDest.stream;
+              await sinkRoutingAudioEl.setSinkId(sinkId);
+              if (sinkId) await sinkRoutingAudioEl.play().catch(() => {});
+            } catch (e) {}
+          }
+        });
+      }
+
+      // 5. Persistent Video (.mp4) & PNG Layers Engine
+      const uploadVideoLayerBtn = document.getElementById("uploadVideoLayerBtn");
+      const uploadImageLayerBtn = document.getElementById("uploadImageLayerBtn");
+      const videoLayerFileInput = document.getElementById("videoLayerFileInput");
+      const imageLayerFileInput = document.getElementById("imageLayerFileInput");
+      const layerDisplayModeSelect = document.getElementById("layerDisplayModeSelect");
+      const layersListContainer = document.getElementById("layersListContainer");
+
+      let savedLayers = [];
+      let activeLayerId = null;
+      const layerVideoEl = document.createElement("video");
+      layerVideoEl.loop = true;
+      layerVideoEl.muted = true;
+      layerVideoEl.playsInline = true;
+      layerVideoEl.crossOrigin = "anonymous";
+      const layerImageEl = new Image();
+      layerImageEl.crossOrigin = "anonymous";
+
+      function renderLayersList() {
+        if (!layersListContainer) return;
+        if (!savedLayers.length) {
+          layersListContainer.innerHTML =
+            `<div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to trigger live on stream.</div>`;
+          return;
+        }
+        layersListContainer.innerHTML = savedLayers
+          .map((item) => {
+            const isAct = item.id === activeLayerId;
+            return `
+              <div class="layer-item-row ${isAct ? "active-layer" : ""}">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#e2e8f0;">
+                  [${item.kind === "video" ? "MP4" : "PNG"}] ${item.name}
+                </span>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="seg-mini-btn" data-activate-layer="${item.id}" style="padding:2px 8px;">
+                    ${isAct ? "Hide" : "Live"}
+                  </button>
+                  <button type="button" class="seg-mini-btn" data-delete-layer="${item.id}" style="padding:2px 6px;color:#fda4af;">×</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        layersListContainer.querySelectorAll("[data-activate-layer]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleLayerById(btn.getAttribute("data-activate-layer")));
+        });
+        layersListContainer.querySelectorAll("[data-delete-layer]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-delete-layer");
+            if (activeLayerId === id) toggleLayerById(null);
+            try {
+              const r = await fetch(`${baseHost}/delete-layer`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id })
+              });
+              const d = await r.json();
+              if (d && Array.isArray(d.layers)) {
+                savedLayers = d.layers;
+                renderLayersList();
+              }
+            } catch (e) {}
+          });
+        });
+      }
+
+      function toggleLayerById(id) {
+        if (!id || activeLayerId === id) {
+          activeLayerId = null;
+          layerVideoEl.pause();
+          renderLayersList();
+          return;
+        }
+        const entry = savedLayers.find((x) => x.id === id);
+        if (!entry) return;
+        activeLayerId = id;
+        if (entry.kind === "video") {
+          layerVideoEl.src = `${baseHost}${entry.url}`;
+          layerVideoEl.currentTime = 0;
+          layerVideoEl.play().catch(() => {});
+        } else {
+          layerVideoEl.pause();
+          layerImageEl.src = `${baseHost}${entry.url}`;
+        }
+        renderLayersList();
+      }
+
+      async function handleUploadLayer(file, kind) {
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const r = await fetch(
+            `${baseHost}/upload-layer?name=${encodeURIComponent(file.name)}&kind=${encodeURIComponent(kind)}`,
+            { method: "POST", body: buf }
+          );
+          const d = await r.json();
+          if (d && d.ok && Array.isArray(d.layers)) {
+            savedLayers = d.layers;
+            if (d.layer && d.layer.id) toggleLayerById(d.layer.id);
+            else renderLayersList();
+          }
+        } catch (e) {}
+      }
+
+      if (uploadVideoLayerBtn && videoLayerFileInput) {
+        uploadVideoLayerBtn.addEventListener("click", () => videoLayerFileInput.click());
+        videoLayerFileInput.addEventListener("change", () => {
+          const f = videoLayerFileInput.files && videoLayerFileInput.files[0];
+          if (f) handleUploadLayer(f, "video");
+          videoLayerFileInput.value = "";
+        });
+      }
+      if (uploadImageLayerBtn && imageLayerFileInput) {
+        uploadImageLayerBtn.addEventListener("click", () => imageLayerFileInput.click());
+        imageLayerFileInput.addEventListener("change", () => {
+          const f = imageLayerFileInput.files && imageLayerFileInput.files[0];
+          if (f) handleUploadLayer(f, "image");
+          imageLayerFileInput.value = "";
+        });
+      }
+
+      fetch(`${baseHost}/layers`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && Array.isArray(d.layers)) {
+            savedLayers = d.layers;
+            renderLayersList();
+          }
+        })
+        .catch(() => {});
+
+      // 6. 4-Minute TikTok LIVE Loop Engine & 8 Compliance-Safe Commerce Widgets (Max 2 Active)
+      let liveLoopRunning = false;
+      let liveLoopStartMs = 0;
+      const rightLoopToggleBtn = document.getElementById("rightLoopToggleBtn");
+      const bottomLoopToggleBtn = document.getElementById("bottomLoopToggleBtn");
+      const stripLoopToggleBtn = document.getElementById("stripLoopToggleBtn");
+      const liveLoopPhaseLabel = document.getElementById("liveLoopPhaseLabel");
+      const liveLoopActionCue = document.getElementById("liveLoopActionCue");
+      const liveLoopClock = document.getElementById("liveLoopClock");
+      const liveLoopBannerBox = document.getElementById("liveLoopBannerBox");
+      const stripLoopPhaseBadge = document.getElementById("stripLoopPhaseBadge");
+
+      const LIVE_4M_PHASES = [
+        { start: 0, end: 60, label: "0:00–1:00 Product Hook", cue: "Show physical proof in first 10 seconds", color: "#38bdf8" },
+        { start: 60, end: 150, label: "1:00–2:30 Live Demo & Q&A", cue: "Answer top viewer comment & prove claim", color: "#34d399" },
+        { start: 150, end: 210, label: "2:30–3:30 Pin Bundle (#01)", cue: "Pin bundle in TikTok LIVE Manager now", color: "#fbbf24" },
+        { start: 210, end: 240, label: "3:30–4:00 Reset Flash Deal", cue: "Trigger 3m Flash Price & point to Shop Bag", color: "#f43f5e" }
+      ];
+
+      function toggleFourMinLoop() {
+        liveLoopRunning = !liveLoopRunning;
+        liveLoopStartMs = performance.now();
+        const txt = liveLoopRunning ? "Reset 4m Loop" : "Start 4m Loop";
+        if (rightLoopToggleBtn) rightLoopToggleBtn.textContent = liveLoopRunning ? "Reset" : "Start Loop";
+        if (bottomLoopToggleBtn) bottomLoopToggleBtn.textContent = txt;
+        if (stripLoopToggleBtn) stripLoopToggleBtn.textContent = liveLoopRunning ? "Reset 4m" : "Start 4m";
+      }
+
+      [rightLoopToggleBtn, bottomLoopToggleBtn, stripLoopToggleBtn].forEach((b) => {
+        if (b) b.addEventListener("click", toggleFourMinLoop);
+      });
+
+      // 8 Widgets State (Max 2 Active Simultaneously)
+      let activeWidgets = [];
+      let widgetAutoHideTimers = {};
+      let flashDealEndsAtMs = performance.now() + 180000;
+      let groupDealCount = 18;
+      let groupDealGoal = 25;
+      let groupDealUnlocked = false;
+      let voteACount = 12;
+      let voteBCount = 9;
+
+      const activeWidgetCountLabel = document.getElementById("activeWidgetCountLabel");
+      const wGroupProgressReadout = document.getElementById("wGroupProgressReadout");
+      const wVoteScoreReadout = document.getElementById("wVoteScoreReadout");
+
+      function syncWidgetButtonsUI() {
+        if (activeWidgetCountLabel) {
+          activeWidgetCountLabel.textContent = `${activeWidgets.length} / 2 Active`;
+        }
+        document.querySelectorAll("[data-widget-card]").forEach((card) => {
+          const id = card.getAttribute("data-widget-card");
+          const isOn = activeWidgets.includes(id);
+          card.classList.toggle("active-widget", isOn);
+          const btn = card.querySelector("[data-toggle-widget]");
+          if (btn) {
+            if (id === "proof_badge") btn.textContent = isOn ? "Hide" : "Pop 8s";
+            else if (id === "cta_arrow") btn.textContent = isOn ? "Hide" : "Point 5s";
+            else btn.textContent = isOn ? "Hide" : "Show";
+          }
+        });
+        if (wGroupProgressReadout) {
+          wGroupProgressReadout.textContent = groupDealUnlocked
+            ? "UNLOCKED!"
+            : `${groupDealCount} / ${groupDealGoal}`;
+        }
+        if (wVoteScoreReadout) {
+          wVoteScoreReadout.textContent = `A: ${voteACount} • B: ${voteBCount}`;
+        }
+      }
+
+      function setWidgetActive(id, forceOn) {
+        if (widgetAutoHideTimers[id]) {
+          clearTimeout(widgetAutoHideTimers[id]);
+          delete widgetAutoHideTimers[id];
+        }
+        const already = activeWidgets.includes(id);
+        const shouldEnable = typeof forceOn === "boolean" ? forceOn : !already;
+        if (!shouldEnable) {
+          activeWidgets = activeWidgets.filter((x) => x !== id);
+          syncWidgetButtonsUI();
+          return;
+        }
+        if (!already) {
+          if (activeWidgets.length >= 2) {
+            activeWidgets.shift();
+          }
+          activeWidgets.push(id);
+        }
+        if (id === "flash_timer") {
+          flashDealEndsAtMs = performance.now() + 180000;
+        }
+        if (id === "proof_badge") {
+          widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("proof_badge", false), 8000);
+        } else if (id === "cta_arrow") {
+          widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("cta_arrow", false), 5000);
+        }
+        syncWidgetButtonsUI();
+      }
+
+      document.querySelectorAll("[data-toggle-widget]").forEach((btn) => {
+        btn.addEventListener("click", () => setWidgetActive(btn.getAttribute("data-toggle-widget")));
+      });
+
+      const wFlashResetBtn = document.getElementById("wFlashResetBtn");
+      if (wFlashResetBtn) {
+        wFlashResetBtn.addEventListener("click", () => {
+          flashDealEndsAtMs = performance.now() + 180000;
+          setWidgetActive("flash_timer", true);
+        });
+      }
+
+      const wGroupPlus1Btn = document.getElementById("wGroupPlus1Btn");
+      const wGroupPlus5Btn = document.getElementById("wGroupPlus5Btn");
+      const wGroupUnlockBtn = document.getElementById("wGroupUnlockBtn");
+      const wGroupResetBtn = document.getElementById("wGroupResetBtn");
+      if (wGroupPlus1Btn) {
+        wGroupPlus1Btn.addEventListener("click", () => {
+          groupDealCount = Math.min(groupDealGoal, groupDealCount + 1);
+          if (groupDealCount >= groupDealGoal) {
+            groupDealUnlocked = true;
+            flashDealEndsAtMs = performance.now() + 180000;
+          }
+          setWidgetActive("group_deal", true);
+        });
+      }
+      if (wGroupPlus5Btn) {
+        wGroupPlus5Btn.addEventListener("click", () => {
+          groupDealCount = Math.min(groupDealGoal, groupDealCount + 5);
+          if (groupDealCount >= groupDealGoal) {
+            groupDealUnlocked = true;
+            flashDealEndsAtMs = performance.now() + 180000;
+          }
+          setWidgetActive("group_deal", true);
+        });
+      }
+      if (wGroupUnlockBtn) {
+        wGroupUnlockBtn.addEventListener("click", () => {
+          groupDealCount = groupDealGoal;
+          groupDealUnlocked = true;
+          flashDealEndsAtMs = performance.now() + 180000;
+          setWidgetActive("group_deal", true);
+        });
+      }
+      if (wGroupResetBtn) {
+        wGroupResetBtn.addEventListener("click", () => {
+          groupDealCount = 0;
+          groupDealUnlocked = false;
+          syncWidgetButtonsUI();
+        });
+      }
+
+      const wVotePlusABtn = document.getElementById("wVotePlusABtn");
+      const wVotePlusBBtn = document.getElementById("wVotePlusBBtn");
+      const wVoteResetBtn = document.getElementById("wVoteResetBtn");
+      if (wVotePlusABtn) {
+        wVotePlusABtn.addEventListener("click", () => {
+          voteACount++;
+          setWidgetActive("ab_vote", true);
+        });
+      }
+      if (wVotePlusBBtn) {
+        wVotePlusBBtn.addEventListener("click", () => {
+          voteBCount++;
+          setWidgetActive("ab_vote", true);
+        });
+      }
+      if (wVoteResetBtn) {
+        wVoteResetBtn.addEventListener("click", () => {
+          voteACount = 0;
+          voteBCount = 0;
+          syncWidgetButtonsUI();
+        });
+      }
+
+      // Continuous 4-Minute Loop UI Ticker
+      setInterval(() => {
+        if (!liveLoopRunning) return;
+        const elapsed = ((performance.now() - liveLoopStartMs) / 1000) % 240;
+        const rem = Math.max(0, Math.ceil(240 - elapsed));
+        const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+        const ss = String(rem % 60).padStart(2, "0");
+        const ph =
+          LIVE_4M_PHASES.find((p) => elapsed >= p.start && elapsed < p.end) || LIVE_4M_PHASES[0];
+        if (liveLoopPhaseLabel) {
+          liveLoopPhaseLabel.textContent = ph.label;
+          liveLoopPhaseLabel.style.color = ph.color;
+        }
+        if (liveLoopActionCue) liveLoopActionCue.textContent = ph.cue;
+        if (liveLoopBannerBox) liveLoopBannerBox.style.borderLeftColor = ph.color;
+        if (liveLoopClock) liveLoopClock.textContent = `${mm}:${ss}`;
+        if (stripLoopPhaseBadge) stripLoopPhaseBadge.textContent = `${ph.label} • ${mm}:${ss}`;
+      }, 250);
+
+      // 7. Public Broadcast Canvas Compositor Hook (Draws Cam 2, B-Roll/PNG Layers & Active Widgets Inside Safe Zone)
+      window.drawV2BroadcastLayersAndWidgets = function (tCtx) {
+        const W = tCtx.canvas.width;
+        const H = tCtx.canvas.height;
+        const s = W / 540;
+
+        // A. Multi-Camera Layout (Cam 2 Full / 50-50 Split / Corner PiP inside Safe Zone)
+        const cam2Ready =
+          streamCam2 &&
+          rawVideo2.readyState >= 2 &&
+          rawVideo2.videoWidth > 0 &&
+          multiCamLayout !== "cam1";
+        if (cam2Ready) {
+          const v2w = rawVideo2.videoWidth;
+          const v2h = rawVideo2.videoHeight;
+          tCtx.save();
+          if (multiCamLayout === "cam2") {
+            const sc = Math.max(W / v2w, H / v2h);
+            const dw = v2w * sc;
+            const dh = v2h * sc;
+            tCtx.drawImage(rawVideo2, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          } else if (multiCamLayout === "split") {
+            const halfH = H * 0.5;
+            tCtx.beginPath();
+            tCtx.rect(0, 0, W, halfH);
+            tCtx.clip();
+            const sc = Math.max(W / v2w, halfH / v2h);
+            tCtx.drawImage(rawVideo2, (W - v2w * sc) / 2, (halfH - v2h * sc) / 2, v2w * sc, v2h * sc);
+            tCtx.restore();
+            tCtx.save();
+            tCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+            tCtx.lineWidth = 2.5 * s;
+            tCtx.beginPath();
+            tCtx.moveTo(0, halfH);
+            tCtx.lineTo(W, halfH);
+            tCtx.stroke();
+          } else if (multiCamLayout === "pip") {
+            const pw = 166 * s;
+            const ph = 222 * s;
+            const px = W - pw - 20 * s;
+            const py = 142 * s;
+            roundRectPath(tCtx, px, py, pw, ph, 12 * s);
+            tCtx.save();
+            tCtx.clip();
+            const sc = Math.max(pw / v2w, ph / v2h);
+            tCtx.drawImage(rawVideo2, px + (pw - v2w * sc) / 2, py + (ph - v2h * sc) / 2, v2w * sc, v2h * sc);
+            tCtx.restore();
+            roundRectPath(tCtx, px, py, pw, ph, 12 * s);
+            tCtx.lineWidth = 2 * s;
+            tCtx.strokeStyle = "#38bdf8";
+            tCtx.stroke();
+          }
+          tCtx.restore();
+        }
+
+        // B. Uploaded Video (.mp4) or PNG Graphic Layer (Snapped Inside Clear Demo Zone y = 138..585 on 960h)
+        if (activeLayerId) {
+          const activeEntry = savedLayers.find((x) => x.id === activeLayerId);
+          const dispMode = layerDisplayModeSelect ? layerDisplayModeSelect.value : "card";
+          if (activeEntry) {
+            tCtx.save();
+            if (activeEntry.kind === "video" && layerVideoEl.readyState >= 2 && layerVideoEl.videoWidth > 0) {
+              const vw = layerVideoEl.videoWidth;
+              const vh = layerVideoEl.videoHeight;
+              if (dispMode === "cutaway") {
+                const sc = Math.max(W / vw, H / vh);
+                tCtx.drawImage(layerVideoEl, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
+              } else {
+                const cw = 468 * s;
+                const ch = 264 * s;
+                const cx = (W - cw) / 2;
+                const cy = 142 * s;
+                roundRectPath(tCtx, cx, cy, cw, ch, 12 * s);
+                tCtx.fillStyle = "#06090f";
+                tCtx.fill();
+                tCtx.save();
+                tCtx.clip();
+                const sc = Math.min(cw / vw, ch / vh);
+                tCtx.drawImage(layerVideoEl, cx + (cw - vw * sc) / 2, cy + (ch - vh * sc) / 2, vw * sc, vh * sc);
+                tCtx.restore();
+                roundRectPath(tCtx, cx, cy, cw, ch, 12 * s);
+                tCtx.lineWidth = 2 * s;
+                tCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+                tCtx.stroke();
+              }
+            } else if (activeEntry.kind === "image" && layerImageEl.complete && layerImageEl.naturalWidth > 0) {
+              const iw = layerImageEl.naturalWidth;
+              const ih = layerImageEl.naturalHeight;
+              const maxW = 472 * s;
+              const maxH = 340 * s;
+              const sc = Math.min(maxW / iw, maxH / ih);
+              const dw = iw * sc;
+              const dh = ih * sc;
+              tCtx.drawImage(layerImageEl, (W - dw) / 2, 152 * s, dw, dh);
+            }
+            tCtx.restore();
+          }
+        }
+
+        // C. 8 Compliance-Safe Commerce Widgets (Stacked Cleanly Inside TikTok Clear Demo Zone y = 136..570)
+        if (!activeWidgets.length) return;
+
+        let slotY = 138 * s;
+        const padSide = 22 * s;
+        const maxCardW = W - padSide * 2;
+
+        activeWidgets.forEach((wId) => {
+          tCtx.save();
+          if (wId === "spotlight") {
+            const txt = (document.getElementById("wSpotlightInput")?.value || "ITEM #01 • Featured Drop").trim();
+            const bh = 40 * s;
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 10 * s);
+            tCtx.fillStyle = "rgba(9, 13, 22, 0.88)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.6 * s;
+            tCtx.strokeStyle = "rgba(56, 189, 248, 0.8)";
+            tCtx.stroke();
+            tCtx.fillStyle = "#f97316";
+            roundRectPath(tCtx, padSide + 8 * s, slotY + 8 * s, 44 * s, 24 * s, 6 * s);
+            tCtx.fill();
+            tCtx.fillStyle = "#ffffff";
+            tCtx.font = `800 ${Math.round(12 * s)}px 'JetBrains Mono', monospace`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText("LIVE", padSide + 30 * s, slotY + bh / 2);
+            tCtx.textAlign = "left";
+            tCtx.font = `700 ${Math.round(15.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillText(txt, padSide + 60 * s, slotY + bh / 2 + 0.5 * s, maxCardW - 72 * s);
+            slotY += bh + 10 * s;
+          } else if (wId === "group_deal") {
+            const lbl = (document.getElementById("wGroupLabelInput")?.value || "Unlocks Flash Deal on #01").trim();
+            const bh = 62 * s;
+            const pct = groupDealUnlocked ? 1 : Math.max(0, Math.min(1, groupDealCount / groupDealGoal));
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
+            tCtx.fillStyle = "rgba(9, 13, 22, 0.9)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.8 * s;
+            tCtx.strokeStyle = groupDealUnlocked ? "#10b981" : "#f59e0b";
+            tCtx.stroke();
+
+            tCtx.fillStyle = groupDealUnlocked ? "#6ee7b7" : "#fde68a";
+            tCtx.font = `800 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "left";
+            tCtx.fillText(
+              groupDealUnlocked ? `GROUP DEAL UNLOCKED • ${lbl}` : `GROUP UNLOCK • ${lbl}`,
+              padSide + 12 * s,
+              slotY + 21 * s,
+              maxCardW - 90 * s
+            );
+            tCtx.textAlign = "right";
+            tCtx.font = `800 ${Math.round(12.5 * s)}px 'JetBrains Mono', monospace`;
+            tCtx.fillText(
+              groupDealUnlocked ? "LIVE NOW" : `${groupDealCount}/${groupDealGoal}`,
+              padSide + maxCardW - 12 * s,
+              slotY + 21 * s
+            );
+
+            const barX = padSide + 12 * s;
+            const barY = slotY + 34 * s;
+            const barW = maxCardW - 24 * s;
+            const barH = 15 * s;
+            roundRectPath(tCtx, barX, barY, barW, barH, 7.5 * s);
+            tCtx.fillStyle = "rgba(30, 41, 59, 0.9)";
+            tCtx.fill();
+            if (pct > 0) {
+              roundRectPath(tCtx, barX, barY, Math.max(14 * s, barW * pct), barH, 7.5 * s);
+              tCtx.fillStyle = groupDealUnlocked ? "#10b981" : "#f97316";
+              tCtx.fill();
+            }
+            slotY += bh + 10 * s;
+          } else if (wId === "ab_vote") {
+            const optA = (document.getElementById("wVoteAInput")?.value || "A: Option A").trim();
+            const optB = (document.getElementById("wVoteBInput")?.value || "B: Option B").trim();
+            const tot = Math.max(1, voteACount + voteBCount);
+            const pctA = Math.round((voteACount / tot) * 100);
+            const pctB = 100 - pctA;
+            const bh = 60 * s;
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
+            tCtx.fillStyle = "rgba(9, 13, 22, 0.9)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.6 * s;
+            tCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+            tCtx.stroke();
+
+            tCtx.font = `700 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillStyle = "#7dd3fc";
+            tCtx.textAlign = "left";
+            tCtx.fillText(`${optA} (${pctA}%)`, padSide + 12 * s, slotY + 21 * s, maxCardW * 0.46);
+            tCtx.fillStyle = "#fda4af";
+            tCtx.textAlign = "right";
+            tCtx.fillText(`${optB} (${pctB}%)`, padSide + maxCardW - 12 * s, slotY + 21 * s, maxCardW * 0.46);
+
+            const barX = padSide + 12 * s;
+            const barY = slotY + 34 * s;
+            const barW = maxCardW - 24 * s;
+            const barH = 14 * s;
+            roundRectPath(tCtx, barX, barY, barW, barH, 7 * s);
+            tCtx.fillStyle = "#f43f5e";
+            tCtx.fill();
+            const wA = Math.max(12 * s, Math.min(barW - 12 * s, barW * (pctA / 100)));
+            roundRectPath(tCtx, barX, barY, wA, barH, 7 * s);
+            tCtx.fillStyle = "#0ea5e9";
+            tCtx.fill();
+            slotY += bh + 10 * s;
+          } else if (wId === "flash_timer") {
+            const remSec = Math.max(0, Math.ceil((flashDealEndsAtMs - performance.now()) / 1000));
+            const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+            const ss = String(remSec % 60).padStart(2, "0");
+            const bh = 40 * s;
+            const pillW = 286 * s;
+            const px = (W - pillW) / 2;
+            roundRectPath(tCtx, px, slotY, pillW, bh, 20 * s);
+            tCtx.fillStyle = "rgba(190, 18, 60, 0.92)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.6 * s;
+            tCtx.strokeStyle = "#fda4af";
+            tCtx.stroke();
+            tCtx.fillStyle = "#ffffff";
+            tCtx.font = `800 ${Math.round(14.5 * s)}px 'JetBrains Mono', monospace`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(`FLASH PRICE ENDS IN ${mm}:${ss}`, W / 2, slotY + bh / 2 + 0.5 * s);
+            slotY += bh + 10 * s;
+          } else if (wId === "bundle_math") {
+            const txt = (document.getElementById("wBundleInput")?.value || "2-Pack = Save $18 + Free US Ship").trim();
+            const bh = 40 * s;
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 9 * s);
+            tCtx.fillStyle = "rgba(6, 78, 59, 0.9)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.6 * s;
+            tCtx.strokeStyle = "#34d399";
+            tCtx.stroke();
+            tCtx.fillStyle = "#ecfdf5";
+            tCtx.font = `800 ${Math.round(14.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 20 * s);
+            slotY += bh + 10 * s;
+          } else if (wId === "proof_badge") {
+            const txt = (document.getElementById("wProofSelect")?.value || "Ships in 24h from US Warehouse").trim();
+            const bh = 38 * s;
+            roundRectPath(tCtx, padSide + 24 * s, slotY, maxCardW - 48 * s, bh, 19 * s);
+            tCtx.fillStyle = "rgba(15, 23, 42, 0.92)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.6 * s;
+            tCtx.strokeStyle = "#38bdf8";
+            tCtx.stroke();
+            tCtx.fillStyle = "#e0f2fe";
+            tCtx.font = `700 ${Math.round(13.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(`VERIFIED • ${txt}`, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 68 * s);
+            slotY += bh + 10 * s;
+          } else if (wId === "up_next") {
+            const txt = (document.getElementById("wUpNextInput")?.value || "NEXT DROP: Collector Bundle").trim();
+            const bh = 36 * s;
+            roundRectPath(tCtx, padSide + 30 * s, slotY, maxCardW - 60 * s, bh, 8 * s);
+            tCtx.fillStyle = "rgba(15, 23, 42, 0.86)";
+            tCtx.fill();
+            tCtx.lineWidth = 1.3 * s;
+            tCtx.strokeStyle = "rgba(251, 191, 36, 0.7)";
+            tCtx.stroke();
+            tCtx.fillStyle = "#fde68a";
+            tCtx.font = `700 ${Math.round(13 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 80 * s);
+            slotY += bh + 10 * s;
+          } else if (wId === "cta_arrow") {
+            // Animated bounce arrow pointing inside Safe Zone down toward the 55% Orange Shop Bag & Pinned Card!
+            const bounce = Math.sin(performance.now() / 140) * 8 * s;
+            const targetX = W * 0.55;
+            const baseY = 535 * s + bounce;
+            roundRectPath(tCtx, targetX - 118 * s, baseY - 44 * s, 236 * s, 36 * s, 18 * s);
+            tCtx.fillStyle = "#f97316";
+            tCtx.fill();
+            tCtx.fillStyle = "#ffffff";
+            tCtx.font = `800 ${Math.round(13.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText("TAP ORANGE SHOP BAG BELOW", targetX, baseY - 26 * s);
+
+            tCtx.strokeStyle = "#f97316";
+            tCtx.lineWidth = 5 * s;
+            tCtx.lineCap = "round";
+            tCtx.lineJoin = "round";
+            tCtx.beginPath();
+            tCtx.moveTo(targetX, baseY - 4 * s);
+            tCtx.lineTo(targetX, baseY + 26 * s);
+            tCtx.lineTo(targetX - 12 * s, baseY + 14 * s);
+            tCtx.moveTo(targetX, baseY + 26 * s);
+            tCtx.lineTo(targetX + 12 * s, baseY + 14 * s);
+            tCtx.stroke();
+          }
+          tCtx.restore();
+        });
+      };
+
+      // 8. Direct TikTok RTMPS Live Broadcaster (camCanvas + xlLiveBroadcastDest -> /live-stream/chunk)
+      const goLiveStreamBtn = document.getElementById("goLiveStreamBtn");
+      const goLiveModal = document.getElementById("goLiveModal");
+      const closeGoLiveModalBtn = document.getElementById("closeGoLiveModalBtn");
+      const cancelGoLiveBtn = document.getElementById("cancelGoLiveBtn");
+      const confirmStartStreamBtn = document.getElementById("confirmStartStreamBtn");
+      const rtmpsUrlInput = document.getElementById("rtmpsUrlInput");
+      const rtmpsKeyInput = document.getElementById("rtmpsKeyInput");
+      const toggleShowKeyBtn = document.getElementById("toggleShowKeyBtn");
+      const streamBitrateSelect = document.getElementById("streamBitrateSelect");
+      const recordStreamBackupCheck = document.getElementById("recordStreamBackupCheck");
+      const goLiveErrorMsg = document.getElementById("goLiveErrorMsg");
+
+      try {
+        const savedRtmpUrl = localStorage.getItem("xl_rtmps_server_url");
+        if (savedRtmpUrl && rtmpsUrlInput) rtmpsUrlInput.value = savedRtmpUrl;
+      } catch (e) {}
+
+      let isLiveBroadcasting = false;
+      let liveStreamRecorder = null;
+      let liveStatusPollTimer = null;
+
+      if (toggleShowKeyBtn && rtmpsKeyInput) {
+        toggleShowKeyBtn.addEventListener("click", () => {
+          const isPwd = rtmpsKeyInput.type === "password";
+          rtmpsKeyInput.type = isPwd ? "text" : "password";
+          toggleShowKeyBtn.textContent = isPwd ? "Hide" : "Show";
+        });
+      }
+
+      function openGoLiveModal() {
+        if (!goLiveModal) return;
+        if (goLiveErrorMsg) goLiveErrorMsg.style.display = "none";
+        goLiveModal.style.display = "flex";
+      }
+
+      function closeGoLiveModal() {
+        if (goLiveModal) goLiveModal.style.display = "none";
+      }
+
+      if (closeGoLiveModalBtn) closeGoLiveModalBtn.addEventListener("click", closeGoLiveModal);
+      if (cancelGoLiveBtn) cancelGoLiveBtn.addEventListener("click", closeGoLiveModal);
+
+      async function stopDirectLiveStream() {
+        isLiveBroadcasting = false;
+        if (liveStatusPollTimer) {
+          clearInterval(liveStatusPollTimer);
+          liveStatusPollTimer = null;
+        }
+        if (liveStreamRecorder && liveStreamRecorder.state !== "inactive") {
+          try { liveStreamRecorder.stop(); } catch (e) {}
+        }
+        liveStreamRecorder = null;
+        try {
+          await fetch(`${baseHost}/live-stream/stop`, { method: "POST" });
+        } catch (e) {}
+        if (tallyBox) tallyBox.classList.remove("recording");
+        if (goLiveStreamBtn) {
+          goLiveStreamBtn.textContent = "Go LIVE (RTMPS)";
+          goLiveStreamBtn.style.background = "";
+        }
+        if (statusPrompt) statusPrompt.textContent = "Stream Ended • Ready";
+      }
+
+      async function startDirectLiveStream() {
+        const rtmpsUrl = rtmpsUrlInput ? rtmpsUrlInput.value.trim() : "";
+        const streamKey = rtmpsKeyInput ? rtmpsKeyInput.value.trim() : "";
+        const bitrateKbps = streamBitrateSelect ? Number(streamBitrateSelect.value) || 4200 : 4200;
+        const recordLocalBackup = Boolean(recordStreamBackupCheck && recordStreamBackupCheck.checked);
+
+        if (!rtmpsUrl || !/^rtmps?:\/\//i.test(rtmpsUrl)) {
+          if (goLiveErrorMsg) {
+            goLiveErrorMsg.textContent = "Paste your rtmps:// Server URL from TikTok LIVE Manager.";
+            goLiveErrorMsg.style.display = "block";
+          }
+          return;
+        }
+
+        try { localStorage.setItem("xl_rtmps_server_url", rtmpsUrl); } catch (e) {}
+        if (confirmStartStreamBtn) {
+          confirmStartStreamBtn.disabled = true;
+          confirmStartStreamBtn.textContent = "Connecting...";
+        }
+
+        try {
+          if (!window.xlAudioCtx) {
+            await connectCameraAndMic().catch(() => {});
+          }
+          if (window.xlAudioCtx && window.xlAudioCtx.state === "suspended") {
+            await window.xlAudioCtx.resume().catch(() => {});
+          }
+
+          const res = await fetch(`${baseHost}/live-stream/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rtmpsUrl, streamKey, bitrateKbps, recordLocalBackup })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error((data && data.error) || "Unable to start RTMPS encoder.");
+          }
+
+          const pubStream = camCanvas.captureStream(30);
+          window.xlActiveCanvasVideoTrack = pubStream.getVideoTracks()[0] || null;
+          if (window.xlLiveBroadcastDest && window.xlLiveBroadcastDest.stream.getAudioTracks().length > 0) {
+            window.xlLiveBroadcastDest.stream.getAudioTracks().forEach((t) => pubStream.addTrack(t));
+          } else if (stream && stream.getAudioTracks().length > 0) {
+            stream.getAudioTracks().forEach((t) => pubStream.addTrack(t));
+          }
+
+          const mimeCandidates = [
+            "video/webm;codecs=h264,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm"
+          ];
+          const chosenMime =
+            mimeCandidates.find((m) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(m)) ||
+            "";
+
+          liveStreamRecorder = new MediaRecorder(
+            pubStream,
+            chosenMime
+              ? { mimeType: chosenMime, videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 160000 }
+              : { videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 160000 }
+          );
+
+          liveStreamRecorder.ondataavailable = (ev) => {
+            if (!isLiveBroadcasting || !ev.data || ev.data.size === 0) return;
+            ev.data.arrayBuffer().then((buf) => {
+              fetch(`${baseHost}/live-stream/chunk`, { method: "POST", body: buf }).catch(() => {});
+            });
+          };
+
+          isLiveBroadcasting = true;
+          liveStreamRecorder.start(250);
+          closeGoLiveModal();
+
+          if (tallyBox) tallyBox.classList.add("recording");
+          if (goLiveStreamBtn) {
+            goLiveStreamBtn.textContent = "End LIVE Stream";
+            goLiveStreamBtn.style.background = "#be123c";
+          }
+          if (statusPrompt) statusPrompt.textContent = `LIVE • Connecting (${data.encoder || "H.264"})`;
+          startVoiceFollow();
+
+          liveStatusPollTimer = setInterval(async () => {
+            if (!isLiveBroadcasting) return;
+            try {
+              const sr = await fetch(`${baseHost}/live-stream/status`);
+              const sj = await sr.json();
+              if (!sj.streaming) {
+                const errReason = sj.lastError || "Stream disconnected";
+                await stopDirectLiveStream();
+                if (statusPrompt) statusPrompt.textContent = errReason;
+                return;
+              }
+              const upM = String(Math.floor((sj.uptimeSec || 0) / 60)).padStart(2, "0");
+              const upS = String((sj.uptimeSec || 0) % 60).padStart(2, "0");
+              if (timerDisplay) timerDisplay.textContent = `${upM}:${upS} • LIVE`;
+              if (statusPrompt) {
+                statusPrompt.textContent = `LIVE • ${sj.kbps || bitrateKbps} kbps • ${sj.fps || 30} fps`;
+              }
+            } catch (e) {}
+          }, 1500);
+        } catch (err) {
+          if (goLiveErrorMsg) {
+            goLiveErrorMsg.textContent = err && err.message ? err.message : "Failed to connect stream.";
+            goLiveErrorMsg.style.display = "block";
+          }
+        } finally {
+          if (confirmStartStreamBtn) {
+            confirmStartStreamBtn.disabled = false;
+            confirmStartStreamBtn.textContent = "Start Stream";
+          }
+        }
+      }
+
+      if (goLiveStreamBtn) {
+        goLiveStreamBtn.addEventListener("click", () => {
+          if (isLiveBroadcasting) stopDirectLiveStream();
+          else openGoLiveModal();
+        });
+      }
+      if (confirmStartStreamBtn) {
+        confirmStartStreamBtn.addEventListener("click", startDirectLiveStream);
+      }
+
+      // Expose test helpers for automated RTMP & visual verification
+      window.xlStudioV2 = {
+        setWorkspaceMode: (m) => {
+          workspaceMode = m === "video" ? "video" : "live";
+          applyWorkspaceAndTabUI();
+        },
+        setLeftTab: (t) => {
+          activeLeftTab = t;
+          applyWorkspaceAndTabUI();
+        },
+        setWidgetActive,
+        startDirectLiveStreamWithParams: async (url, key) => {
+          if (rtmpsUrlInput) rtmpsUrlInput.value = url;
+          if (rtmpsKeyInput) rtmpsKeyInput.value = key || "";
+          await startDirectLiveStream();
+        },
+        stopDirectLiveStream
+      };
+    })();
 
     renderScript(0, 0);
     updateTimerUI(0);

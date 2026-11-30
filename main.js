@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell } = require("electron");
+const { app, BrowserWindow, session, shell, screen, desktopCapturer } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -56,6 +56,20 @@ function configurePermissions() {
   session.defaultSession.setPermissionCheckHandler(() => {
     return true;
   });
+  if (typeof session.defaultSession.setDisplayMediaRequestHandler === "function") {
+    session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+      desktopCapturer
+        .getSources({ types: ["screen"] })
+        .then((sources) => {
+          if (sources && sources.length > 0) {
+            callback({ video: sources[0], audio: "loopback" });
+          } else {
+            callback({});
+          }
+        })
+        .catch(() => callback({}));
+    });
+  }
 }
 
 function getConfiguredUpdateFeedUrl() {
@@ -287,13 +301,17 @@ async function createWindow() {
   await ensureBackendServer();
   configurePermissions();
 
+  let savedNormalBounds = { width: 1520, height: 940 };
+  let currentWindowMode = "normal";
+  let currentStripOpacity = 0.94;
+
   mainWindow = new BrowserWindow({
     title: "XL Creator Studio",
     width: 1520,
     height: 940,
     minWidth: 960,
     minHeight: 680,
-    backgroundColor: "#07080c",
+    backgroundColor: "#06090f",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icon.ico"),
     webPreferences: {
@@ -303,14 +321,68 @@ async function createWindow() {
     }
   });
 
+  savedNormalBounds = mainWindow.getBounds();
+
+  global.xlWindowController = {
+    getState: () => ({
+      mode: currentWindowMode,
+      opacity: currentStripOpacity
+    }),
+    setWindowMode: (mode, opts = {}) => {
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        return { mode: currentWindowMode, opacity: currentStripOpacity };
+      }
+      const nextOpacity =
+        typeof opts.opacity === "number" && Number.isFinite(opts.opacity)
+          ? Math.max(0.45, Math.min(1, opts.opacity))
+          : currentStripOpacity;
+      currentStripOpacity = nextOpacity;
+
+      if (mode === "strip") {
+        if (currentWindowMode !== "strip") {
+          if (mainWindow.isMaximized()) mainWindow.unmaximize();
+          savedNormalBounds = mainWindow.getBounds();
+        }
+        currentWindowMode = "strip";
+        const disp = screen.getDisplayMatching(mainWindow.getBounds()) || screen.getPrimaryDisplay();
+        const wa = disp.workArea;
+        const stripW = Math.min(860, Math.max(520, Math.round(wa.width * 0.56)));
+        const stripH = 168;
+        const stripX = Math.round(wa.x + (wa.width - stripW) / 2);
+        const stripY = Math.round(wa.y + 4);
+
+        mainWindow.setMinimumSize(460, 120);
+        mainWindow.setBounds({ x: stripX, y: stripY, width: stripW, height: stripH }, true);
+        mainWindow.setAlwaysOnTop(true, "floating");
+        mainWindow.setOpacity(currentStripOpacity);
+      } else {
+        currentWindowMode = "normal";
+        mainWindow.setAlwaysOnTop(false);
+        mainWindow.setOpacity(1.0);
+        mainWindow.setMinimumSize(960, 680);
+        if (savedNormalBounds && savedNormalBounds.width >= 960 && savedNormalBounds.height >= 680) {
+          mainWindow.setBounds(savedNormalBounds, true);
+        } else {
+          mainWindow.setSize(1520, 940, true);
+          mainWindow.center();
+        }
+      }
+      return { mode: currentWindowMode, opacity: currentStripOpacity };
+    }
+  };
+
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadURL(STUDIO_URL);
 
-  // Automatically connect camera & studio audio on startup without requiring a click or popup
+  // Automatically connect camera & studio audio on startup (respecting saved Camera-Off OBS mode)
   mainWindow.webContents.on("did-finish-load", () => {
     mainWindow.webContents
       .executeJavaScript(
-        `if (typeof connectCameraAndMic === "function") { connectCameraAndMic().catch(() => {}); }`
+        `if (typeof connectCameraAndMic === "function") {
+          var _savedVid = "";
+          try { _savedVid = localStorage.getItem("xl_preferred_video_id") || ""; } catch (e) {}
+          connectCameraAndMic(_savedVid === "__none__" ? "__none__" : undefined).catch(function() {});
+        }`
       )
       .catch(() => {});
   });

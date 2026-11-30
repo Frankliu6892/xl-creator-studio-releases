@@ -171,14 +171,40 @@ const EMPTY_PIXEL_PNG = Buffer.from(
 
 
 // Pure-JS Minimal QR Code SVG Generator (Version 2-4 Byte Mode, ECC L) + Deterministic Scannable Matrix
-function ensureMusicBedWav() {
-  const bedPath = path.join(scratchDir, 'music_bed_loop.wav');
-  if (fs.existsSync(bedPath) && fs.statSync(bedPath).size > 1000) {
-    return bedPath;
+const MUSIC_LOOP_RECIPES = {
+  lofi_warm: {
+    file: 'music_bed_loop.wav',
+    duration: 16,
+    expr: '0.18*sin(2*PI*130.81*t)+0.14*sin(2*PI*164.81*t)+0.12*sin(2*PI*196.00*t)+0.10*sin(2*PI*246.94*t)+0.08*sin(2*PI*293.66*t)*(0.65+0.35*sin(2*PI*2.0*t))',
+    af: 'lowpass=f=1600,highpass=f=90,afade=t=in:st=0:d=0.35,afade=t=out:st=15.65:d=0.35'
+  },
+  retail_112bpm: {
+    file: 'music_loop_retail_112bpm.wav',
+    duration: 16,
+    expr: '0.22*sin(2*PI*110*t)*(0.55+0.45*cos(2*PI*1.866*t)) + 0.16*exp(-9*mod(t,0.5357))*sin(2*PI*(220+110*mod(floor(t/0.5357),4))*t) + 0.09*exp(-18*mod(t,0.2678))*sin(2*PI*659.25*t)',
+    af: 'lowpass=f=2600,highpass=f=75,afade=t=in:st=0:d=0.25,afade=t=out:st=15.75:d=0.25'
+  },
+  clean_tech: {
+    file: 'music_loop_clean_tech.wav',
+    duration: 16,
+    expr: '0.16*sin(2*PI*146.83*t)+0.12*sin(2*PI*220.0*t)+0.11*exp(-7*mod(t,0.5))*sin(2*PI*440*t)+0.08*exp(-10*mod(t+0.25,0.5))*sin(2*PI*554.37*t)',
+    af: 'lowpass=f=2400,highpass=f=85,afade=t=in:st=0:d=0.3,afade=t=out:st=15.7:d=0.3'
+  },
+  flash_energy: {
+    file: 'music_loop_flash_energy.wav',
+    duration: 16,
+    expr: '0.24*sin(2*PI*98.0*t)*(0.5+0.5*cos(2*PI*2.133*t)) + 0.17*exp(-11*mod(t,0.46875))*sin(2*PI*(293.66+98*mod(floor(t/0.46875),3))*t) + 0.10*exp(-22*mod(t,0.234375))*sin(2*PI*783.99*t)',
+    af: 'lowpass=f=3100,highpass=f=70,afade=t=in:st=0:d=0.2,afade=t=out:st=15.8:d=0.2'
+  }
+};
+
+function ensureMusicLoopById(loopId = 'lofi_warm') {
+  const recipe = MUSIC_LOOP_RECIPES[loopId] || MUSIC_LOOP_RECIPES.lofi_warm;
+  const outPath = path.join(scratchDir, recipe.file);
+  if (fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) {
+    return outPath;
   }
   try {
-    const { execFileSync } = require('child_process');
-    // Generate a warm, Spark-Ad-safe 16-second ambient lo-fi synth chord pad (C major 9th warm filtered harmonic bed)
     execFileSync(
       ffmpegBin,
       [
@@ -186,23 +212,183 @@ function ensureMusicBedWav() {
         '-f',
         'lavfi',
         '-i',
-        'aevalsrc=0.18*sin(2*PI*130.81*t)+0.14*sin(2*PI*164.81*t)+0.12*sin(2*PI*196.00*t)+0.10*sin(2*PI*246.94*t)+0.08*sin(2*PI*293.66*t)*(0.65+0.35*sin(2*PI*2.0*t)):s=48000:d=16',
+        `aevalsrc='${recipe.expr}':s=48000:d=${recipe.duration}`,
         '-af',
-        'lowpass=f=1600,highpass=f=90,afade=t=in:st=0:d=0.4,afade=t=out:st=15.6:d=0.4',
+        recipe.af,
         '-ar',
         '48000',
         '-ac',
         '2',
         '-c:a',
         'pcm_s16le',
-        bedPath
+        outPath
       ],
-      { cwd: scratchDir, timeout: 20000 }
+      { cwd: scratchDir, timeout: 20000, windowsHide: true }
     );
   } catch (e) {}
-  return bedPath;
+  return outPath;
+}
+
+function ensureMusicBedWav() {
+  return ensureMusicLoopById('lofi_warm');
 }
 ensureMusicBedWav();
+
+// Layer Assets Storage & Direct RTMPS Broadcast Engine State
+const layersDir = path.join(scratchDir, 'layers');
+fs.mkdirSync(layersDir, { recursive: true });
+const layersManifestPath = path.join(layersDir, 'manifest.json');
+
+function loadLayersManifest() {
+  try {
+    if (fs.existsSync(layersManifestPath)) {
+      const parsed = JSON.parse(fs.readFileSync(layersManifestPath, 'utf8'));
+      if (Array.isArray(parsed)) return parsed.filter((x) => x && x.id && fs.existsSync(path.join(layersDir, x.file)));
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveLayersManifest(items) {
+  try {
+    fs.writeFileSync(layersManifestPath, JSON.stringify(items, null, 2), 'utf8');
+  } catch (e) {}
+}
+
+let liveStreamSession = {
+  streaming: false,
+  proc: null,
+  backupStream: null,
+  backupWebmPath: null,
+  startedAt: 0,
+  fps: 0,
+  kbps: 0,
+  speed: '1.0x',
+  droppedFrames: 0,
+  encoder: HW_H264_ENCODER,
+  recordLocalBackup: false,
+  lastError: null
+};
+
+function buildLiveStreamEncoderArgs(bitrateKbps = 4200, forceCpu = false) {
+  const kbps = Math.max(1500, Math.min(8500, Number(bitrateKbps) || 4200));
+  const bufKbps = kbps * 2;
+  if (!forceCpu && HW_H264_ENCODER === 'h264_nvenc') {
+    return [
+      '-c:v', 'h264_nvenc',
+      '-preset', 'p4',
+      '-pix_fmt', 'yuv420p',
+      '-b:v', `${kbps}k`,
+      '-maxrate', `${kbps}k`,
+      '-bufsize', `${bufKbps}k`,
+      '-g', '60'
+    ];
+  }
+  if (!forceCpu && HW_H264_ENCODER === 'h264_amf') {
+    return [
+      '-c:v', 'h264_amf',
+      '-pix_fmt', 'yuv420p',
+      '-b:v', `${kbps}k`,
+      '-maxrate', `${kbps}k`,
+      '-bufsize', `${bufKbps}k`,
+      '-g', '60'
+    ];
+  }
+  if (!forceCpu && HW_H264_ENCODER === 'h264_qsv') {
+    return [
+      '-c:v', 'h264_qsv',
+      '-preset', 'veryfast',
+      '-pix_fmt', 'nv12',
+      '-b:v', `${kbps}k`,
+      '-maxrate', `${kbps}k`,
+      '-bufsize', `${bufKbps}k`,
+      '-g', '60'
+    ];
+  }
+  return [
+    '-c:v', 'libx264',
+    '-preset', 'veryfast',
+    '-tune', 'zerolatency',
+    '-pix_fmt', 'yuv420p',
+    '-b:v', `${kbps}k`,
+    '-maxrate', `${kbps}k`,
+    '-bufsize', `${bufKbps}k`,
+    '-g', '60',
+    '-keyint_min', '60'
+  ];
+}
+
+function stopLiveStreamInternal(cb) {
+  const proc = liveStreamSession.proc;
+  const bStream = liveStreamSession.backupStream;
+  const bWebm = liveStreamSession.backupWebmPath;
+  const hadBackup = liveStreamSession.recordLocalBackup && bWebm;
+
+  liveStreamSession.streaming = false;
+  liveStreamSession.proc = null;
+  liveStreamSession.backupStream = null;
+  liveStreamSession.backupWebmPath = null;
+
+  if (bStream) {
+    try { bStream.end(); } catch (e) {}
+  }
+
+  const finalizeBackup = () => {
+    if (hadBackup && fs.existsSync(bWebm) && fs.statSync(bWebm).size > 4096) {
+      const vaultFile = `vault_live_${Date.now()}.mp4`;
+      const outMp4 = path.join(scratchDir, vaultFile);
+      execFile(
+        ffmpegBin,
+        ['-y', '-i', bWebm, ...getVideoEncoderArgs(21, false), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outMp4],
+        { cwd: scratchDir, windowsHide: true, timeout: 120000 },
+        (err) => {
+          try { fs.unlinkSync(bWebm); } catch (e) {}
+          if (!err && fs.existsSync(outMp4)) {
+            try {
+              const hist = loadTakeHistory();
+              hist.unshift({
+                file: vaultFile,
+                label: `LIVE Backup • ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+                createdAt: new Date().toISOString()
+              });
+              fs.writeFileSync(takeHistoryPath, JSON.stringify(hist.slice(0, 40), null, 2), 'utf8');
+            } catch (e) {}
+          }
+          if (cb) cb(vaultFile);
+        }
+      );
+    } else {
+      if (bWebm && fs.existsSync(bWebm)) {
+        try { fs.unlinkSync(bWebm); } catch (e) {}
+      }
+      if (cb) cb(null);
+    }
+  };
+
+  if (!proc) {
+    finalizeBackup();
+    return;
+  }
+
+  let settled = false;
+  const doneOnce = () => {
+    if (settled) return;
+    settled = true;
+    finalizeBackup();
+  };
+
+  proc.once('close', doneOnce);
+  try {
+    if (proc.stdin && !proc.stdin.destroyed) proc.stdin.end();
+  } catch (e) {}
+
+  setTimeout(() => {
+    if (!settled) {
+      try { proc.kill('SIGTERM'); } catch (e) {}
+      doneOnce();
+    }
+  }, 2800);
+}
 
 function ensureViralSfxWav() {
   const sfxPath = path.join(scratchDir, 'viral_sfx_accents.wav');
@@ -2678,10 +2864,10 @@ const server = http.createServer((req, res) => {
     studioState.asrEngine = (fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath)) ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi';
     studioState.updateStatus = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '1.0.4',
-      latestVersion: '1.0.4',
+      currentVersion: '2.0.0',
+      latestVersion: '2.0.0',
       percent: 0,
-      message: 'v1.0.4'
+      message: 'v2.0.0'
     };
     const activeTranscript = getActiveTranscriptForHookAnalysis();
     if (activeTranscript.length > 0) {
@@ -2722,10 +2908,10 @@ const server = http.createServer((req, res) => {
     req.resume();
     const update = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '1.0.4',
-      latestVersion: '1.0.4',
+      currentVersion: '2.0.0',
+      latestVersion: '2.0.0',
       percent: 0,
-      message: 'v1.0.4'
+      message: 'v2.0.0'
     };
     return sendJson(res, 200, { ok: true, update });
   }
@@ -2742,7 +2928,7 @@ const server = http.createServer((req, res) => {
     }
     return sendJson(res, 200, {
       ok: true,
-      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: '1.0.4', latestVersion: '1.0.4', percent: 0, message: 'v1.0.4 Up to Date' }
+      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: '2.0.0', latestVersion: '2.0.0', percent: 0, message: 'v2.0.0 Up to Date' }
     });
   }
 
@@ -3530,6 +3716,369 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Window Strip Mode Controller (Always-On-Top Eye-Line Bar)
+  if (req.method === 'GET' && cleanUrl === '/window-mode') {
+    req.resume();
+    const state = global.xlWindowController ? global.xlWindowController.getState() : { mode: 'normal', opacity: 0.94 };
+    return sendJson(res, 200, { ok: true, ...state });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/window-mode') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const nextMode = body.mode === 'strip' ? 'strip' : 'normal';
+        const state = global.xlWindowController
+          ? global.xlWindowController.setWindowMode(nextMode, { opacity: body.opacity })
+          : { mode: nextMode, opacity: body.opacity || 0.94 };
+        return sendJson(res, 200, { ok: true, ...state });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid window-mode payload' });
+      }
+    });
+    return;
+  }
+
+  // Synthesized Copyright-Safe Broadcast Music Loops & Custom Royalty-Free Loop Upload
+  if (req.method === 'POST' && cleanUrl === '/upload-music') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const buf = Buffer.concat(chunks);
+      if (!buf || buf.length < 256) {
+        return sendJson(res, 400, { ok: false, error: 'Empty audio file' });
+      }
+      const extMatch = (req.url.match(/[?&]ext=([a-z0-9]+)/i) || [])[1] || 'mp3';
+      const safeExt = /^(mp3|wav|m4a|ogg|aac)$/i.test(extMatch) ? extMatch.toLowerCase() : 'mp3';
+      const customMusicMetaPath = path.join(scratchDir, 'custom_music_meta.json');
+      const customMusicPath = path.join(scratchDir, `custom_music_loop.${safeExt}`);
+      try {
+        fs.writeFileSync(customMusicPath, buf);
+        fs.writeFileSync(customMusicMetaPath, JSON.stringify({ file: `custom_music_loop.${safeExt}`, ext: safeExt }), 'utf8');
+        return sendJson(res, 200, { ok: true, url: `/music-loop/custom?t=${Date.now()}` });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: 'Failed to save custom music file' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl.startsWith('/music-loop/')) {
+    req.resume();
+    const loopId = path.basename(cleanUrl);
+    let targetPath = null;
+    let mime = 'audio/wav';
+    if (loopId === 'custom') {
+      try {
+        const metaPath = path.join(scratchDir, 'custom_music_meta.json');
+        if (fs.existsSync(metaPath)) {
+          const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+          const cand = path.join(scratchDir, meta.file || 'custom_music_loop.mp3');
+          if (fs.existsSync(cand)) {
+            targetPath = cand;
+            mime = meta.ext === 'wav' ? 'audio/wav' : meta.ext === 'ogg' ? 'audio/ogg' : 'audio/mpeg';
+          }
+        }
+      } catch (e) {}
+    }
+    if (!targetPath) {
+      targetPath = ensureMusicLoopById(loopId);
+      mime = 'audio/wav';
+    }
+    if (targetPath && fs.existsSync(targetPath)) {
+      const data = fs.readFileSync(targetPath);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': data.length,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store',
+        'Connection': 'close'
+      });
+      res.end(data);
+      return;
+    }
+    return sendJson(res, 404, { ok: false, error: 'Music loop unavailable' });
+  }
+
+  // Persistent B-Roll Video & PNG Graphic Layer Endpoints
+  if (req.method === 'GET' && cleanUrl === '/layers') {
+    req.resume();
+    return sendJson(res, 200, { ok: true, layers: loadLayersManifest() });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/upload-layer') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const buf = Buffer.concat(chunks);
+      if (!buf || buf.length < 64) {
+        return sendJson(res, 400, { ok: false, error: 'Empty layer file' });
+      }
+      try {
+        const parsed = new URL(req.url, 'http://127.0.0.1:3100');
+        const rawName = (parsed.searchParams.get('name') || 'layer').replace(/[^\w.\- ()]/g, '_').slice(0, 80);
+        const kind = parsed.searchParams.get('kind') === 'video' ? 'video' : 'image';
+        const rawExt = path.extname(rawName).toLowerCase().replace('.', '');
+        const safeExt =
+          kind === 'video'
+            ? (/^(mp4|webm|mov)$/i.test(rawExt) ? rawExt : 'mp4')
+            : (/^(png|jpg|jpeg|webp|gif)$/i.test(rawExt) ? rawExt : 'png');
+        const id = `lyr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const file = `${id}.${safeExt}`;
+        fs.writeFileSync(path.join(layersDir, file), buf);
+        const manifest = loadLayersManifest();
+        const entry = {
+          id,
+          name: rawName || `${kind}.${safeExt}`,
+          kind,
+          file,
+          url: `/layer-file/${id}`,
+          size: buf.length,
+          createdAt: new Date().toISOString()
+        };
+        manifest.unshift(entry);
+        saveLayersManifest(manifest.slice(0, 20));
+        return sendJson(res, 200, { ok: true, layer: entry, layers: manifest.slice(0, 20) });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: 'Failed to save layer' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/delete-layer') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const manifest = loadLayersManifest();
+        const target = manifest.find((x) => x.id === body.id);
+        if (target) {
+          try { fs.unlinkSync(path.join(layersDir, target.file)); } catch (e) {}
+        }
+        const filtered = manifest.filter((x) => x.id !== body.id);
+        saveLayersManifest(filtered);
+        return sendJson(res, 200, { ok: true, layers: filtered });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid delete request' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl.startsWith('/layer-file/')) {
+    req.resume();
+    const id = path.basename(cleanUrl);
+    const manifest = loadLayersManifest();
+    const entry = manifest.find((x) => x.id === id);
+    if (entry) {
+      const full = path.join(layersDir, entry.file);
+      if (fs.existsSync(full)) {
+        const ext = path.extname(full).toLowerCase();
+        const mime =
+          ext === '.mp4' ? 'video/mp4' :
+          ext === '.webm' ? 'video/webm' :
+          ext === '.mov' ? 'video/quicktime' :
+          ext === '.png' ? 'image/png' :
+          ext === '.webp' ? 'image/webp' :
+          ext === '.gif' ? 'image/gif' : 'image/jpeg';
+        const total = fs.statSync(full).size;
+        const range = req.headers.range;
+        if (range) {
+          const parts = range.replace(/bytes=/, '').split('-');
+          const start = parseInt(parts[0], 10) || 0;
+          const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+          const chunkLen = Math.max(0, end - start + 1);
+          const buf = Buffer.alloc(chunkLen);
+          const fd = fs.openSync(full, 'r');
+          fs.readSync(fd, buf, 0, chunkLen, start);
+          fs.closeSync(fd);
+          res.writeHead(206, {
+            'Content-Range': `bytes ${start}-${end}/${total}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': chunkLen,
+            'Content-Type': mime,
+            'Connection': 'close'
+          });
+          res.end(buf);
+          return;
+        }
+        const data = fs.readFileSync(full);
+        res.writeHead(200, {
+          'Content-Type': mime,
+          'Content-Length': data.length,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'no-store',
+          'Connection': 'close'
+        });
+        res.end(data);
+        return;
+      }
+    }
+    return sendJson(res, 404, { ok: false, error: 'Layer not found' });
+  }
+
+  // Direct RTMPS Live Broadcaster Endpoints (GPU NVENC / AMF / QSV / libx264 -> TikTok LIVE)
+  if (req.method === 'GET' && cleanUrl === '/live-stream/status') {
+    req.resume();
+    return sendJson(res, 200, {
+      ok: true,
+      streaming: liveStreamSession.streaming,
+      uptimeSec: liveStreamSession.streaming ? Math.floor((Date.now() - liveStreamSession.startedAt) / 1000) : 0,
+      fps: liveStreamSession.fps,
+      kbps: liveStreamSession.kbps,
+      speed: liveStreamSession.speed,
+      droppedFrames: liveStreamSession.droppedFrames,
+      encoder: liveStreamSession.encoder,
+      recordLocalBackup: liveStreamSession.recordLocalBackup,
+      lastError: liveStreamSession.lastError
+    });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-stream/start') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const rawUrl = String(body.rtmpsUrl || '').trim();
+        const rawKey = String(body.streamKey || '').trim();
+        if (!rawUrl || !/^rtmps?:\/\//i.test(rawUrl)) {
+          return sendJson(res, 400, { ok: false, error: 'Enter a valid rtmp:// or rtmps:// Server URL from TikTok LIVE Manager.' });
+        }
+        const targetUrl = rawKey
+          ? `${rawUrl.replace(/\/+$/, '')}/${rawKey.replace(/^\/+/, '')}`
+          : rawUrl;
+        const bitrateKbps = Number(body.bitrateKbps) || 4200;
+        const recordBackup = Boolean(body.recordLocalBackup);
+        const forceCpu = Boolean(body.forceCpu);
+
+        stopLiveStreamInternal(() => {
+          const encArgs = buildLiveStreamEncoderArgs(bitrateKbps, forceCpu);
+          const usedEnc = encArgs[1] || 'libx264';
+          const ffArgs = [
+            '-hide_banner',
+            '-loglevel', 'info',
+            '-fflags', '+genpts+nobuffer',
+            '-f', 'webm',
+            '-i', 'pipe:0',
+            '-vf', 'scale=1080:1920:flags=lanczos,fps=30',
+            ...encArgs,
+            '-c:a', 'aac',
+            '-b:a', '160k',
+            '-ar', '48000',
+            '-ac', '2',
+            '-flvflags', 'no_duration_filesize',
+            '-f', 'flv',
+            targetUrl
+          ];
+
+          const proc = spawn(ffmpegBin, ffArgs, {
+            cwd: scratchDir,
+            windowsHide: true,
+            stdio: ['pipe', 'ignore', 'pipe']
+          });
+
+          let backupWebmPath = null;
+          let backupStream = null;
+          if (recordBackup) {
+            backupWebmPath = path.join(scratchDir, `live_backup_${Date.now()}.webm`);
+            try {
+              backupStream = fs.createWriteStream(backupWebmPath);
+            } catch (e) {}
+          }
+
+          liveStreamSession = {
+            streaming: true,
+            proc,
+            backupStream,
+            backupWebmPath,
+            startedAt: Date.now(),
+            fps: 30,
+            kbps: bitrateKbps,
+            speed: '1.0x',
+            droppedFrames: 0,
+            encoder: usedEnc,
+            recordLocalBackup: recordBackup,
+            lastError: null
+          };
+
+          proc.stdin.on('error', () => {});
+
+          let errTail = '';
+          proc.stderr.on('data', (buf) => {
+            const line = buf.toString('utf8');
+            errTail = (errTail + line).slice(-1200);
+            const fpsM = line.match(/fps=\s*([\d.]+)/);
+            const brM = line.match(/bitrate=\s*([\d.]+)kbits\/s/);
+            const spM = line.match(/speed=\s*([\d.]+x)/);
+            const drM = line.match(/drop=\s*(\d+)/);
+            if (fpsM) liveStreamSession.fps = Math.round(Number(fpsM[1]) || 0);
+            if (brM) liveStreamSession.kbps = Math.round(Number(brM[1]) || 0);
+            if (spM) liveStreamSession.speed = spM[1];
+            if (drM) liveStreamSession.droppedFrames = Number(drM[1]) || 0;
+          });
+
+          proc.on('close', (code) => {
+            if (liveStreamSession.proc === proc) {
+              liveStreamSession.streaming = false;
+              liveStreamSession.proc = null;
+              if (code && code !== 0 && code !== 255) {
+                const cleanErr = errTail
+                  .replace(/rtmps?:\/\/[^\s"']+/gi, 'rtmps://[redacted]')
+                  .split(/\r?\n/)
+                  .filter(Boolean)
+                  .slice(-2)
+                  .join(' • ');
+                liveStreamSession.lastError = cleanErr || `Stream disconnected (code ${code})`;
+              }
+            }
+          });
+
+          return sendJson(res, 200, {
+            ok: true,
+            streaming: true,
+            encoder: usedEnc,
+            bitrateKbps
+          });
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid live-stream request' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-stream/chunk') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const buf = Buffer.concat(chunks);
+      if (liveStreamSession.streaming && liveStreamSession.proc && liveStreamSession.proc.stdin && !liveStreamSession.proc.stdin.destroyed) {
+        try {
+          liveStreamSession.proc.stdin.write(buf);
+        } catch (e) {}
+        if (liveStreamSession.backupStream) {
+          try { liveStreamSession.backupStream.write(buf); } catch (e) {}
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+      return sendJson(res, 200, { ok: false, streaming: false });
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-stream/stop') {
+    req.resume();
+    stopLiveStreamInternal((vaultFile) => {
+      return sendJson(res, 200, { ok: true, streaming: false, vaultFile });
+    });
+    return;
+  }
+
   if (req.method === 'POST' && cleanUrl === '/upload-bg') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -3672,10 +4221,10 @@ server.listen(3100, '0.0.0.0', () => {
 });
 
 function shutdownStudioServer() {
+  stopLiveStreamInternal();
   stopNativeLiveSpeechWorker();
-  if (warmWavSpeechWorker) {
+  if (typeof warmWavSpeechWorker !== 'undefined' && warmWavSpeechWorker) {
     try { warmWavSpeechWorker.kill('SIGTERM'); } catch (e) {}
-    warmWavSpeechWorker = null;
   }
   try { server.close(); } catch (e) {}
 }
