@@ -1182,7 +1182,7 @@
       color: var(--text-primary);
     }
 
-    select, input[type="range"], input[type="text"], input[type="password"] {
+    select, input[type="range"], input[type="text"], input[type="password"], input[type="number"] {
       width: 100%;
       background: var(--bg-elevated);
       color: var(--text-primary);
@@ -1201,7 +1201,7 @@
       cursor: pointer;
     }
 
-    select:focus, input[type="text"]:focus, input[type="password"]:focus {
+    select:focus, input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus {
       border-color: var(--accent-blue);
     }
 
@@ -2530,15 +2530,7 @@
       <div class="deck-card left-tab-hidden" id="module-layers" data-module-id="module-layers">
         <div class="card-title">
           <span>Video &amp; Image Layers</span>
-          <span class="mono-readout">Safe-Zone Locked</span>
-        </div>
-
-        <div class="control-group">
-          <label class="control-label" for="layerDisplayModeSelect">B-Roll Video Display Style</label>
-          <select id="layerDisplayModeSelect">
-            <option value="card" selected>Upper Safe-Zone Card (Host Visible)</option>
-            <option value="cutaway">Full Cutaway (Host Mic Stays Live)</option>
-          </select>
+          <span class="mono-readout">Free Move &amp; Resize</span>
         </div>
 
         <div class="btn-row">
@@ -2553,7 +2545,40 @@
         </div>
 
         <div id="layersListContainer" style="display:flex;flex-direction:column;gap:5px;">
-          <div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to trigger live on stream.</div>
+          <div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>
+        </div>
+
+        <div id="selectedLayerControls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span id="selectedLayerTitle" style="font-size:11px;font-weight:700;color:#e0f2fe;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Selected Layer</span>
+            <select id="layerDisplayModeSelect" style="width:auto;font-size:10.5px;padding:2px 6px;">
+              <option value="free" selected>Free Move &amp; Resize</option>
+              <option value="cutaway">Full Cutaway (100%)</option>
+            </select>
+          </div>
+
+          <div class="control-group" style="gap:2px;">
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;">
+              <span>Scale (or drag corners / wheel)</span>
+              <span id="layerScaleVal" class="mono-readout">100%</span>
+            </div>
+            <input id="layerScaleRange" type="range" min="15" max="250" step="1" value="100" />
+          </div>
+
+          <div class="control-group" style="gap:2px;">
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;">
+              <span>Opacity</span>
+              <span id="layerOpacityVal" class="mono-readout">100%</span>
+            </div>
+            <input id="layerOpacityRange" type="range" min="20" max="100" step="1" value="100" />
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+            <button type="button" class="seg-mini-btn" data-layer-snap="top_safe" style="padding:3px 4px;font-size:10px;">Top Safe</button>
+            <button type="button" class="seg-mini-btn" data-layer-snap="center" style="padding:3px 4px;font-size:10px;">Center</button>
+            <button type="button" class="seg-mini-btn" data-layer-snap="logo_top" style="padding:3px 4px;font-size:10px;">Logo Top</button>
+            <button type="button" class="seg-mini-btn" data-layer-snap="reset" style="padding:3px 4px;font-size:10px;">Reset</button>
+          </div>
         </div>
       </div>
 
@@ -2581,6 +2606,13 @@
       <div class="stage-viewport-wrap">
         <div class="preview-frame" id="previewFrame">
           <canvas id="camCanvas" width="540" height="960"></canvas>
+          <!-- Private Host Interactive Layer Move & Corner-Resize Box (Never Encoded Into Stream) -->
+          <div id="layerTransformBox" title="Drag to move layer • Drag corners or scroll wheel to resize" style="position:absolute;display:none;border:1.5px dashed rgba(56,189,248,0.92);border-radius:6px;box-shadow:0 0 0 1px rgba(6,9,15,0.65);pointer-events:auto;cursor:move;user-select:none;touch-action:none;z-index:15;">
+            <span data-resize-corner="nw" style="position:absolute;top:-5px;left:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nwse-resize;"></span>
+            <span data-resize-corner="ne" style="position:absolute;top:-5px;right:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nesw-resize;"></span>
+            <span data-resize-corner="sw" style="position:absolute;bottom:-5px;left:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nesw-resize;"></span>
+            <span data-resize-corner="se" style="position:absolute;bottom:-5px;right:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nwse-resize;"></span>
+          </div>
           <div id="liveHookBannerPreview" title="Drag freely anywhere on the 9:16 video" style="position:absolute;top:17.45%;left:50%;transform:translate(-50%,-50%);width:63%;display:none;justify-content:center;pointer-events:auto;cursor:grab;user-select:none;touch-action:none;z-index:16;">
             <span id="liveHookBannerPill" style="background:#ffffff;color:#111111;font-family:var(--font-caption);font-weight:700;font-size:13.5px;line-height:1.22;letter-spacing:0.01em;padding:6px 13px;border-radius:6px;text-align:center;box-shadow:-4px -4px 0 #25F4EE, 4px 4px 0 #FE2C55, 0 8px 20px rgba(0,0,0,0.45);max-width:100%;word-break:break-word;"></span>
           </div>
@@ -2922,7 +2954,14 @@
       <div class="deck-card" id="module-live-widgets">
         <div class="card-title">
           <span>Stream Widgets</span>
-          <span id="activeWidgetCountLabel" class="mono-readout">0 / 2 Active</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <select id="widgetStackPosSelect" title="Widget stack position inside Clear Demo Zone" style="width:auto;font-size:10px;padding:1px 5px;height:20px;">
+              <option value="top" selected>Pos: Top</option>
+              <option value="mid">Pos: Mid</option>
+              <option value="low">Pos: Above Chat</option>
+            </select>
+            <span id="activeWidgetCountLabel" class="mono-readout">0 / 2 Active</span>
+          </div>
         </div>
 
         <div class="widget-grid">
@@ -2932,7 +2971,10 @@
               <span class="widget-title-txt">Active Item Pill</span>
               <button type="button" class="widget-toggle-btn" data-toggle-widget="spotlight">Show</button>
             </div>
-            <input id="wSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+            <div style="display:grid;grid-template-columns:62px 1fr;gap:4px;">
+              <input id="wSpotlightBadgeInput" type="text" value="LIVE" title="Badge Tag (e.g. LIVE, #01, NEW, DROP)" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:700;" />
+              <input id="wSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+            </div>
           </div>
 
           <!-- 2. Group Deal / Flash Unlock Bar -->
@@ -2942,13 +2984,18 @@
               <button type="button" class="widget-toggle-btn" data-toggle-widget="group_deal">Show</button>
             </div>
             <input id="wGroupLabelInput" type="text" value="Unlocks $29 Flash Price on #01" style="font-size:11px;padding:4px 7px;" />
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-              <span id="wGroupProgressReadout" class="mono-readout" style="font-size:10.5px;color:#6ee7b7;">18 / 25</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:3px;">
+                <input id="wGroupCountInput" type="number" min="0" max="9999" value="18" title="Current orders" style="width:48px;font-size:10.5px;padding:2px 5px;text-align:center;" />
+                <span class="mono-readout" style="font-size:10px;color:#64748b;">/</span>
+                <input id="wGroupGoalInput" type="number" min="1" max="9999" value="25" title="Target goal to unlock deal" style="width:48px;font-size:10.5px;padding:2px 5px;text-align:center;" />
+              </div>
               <div style="display:flex;gap:3px;">
-                <button type="button" class="seg-mini-btn" id="wGroupPlus1Btn" style="padding:2px 6px;">+1</button>
-                <button type="button" class="seg-mini-btn" id="wGroupPlus5Btn" style="padding:2px 6px;">+5</button>
-                <button type="button" class="seg-mini-btn" id="wGroupUnlockBtn" style="padding:2px 7px;color:#6ee7b7;">Unlock</button>
-                <button type="button" class="seg-mini-btn" id="wGroupResetBtn" style="padding:2px 6px;">Reset</button>
+                <button type="button" class="seg-mini-btn" id="wGroupMinus1Btn" style="padding:2px 5px;">-1</button>
+                <button type="button" class="seg-mini-btn" id="wGroupPlus1Btn" style="padding:2px 5px;">+1</button>
+                <button type="button" class="seg-mini-btn" id="wGroupPlus5Btn" style="padding:2px 5px;">+5</button>
+                <button type="button" class="seg-mini-btn" id="wGroupUnlockBtn" style="padding:2px 6px;color:#6ee7b7;">Unlock</button>
+                <button type="button" class="seg-mini-btn" id="wGroupResetBtn" style="padding:2px 5px;">Reset</button>
               </div>
             </div>
           </div>
@@ -2959,16 +3006,22 @@
               <span class="widget-title-txt">A vs. B Live Vote</span>
               <button type="button" class="widget-toggle-btn" data-toggle-widget="ab_vote">Show</button>
             </div>
+            <input id="wVotePromptInput" type="text" value="COMMENT A OR B TO VOTE" placeholder="Poll question or prompt..." style="font-size:10.5px;padding:3px 6px;" />
             <div class="grid-2" style="gap:4px;">
               <input id="wVoteAInput" type="text" value="A: Matte Black" style="font-size:10.5px;padding:4px 6px;" />
               <input id="wVoteBInput" type="text" value="B: Desert Sage" style="font-size:10.5px;padding:4px 6px;" />
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-              <span id="wVoteScoreReadout" class="mono-readout" style="font-size:10.5px;color:#93c5fd;">A: 12 • B: 9</span>
+              <div style="display:flex;align-items:center;gap:3px;">
+                <span style="font-size:10px;color:#7dd3fc;font-weight:700;">A</span>
+                <input id="wVoteACountInput" type="number" min="0" max="9999" value="12" style="width:44px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+                <span style="font-size:10px;color:#fda4af;font-weight:700;">B</span>
+                <input id="wVoteBCountInput" type="number" min="0" max="9999" value="9" style="width:44px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              </div>
               <div style="display:flex;gap:3px;">
-                <button type="button" class="seg-mini-btn" id="wVotePlusABtn" style="padding:2px 8px;">+A</button>
-                <button type="button" class="seg-mini-btn" id="wVotePlusBBtn" style="padding:2px 8px;">+B</button>
-                <button type="button" class="seg-mini-btn" id="wVoteResetBtn" style="padding:2px 7px;">Reset</button>
+                <button type="button" class="seg-mini-btn" id="wVotePlusABtn" style="padding:2px 7px;">+A</button>
+                <button type="button" class="seg-mini-btn" id="wVotePlusBBtn" style="padding:2px 7px;">+B</button>
+                <button type="button" class="seg-mini-btn" id="wVoteResetBtn" style="padding:2px 6px;">Reset</button>
               </div>
             </div>
           </div>
@@ -2978,9 +3031,16 @@
             <div class="widget-row-head">
               <span class="widget-title-txt">Flash Deal Timer</span>
               <div style="display:flex;gap:4px;">
-                <button type="button" class="seg-mini-btn" id="wFlashResetBtn" style="padding:2px 7px;">3m Reset</button>
+                <button type="button" class="seg-mini-btn" id="wFlashResetBtn" style="padding:2px 7px;">Start / Reset</button>
                 <button type="button" class="widget-toggle-btn" data-toggle-widget="flash_timer">Show</button>
               </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 44px 12px 44px 12px;align-items:center;gap:3px;">
+              <input id="wFlashLabelInput" type="text" value="FLASH PRICE ENDS IN" style="font-size:10.5px;padding:3px 6px;" />
+              <input id="wFlashMinsInput" type="number" min="0" max="99" value="3" title="Minutes" style="font-size:10.5px;padding:3px 4px;text-align:center;" />
+              <span style="font-size:10px;color:#94a3b8;">m</span>
+              <input id="wFlashSecsInput" type="number" min="0" max="59" value="0" title="Seconds" style="font-size:10.5px;padding:3px 4px;text-align:center;" />
+              <span style="font-size:10px;color:#94a3b8;">s</span>
             </div>
           </div>
 
@@ -2990,28 +3050,58 @@
               <span class="widget-title-txt">Bundle Value Math</span>
               <button type="button" class="widget-toggle-btn" data-toggle-widget="bundle_math">Show</button>
             </div>
-            <input id="wBundleInput" type="text" value="2-Pack Bundle = Save $18 + Free US Ship" style="font-size:11px;padding:4px 7px;" />
+            <div style="display:grid;grid-template-columns:76px 1fr;gap:4px;">
+              <input id="wBundleBadgeInput" type="text" value="SAVE $18" title="Savings badge (or leave blank)" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:700;" />
+              <input id="wBundleInput" type="text" value="2-Pack Bundle + Free US Ship" style="font-size:11px;padding:4px 7px;" />
+            </div>
           </div>
 
-          <!-- 6. Timed Proof / FAQ Badge (8s Auto-Hide) -->
+          <!-- 6. Timed Proof / FAQ Badge -->
           <div class="widget-row-card" data-widget-card="proof_badge">
             <div class="widget-row-head">
-              <span class="widget-title-txt">Proof Callout (8s)</span>
-              <button type="button" class="widget-toggle-btn" data-toggle-widget="proof_badge">Pop 8s</button>
+              <span class="widget-title-txt">Proof Callout</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <select id="wProofDurSelect" title="Auto-hide duration" style="width:auto;font-size:10px;padding:1px 5px;height:21px;">
+                  <option value="5000">5s</option>
+                  <option value="8000" selected>8s</option>
+                  <option value="15000">15s</option>
+                  <option value="0">Pin</option>
+                </select>
+                <button type="button" class="widget-toggle-btn" data-toggle-widget="proof_badge">Pop</button>
+              </div>
             </div>
-            <select id="wProofSelect" style="font-size:11px;padding:4px 6px;">
-              <option value="Ships in 24h from US Warehouse">Ships in 24h from US Warehouse</option>
-              <option value="Fits Standard Car Cupholders">Fits Standard Car Cupholders</option>
-              <option value="100% Leakproof & Dishwasher Safe">100% Leakproof &amp; Dishwasher Safe</option>
-              <option value="30-Day Hassle-Free Guarantee">30-Day Hassle-Free Guarantee</option>
-            </select>
+            <div style="display:grid;grid-template-columns:72px 1fr;gap:4px;">
+              <input id="wProofTagInput" type="text" value="VERIFIED" title="Prefix tag" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:700;" />
+              <input id="wProofInput" type="text" list="wProofPresets" value="Ships in 24h from US Warehouse" placeholder="Type custom proof or pick preset..." style="font-size:11px;padding:4px 7px;" />
+            </div>
+            <datalist id="wProofPresets">
+              <option value="Ships in 24h from US Warehouse"></option>
+              <option value="Fits Standard Car Cupholders"></option>
+              <option value="100% Leakproof &amp; Dishwasher Safe"></option>
+              <option value="30-Day Hassle-Free Guarantee"></option>
+            </datalist>
           </div>
 
-          <!-- 7. Timed Shop Bag / Pin Card Arrow (5s Auto-Hide) -->
+          <!-- 7. Timed Shop Bag / Pin Card Arrow -->
           <div class="widget-row-card" data-widget-card="cta_arrow">
             <div class="widget-row-head">
-              <span class="widget-title-txt">Point to Shop Bag (5s)</span>
-              <button type="button" class="widget-toggle-btn" data-toggle-widget="cta_arrow">Point 5s</button>
+              <span class="widget-title-txt">Action Pointer</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <select id="wCtaDurSelect" title="Auto-hide duration" style="width:auto;font-size:10px;padding:1px 5px;height:21px;">
+                  <option value="5000" selected>5s</option>
+                  <option value="10000">10s</option>
+                  <option value="0">Pin</option>
+                </select>
+                <button type="button" class="widget-toggle-btn" data-toggle-widget="cta_arrow">Point</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:110px 1fr;gap:4px;">
+              <select id="wCtaTargetSelect" style="font-size:10.5px;padding:3px 5px;">
+                <option value="bag" selected>To Shop Bag</option>
+                <option value="card">To Pinned Card</option>
+                <option value="follow">To + Follow</option>
+              </select>
+              <input id="wCtaTextInput" type="text" value="TAP ORANGE SHOP BAG BELOW" style="font-size:10.5px;padding:3px 6px;" />
             </div>
           </div>
 
@@ -3021,7 +3111,10 @@
               <span class="widget-title-txt">Up-Next Teaser</span>
               <button type="button" class="widget-toggle-btn" data-toggle-widget="up_next">Show</button>
             </div>
-            <input id="wUpNextInput" type="text" value="NEXT DROP: Limited Collector Set" style="font-size:11px;padding:4px 7px;" />
+            <div style="display:grid;grid-template-columns:80px 1fr;gap:4px;">
+              <input id="wUpNextTagInput" type="text" value="NEXT DROP" title="Teaser tag" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:700;" />
+              <input id="wUpNextInput" type="text" value="Limited Collector Set" style="font-size:11px;padding:4px 7px;" />
+            </div>
           </div>
         </div>
       </div>
@@ -9096,36 +9189,117 @@
         });
       }
 
-      // 5. Persistent Video (.mp4) & PNG Layers Engine
+      // 5. Persistent Multi-Layer Video (.mp4) & PNG Engine with Free Stage Move, Corner Resize & Opacity
       const uploadVideoLayerBtn = document.getElementById("uploadVideoLayerBtn");
       const uploadImageLayerBtn = document.getElementById("uploadImageLayerBtn");
       const videoLayerFileInput = document.getElementById("videoLayerFileInput");
       const imageLayerFileInput = document.getElementById("imageLayerFileInput");
       const layerDisplayModeSelect = document.getElementById("layerDisplayModeSelect");
       const layersListContainer = document.getElementById("layersListContainer");
+      const selectedLayerControls = document.getElementById("selectedLayerControls");
+      const selectedLayerTitle = document.getElementById("selectedLayerTitle");
+      const layerScaleRange = document.getElementById("layerScaleRange");
+      const layerScaleVal = document.getElementById("layerScaleVal");
+      const layerOpacityRange = document.getElementById("layerOpacityRange");
+      const layerOpacityVal = document.getElementById("layerOpacityVal");
+      const layerTransformBox = document.getElementById("layerTransformBox");
+      const previewFrameEl = document.getElementById("previewFrame");
 
       let savedLayers = [];
-      let activeLayerId = null;
-      const layerVideoEl = document.createElement("video");
-      layerVideoEl.loop = true;
-      layerVideoEl.muted = true;
-      layerVideoEl.playsInline = true;
-      layerVideoEl.crossOrigin = "anonymous";
-      const layerImageEl = new Image();
-      layerImageEl.crossOrigin = "anonymous";
+      let activeLayerIds = [];
+      let selectedLayerId = null;
+      let stageHovered = false;
+      const layerMediaMap = {};
+      let layerTransforms = {};
+      let lastComputedLayerBounds = {};
+
+      try {
+        const rawTf = localStorage.getItem("xl_layer_transforms_v2");
+        if (rawTf) layerTransforms = JSON.parse(rawTf) || {};
+      } catch (e) {}
+
+      function saveLayerTransforms() {
+        try {
+          localStorage.setItem("xl_layer_transforms_v2", JSON.stringify(layerTransforms));
+        } catch (e) {}
+      }
+
+      function getLayerTransform(id, kind) {
+        if (!layerTransforms[id]) {
+          layerTransforms[id] = {
+            mode: "free",
+            cx: 270,
+            cy: kind === "image" ? 245 : 275,
+            scale: kind === "image" ? 0.85 : 1.0,
+            opacity: 1.0
+          };
+        }
+        const t = layerTransforms[id];
+        if (!t.mode || t.mode === "card") t.mode = "free";
+        if (!Number.isFinite(t.cx)) t.cx = 270;
+        if (!Number.isFinite(t.cy)) t.cy = 275;
+        if (!Number.isFinite(t.scale)) t.scale = 1.0;
+        if (!Number.isFinite(t.opacity)) t.opacity = 1.0;
+        return t;
+      }
+
+      function ensureLayerMedia(entry) {
+        if (!entry || !entry.id) return null;
+        if (layerMediaMap[entry.id]) return layerMediaMap[entry.id];
+        if (entry.kind === "video") {
+          const v = document.createElement("video");
+          v.loop = true;
+          v.muted = true;
+          v.playsInline = true;
+          v.crossOrigin = "anonymous";
+          v.src = `${baseHost}${entry.url}`;
+          layerMediaMap[entry.id] = v;
+          return v;
+        }
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.src = `${baseHost}${entry.url}`;
+        layerMediaMap[entry.id] = im;
+        return im;
+      }
+
+      function syncSelectedLayerControls() {
+        const entry = savedLayers.find((x) => x.id === selectedLayerId);
+        if (!entry || !selectedLayerControls) {
+          if (selectedLayerControls) selectedLayerControls.style.display = "none";
+          return;
+        }
+        selectedLayerControls.style.display = "flex";
+        if (selectedLayerTitle) {
+          selectedLayerTitle.textContent = `[${entry.kind === "video" ? "MP4" : "PNG"}] ${entry.name}`;
+        }
+        const tf = getLayerTransform(entry.id, entry.kind);
+        if (layerDisplayModeSelect) layerDisplayModeSelect.value = tf.mode === "cutaway" ? "cutaway" : "free";
+        const scPct = Math.round(tf.scale * 100);
+        const opPct = Math.round(tf.opacity * 100);
+        if (layerScaleRange) layerScaleRange.value = String(scPct);
+        if (layerScaleVal) layerScaleVal.textContent = `${scPct}%`;
+        if (layerOpacityRange) layerOpacityRange.value = String(opPct);
+        if (layerOpacityVal) layerOpacityVal.textContent = `${opPct}%`;
+      }
 
       function renderLayersList() {
         if (!layersListContainer) return;
         if (!savedLayers.length) {
           layersListContainer.innerHTML =
-            `<div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to trigger live on stream.</div>`;
+            `<div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>`;
+          syncSelectedLayerControls();
           return;
+        }
+        if (!selectedLayerId || !savedLayers.some((x) => x.id === selectedLayerId)) {
+          selectedLayerId = activeLayerIds[activeLayerIds.length - 1] || savedLayers[0].id;
         }
         layersListContainer.innerHTML = savedLayers
           .map((item) => {
-            const isAct = item.id === activeLayerId;
+            const isAct = activeLayerIds.includes(item.id);
+            const isSel = item.id === selectedLayerId;
             return `
-              <div class="layer-item-row ${isAct ? "active-layer" : ""}">
+              <div class="layer-item-row ${isAct ? "active-layer" : ""}" data-select-layer-row="${item.id}" style="cursor:pointer;${isSel ? "outline:1px solid rgba(56,189,248,0.65);" : ""}">
                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#e2e8f0;">
                   [${item.kind === "video" ? "MP4" : "PNG"}] ${item.name}
                 </span>
@@ -9140,13 +9314,24 @@
           })
           .join("");
 
+        layersListContainer.querySelectorAll("[data-select-layer-row]").forEach((row) => {
+          row.addEventListener("click", (ev) => {
+            if (ev.target.closest("button")) return;
+            selectedLayerId = row.getAttribute("data-select-layer-row");
+            renderLayersList();
+          });
+        });
         layersListContainer.querySelectorAll("[data-activate-layer]").forEach((btn) => {
           btn.addEventListener("click", () => toggleLayerById(btn.getAttribute("data-activate-layer")));
         });
         layersListContainer.querySelectorAll("[data-delete-layer]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = btn.getAttribute("data-delete-layer");
-            if (activeLayerId === id) toggleLayerById(null);
+            if (activeLayerIds.includes(id)) toggleLayerById(id);
+            if (layerMediaMap[id]) {
+              if (typeof layerMediaMap[id].pause === "function") layerMediaMap[id].pause();
+              delete layerMediaMap[id];
+            }
             try {
               const r = await fetch(`${baseHost}/delete-layer`, {
                 method: "POST",
@@ -9161,28 +9346,213 @@
             } catch (e) {}
           });
         });
+        syncSelectedLayerControls();
       }
 
       function toggleLayerById(id) {
-        if (!id || activeLayerId === id) {
-          activeLayerId = null;
-          layerVideoEl.pause();
+        if (!id) {
+          activeLayerIds.forEach((lid) => {
+            if (layerMediaMap[lid] && typeof layerMediaMap[lid].pause === "function") {
+              layerMediaMap[lid].pause();
+            }
+          });
+          activeLayerIds = [];
           renderLayersList();
           return;
         }
         const entry = savedLayers.find((x) => x.id === id);
         if (!entry) return;
-        activeLayerId = id;
-        if (entry.kind === "video") {
-          layerVideoEl.src = `${baseHost}${entry.url}`;
-          layerVideoEl.currentTime = 0;
-          layerVideoEl.play().catch(() => {});
+        const already = activeLayerIds.includes(id);
+        if (already) {
+          activeLayerIds = activeLayerIds.filter((x) => x !== id);
+          if (layerMediaMap[id] && typeof layerMediaMap[id].pause === "function") {
+            layerMediaMap[id].pause();
+          }
         } else {
-          layerVideoEl.pause();
-          layerImageEl.src = `${baseHost}${entry.url}`;
+          const media = ensureLayerMedia(entry);
+          getLayerTransform(entry.id, entry.kind);
+          if (entry.kind === "video" && media) {
+            media.currentTime = 0;
+            media.play().catch(() => {});
+          }
+          activeLayerIds.push(id);
+          selectedLayerId = id;
         }
         renderLayersList();
       }
+
+      if (layerDisplayModeSelect) {
+        layerDisplayModeSelect.addEventListener("change", () => {
+          const entry = savedLayers.find((x) => x.id === selectedLayerId);
+          if (!entry) return;
+          const tf = getLayerTransform(entry.id, entry.kind);
+          tf.mode = layerDisplayModeSelect.value === "cutaway" ? "cutaway" : "free";
+          saveLayerTransforms();
+        });
+      }
+      if (layerScaleRange) {
+        layerScaleRange.addEventListener("input", () => {
+          const entry = savedLayers.find((x) => x.id === selectedLayerId);
+          if (!entry) return;
+          const tf = getLayerTransform(entry.id, entry.kind);
+          tf.scale = Math.max(0.15, Math.min(2.5, Number(layerScaleRange.value) / 100));
+          if (layerScaleVal) layerScaleVal.textContent = `${Math.round(tf.scale * 100)}%`;
+          saveLayerTransforms();
+        });
+      }
+      if (layerOpacityRange) {
+        layerOpacityRange.addEventListener("input", () => {
+          const entry = savedLayers.find((x) => x.id === selectedLayerId);
+          if (!entry) return;
+          const tf = getLayerTransform(entry.id, entry.kind);
+          tf.opacity = Math.max(0.2, Math.min(1.0, Number(layerOpacityRange.value) / 100));
+          if (layerOpacityVal) layerOpacityVal.textContent = `${Math.round(tf.opacity * 100)}%`;
+          saveLayerTransforms();
+        });
+      }
+      document.querySelectorAll("[data-layer-snap]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entry = savedLayers.find((x) => x.id === selectedLayerId);
+          if (!entry) return;
+          const tf = getLayerTransform(entry.id, entry.kind);
+          const snap = btn.getAttribute("data-layer-snap");
+          tf.mode = "free";
+          if (snap === "top_safe") {
+            tf.cx = 270;
+            tf.cy = 250;
+            tf.scale = 0.92;
+          } else if (snap === "center") {
+            tf.cx = 270;
+            tf.cy = 435;
+            tf.scale = 1.0;
+          } else if (snap === "logo_top") {
+            tf.cx = 270;
+            tf.cy = 192;
+            tf.scale = 0.42;
+          } else {
+            tf.cx = 270;
+            tf.cy = entry.kind === "image" ? 245 : 275;
+            tf.scale = entry.kind === "image" ? 0.85 : 1.0;
+            tf.opacity = 1.0;
+          }
+          saveLayerTransforms();
+          syncSelectedLayerControls();
+        });
+      });
+
+      // Interactive Private Host Drag & Corner-Handle Resize on 9:16 Stage
+      let layerDragState = null;
+      if (previewFrameEl) {
+        previewFrameEl.addEventListener("mouseenter", () => { stageHovered = true; });
+        previewFrameEl.addEventListener("mouseleave", () => { stageHovered = false; });
+        // Click any active layer on stage to select and drag it
+        previewFrameEl.addEventListener("mousedown", (e) => {
+          if (e.target.closest("#liveHookBannerPreview") || e.target.closest("#layerTransformBox")) return;
+          const rect = previewFrameEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const lx = ((e.clientX - rect.left) / rect.width) * 540;
+          const ly = ((e.clientY - rect.top) / rect.height) * 960;
+          for (let i = activeLayerIds.length - 1; i >= 0; i--) {
+            const lid = activeLayerIds[i];
+            const b = lastComputedLayerBounds[lid];
+            if (b && b.mode === "free" && lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
+              selectedLayerId = lid;
+              renderLayersList();
+              const entry = savedLayers.find((x) => x.id === lid);
+              const tf = getLayerTransform(lid, entry ? entry.kind : "image");
+              layerDragState = {
+                type: "move",
+                id: lid,
+                startClientX: e.clientX,
+                startClientY: e.clientY,
+                startCx: tf.cx,
+                startCy: tf.cy,
+                frameW: rect.width,
+                frameH: rect.height
+              };
+              e.preventDefault();
+              return;
+            }
+          }
+        });
+      }
+
+      if (layerTransformBox && previewFrameEl) {
+        layerTransformBox.addEventListener("mousedown", (e) => {
+          if (!selectedLayerId || !activeLayerIds.includes(selectedLayerId)) return;
+          const rect = previewFrameEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const entry = savedLayers.find((x) => x.id === selectedLayerId);
+          const tf = getLayerTransform(selectedLayerId, entry ? entry.kind : "image");
+          const cornerEl = e.target.closest("[data-resize-corner]");
+          if (cornerEl) {
+            const centerClientX = rect.left + (tf.cx / 540) * rect.width;
+            const centerClientY = rect.top + (tf.cy / 960) * rect.height;
+            const startDist = Math.max(20, Math.hypot(e.clientX - centerClientX, e.clientY - centerClientY));
+            layerDragState = {
+              type: "resize",
+              id: selectedLayerId,
+              centerClientX,
+              centerClientY,
+              startDist,
+              startScale: tf.scale
+            };
+          } else {
+            layerDragState = {
+              type: "move",
+              id: selectedLayerId,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              startCx: tf.cx,
+              startCy: tf.cy,
+              frameW: rect.width,
+              frameH: rect.height
+            };
+          }
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
+        layerTransformBox.addEventListener(
+          "wheel",
+          (e) => {
+            if (!selectedLayerId || !activeLayerIds.includes(selectedLayerId)) return;
+            e.preventDefault();
+            const entry = savedLayers.find((x) => x.id === selectedLayerId);
+            const tf = getLayerTransform(selectedLayerId, entry ? entry.kind : "image");
+            const delta = e.deltaY < 0 ? 0.06 : -0.06;
+            tf.scale = Math.max(0.15, Math.min(2.5, Number((tf.scale + delta).toFixed(2))));
+            saveLayerTransforms();
+            syncSelectedLayerControls();
+          },
+          { passive: false }
+        );
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        if (!layerDragState) return;
+        const entry = savedLayers.find((x) => x.id === layerDragState.id);
+        if (!entry) return;
+        const tf = getLayerTransform(entry.id, entry.kind);
+        if (layerDragState.type === "move") {
+          const dx = ((e.clientX - layerDragState.startClientX) / layerDragState.frameW) * 540;
+          const dy = ((e.clientY - layerDragState.startClientY) / layerDragState.frameH) * 960;
+          tf.cx = Math.max(20, Math.min(520, Math.round(layerDragState.startCx + dx)));
+          tf.cy = Math.max(30, Math.min(930, Math.round(layerDragState.startCy + dy)));
+        } else if (layerDragState.type === "resize") {
+          const dist = Math.max(12, Math.hypot(e.clientX - layerDragState.centerClientX, e.clientY - layerDragState.centerClientY));
+          const nextScale = layerDragState.startScale * (dist / layerDragState.startDist);
+          tf.scale = Math.max(0.15, Math.min(2.5, Number(nextScale.toFixed(2))));
+          syncSelectedLayerControls();
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (layerDragState) {
+          layerDragState = null;
+          saveLayerTransforms();
+        }
+      });
 
       async function handleUploadLayer(file, kind) {
         if (!file) return;
@@ -9228,7 +9598,7 @@
         })
         .catch(() => {});
 
-      // 6. 4-Minute TikTok LIVE Loop Engine & 8 Compliance-Safe Commerce Widgets (Max 2 Active)
+      // 6. 4-Minute TikTok LIVE Loop Engine & 8 Customizable Native TikTok Commerce Widgets (Max 2 Active)
       let liveLoopRunning = false;
       let liveLoopStartMs = 0;
       const rightLoopToggleBtn = document.getElementById("rightLoopToggleBtn");
@@ -9241,10 +9611,10 @@
       const stripLoopPhaseBadge = document.getElementById("stripLoopPhaseBadge");
 
       const LIVE_4M_PHASES = [
-        { start: 0, end: 60, label: "0:00–1:00 Product Hook", cue: "Show physical proof in first 10 seconds", color: "#38bdf8" },
+        { start: 0, end: 60, label: "0:00–1:00 Product Hook", cue: "Show physical proof in first 10 seconds", color: "#25f4ee" },
         { start: 60, end: 150, label: "1:00–2:30 Live Demo & Q&A", cue: "Answer top viewer comment & prove claim", color: "#34d399" },
         { start: 150, end: 210, label: "2:30–3:30 Pin Bundle (#01)", cue: "Pin bundle in TikTok LIVE Manager now", color: "#fbbf24" },
-        { start: 210, end: 240, label: "3:30–4:00 Reset Flash Deal", cue: "Trigger 3m Flash Price & point to Shop Bag", color: "#f43f5e" }
+        { start: 210, end: 240, label: "3:30–4:00 Reset Flash Deal", cue: "Trigger Flash Price & point to Shop Bag", color: "#fe2c55" }
       ];
 
       function toggleFourMinLoop() {
@@ -9260,7 +9630,7 @@
         if (b) b.addEventListener("click", toggleFourMinLoop);
       });
 
-      // 8 Widgets State (Max 2 Active Simultaneously)
+      // 8 Customizable Widgets State (Max 2 Active Simultaneously)
       let activeWidgets = [];
       let widgetAutoHideTimers = {};
       let flashDealEndsAtMs = performance.now() + 180000;
@@ -9271,8 +9641,24 @@
       let voteBCount = 9;
 
       const activeWidgetCountLabel = document.getElementById("activeWidgetCountLabel");
-      const wGroupProgressReadout = document.getElementById("wGroupProgressReadout");
-      const wVoteScoreReadout = document.getElementById("wVoteScoreReadout");
+      const wGroupCountInput = document.getElementById("wGroupCountInput");
+      const wGroupGoalInput = document.getElementById("wGroupGoalInput");
+      const wVoteACountInput = document.getElementById("wVoteACountInput");
+      const wVoteBCountInput = document.getElementById("wVoteBCountInput");
+      const wFlashMinsInput = document.getElementById("wFlashMinsInput");
+      const wFlashSecsInput = document.getElementById("wFlashSecsInput");
+      const wProofDurSelect = document.getElementById("wProofDurSelect");
+      const wCtaDurSelect = document.getElementById("wCtaDurSelect");
+      const wCtaTargetSelect = document.getElementById("wCtaTargetSelect");
+      const wCtaTextInput = document.getElementById("wCtaTextInput");
+      const widgetStackPosSelect = document.getElementById("widgetStackPosSelect");
+
+      function getConfiguredFlashDurationMs() {
+        const mins = Math.max(0, Math.min(99, parseInt(wFlashMinsInput?.value || "3", 10) || 0));
+        const secs = Math.max(0, Math.min(59, parseInt(wFlashSecsInput?.value || "0", 10) || 0));
+        const totalMs = (mins * 60 + secs) * 1000;
+        return totalMs > 0 ? totalMs : 60000;
+      }
 
       function syncWidgetButtonsUI() {
         if (activeWidgetCountLabel) {
@@ -9284,18 +9670,22 @@
           card.classList.toggle("active-widget", isOn);
           const btn = card.querySelector("[data-toggle-widget]");
           if (btn) {
-            if (id === "proof_badge") btn.textContent = isOn ? "Hide" : "Pop 8s";
-            else if (id === "cta_arrow") btn.textContent = isOn ? "Hide" : "Point 5s";
+            if (id === "proof_badge") btn.textContent = isOn ? "Hide" : "Pop";
+            else if (id === "cta_arrow") btn.textContent = isOn ? "Hide" : "Point";
             else btn.textContent = isOn ? "Hide" : "Show";
           }
         });
-        if (wGroupProgressReadout) {
-          wGroupProgressReadout.textContent = groupDealUnlocked
-            ? "UNLOCKED!"
-            : `${groupDealCount} / ${groupDealGoal}`;
+        if (wGroupCountInput && document.activeElement !== wGroupCountInput) {
+          wGroupCountInput.value = String(groupDealCount);
         }
-        if (wVoteScoreReadout) {
-          wVoteScoreReadout.textContent = `A: ${voteACount} • B: ${voteBCount}`;
+        if (wGroupGoalInput && document.activeElement !== wGroupGoalInput) {
+          wGroupGoalInput.value = String(groupDealGoal);
+        }
+        if (wVoteACountInput && document.activeElement !== wVoteACountInput) {
+          wVoteACountInput.value = String(voteACount);
+        }
+        if (wVoteBCountInput && document.activeElement !== wVoteBCountInput) {
+          wVoteBCountInput.value = String(voteBCount);
         }
       }
 
@@ -9318,12 +9708,18 @@
           activeWidgets.push(id);
         }
         if (id === "flash_timer") {
-          flashDealEndsAtMs = performance.now() + 180000;
+          flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
         }
         if (id === "proof_badge") {
-          widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("proof_badge", false), 8000);
+          const dur = parseInt(wProofDurSelect?.value || "8000", 10) || 0;
+          if (dur > 0) {
+            widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("proof_badge", false), dur);
+          }
         } else if (id === "cta_arrow") {
-          widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("cta_arrow", false), 5000);
+          const dur = parseInt(wCtaDurSelect?.value || "5000", 10) || 0;
+          if (dur > 0) {
+            widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("cta_arrow", false), dur);
+          }
         }
         syncWidgetButtonsUI();
       }
@@ -9335,21 +9731,43 @@
       const wFlashResetBtn = document.getElementById("wFlashResetBtn");
       if (wFlashResetBtn) {
         wFlashResetBtn.addEventListener("click", () => {
-          flashDealEndsAtMs = performance.now() + 180000;
+          flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
           setWidgetActive("flash_timer", true);
         });
       }
 
+      // Live editable Group Deal Count & Goal inputs
+      if (wGroupCountInput) {
+        wGroupCountInput.addEventListener("input", () => {
+          groupDealCount = Math.max(0, parseInt(wGroupCountInput.value || "0", 10) || 0);
+          groupDealUnlocked = groupDealCount >= groupDealGoal;
+        });
+      }
+      if (wGroupGoalInput) {
+        wGroupGoalInput.addEventListener("input", () => {
+          groupDealGoal = Math.max(1, parseInt(wGroupGoalInput.value || "1", 10) || 1);
+          groupDealUnlocked = groupDealCount >= groupDealGoal;
+        });
+      }
+
+      const wGroupMinus1Btn = document.getElementById("wGroupMinus1Btn");
       const wGroupPlus1Btn = document.getElementById("wGroupPlus1Btn");
       const wGroupPlus5Btn = document.getElementById("wGroupPlus5Btn");
       const wGroupUnlockBtn = document.getElementById("wGroupUnlockBtn");
       const wGroupResetBtn = document.getElementById("wGroupResetBtn");
+      if (wGroupMinus1Btn) {
+        wGroupMinus1Btn.addEventListener("click", () => {
+          groupDealCount = Math.max(0, groupDealCount - 1);
+          groupDealUnlocked = groupDealCount >= groupDealGoal;
+          syncWidgetButtonsUI();
+        });
+      }
       if (wGroupPlus1Btn) {
         wGroupPlus1Btn.addEventListener("click", () => {
           groupDealCount = Math.min(groupDealGoal, groupDealCount + 1);
           if (groupDealCount >= groupDealGoal) {
             groupDealUnlocked = true;
-            flashDealEndsAtMs = performance.now() + 180000;
+            flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
           }
           setWidgetActive("group_deal", true);
         });
@@ -9359,7 +9777,7 @@
           groupDealCount = Math.min(groupDealGoal, groupDealCount + 5);
           if (groupDealCount >= groupDealGoal) {
             groupDealUnlocked = true;
-            flashDealEndsAtMs = performance.now() + 180000;
+            flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
           }
           setWidgetActive("group_deal", true);
         });
@@ -9368,7 +9786,7 @@
         wGroupUnlockBtn.addEventListener("click", () => {
           groupDealCount = groupDealGoal;
           groupDealUnlocked = true;
-          flashDealEndsAtMs = performance.now() + 180000;
+          flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
           setWidgetActive("group_deal", true);
         });
       }
@@ -9377,6 +9795,18 @@
           groupDealCount = 0;
           groupDealUnlocked = false;
           syncWidgetButtonsUI();
+        });
+      }
+
+      // Live editable A vs. B Vote counts
+      if (wVoteACountInput) {
+        wVoteACountInput.addEventListener("input", () => {
+          voteACount = Math.max(0, parseInt(wVoteACountInput.value || "0", 10) || 0);
+        });
+      }
+      if (wVoteBCountInput) {
+        wVoteBCountInput.addEventListener("input", () => {
+          voteBCount = Math.max(0, parseInt(wVoteBCountInput.value || "0", 10) || 0);
         });
       }
 
@@ -9403,6 +9833,16 @@
         });
       }
 
+      // Smart default CTA text when switching Action Pointer target
+      if (wCtaTargetSelect && wCtaTextInput) {
+        wCtaTargetSelect.addEventListener("change", () => {
+          const tgt = wCtaTargetSelect.value;
+          if (tgt === "bag") wCtaTextInput.value = "TAP ORANGE SHOP BAG BELOW";
+          else if (tgt === "card") wCtaTextInput.value = "TAP RED BUY BUTTON BELOW";
+          else if (tgt === "follow") wCtaTextInput.value = "TAP + FOLLOW FOR LIVE DROPS";
+        });
+      }
+
       // Continuous 4-Minute Loop UI Ticker
       setInterval(() => {
         if (!liveLoopRunning) return;
@@ -9422,7 +9862,7 @@
         if (stripLoopPhaseBadge) stripLoopPhaseBadge.textContent = `${ph.label} • ${mm}:${ss}`;
       }, 250);
 
-      // 7. Public Broadcast Canvas Compositor Hook (Draws Cam 2, B-Roll/PNG Layers & Active Widgets Inside Safe Zone)
+      // 7. Public Broadcast Canvas Compositor Hook (Draws Cam 2, Free-Move/Resize Layers & Native TikTok-Themed Widgets)
       window.drawV2BroadcastLayersAndWidgets = function (tCtx) {
         const W = tCtx.canvas.width;
         const H = tCtx.canvas.height;
@@ -9452,8 +9892,8 @@
             tCtx.drawImage(rawVideo2, (W - v2w * sc) / 2, (halfH - v2h * sc) / 2, v2w * sc, v2h * sc);
             tCtx.restore();
             tCtx.save();
-            tCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
-            tCtx.lineWidth = 2.5 * s;
+            tCtx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+            tCtx.lineWidth = 2 * s;
             tCtx.beginPath();
             tCtx.moveTo(0, halfH);
             tCtx.lineTo(W, halfH);
@@ -9471,250 +9911,541 @@
             tCtx.restore();
             roundRectPath(tCtx, px, py, pw, ph, 12 * s);
             tCtx.lineWidth = 2 * s;
-            tCtx.strokeStyle = "#38bdf8";
+            tCtx.strokeStyle = "#ffffff";
             tCtx.stroke();
           }
           tCtx.restore();
         }
 
-        // B. Uploaded Video (.mp4) or PNG Graphic Layer (Snapped Inside Clear Demo Zone y = 160..635 & 19.5:9 Side Margins x = 54..486)
-        if (activeLayerId) {
-          const activeEntry = savedLayers.find((x) => x.id === activeLayerId);
-          const dispMode = layerDisplayModeSelect ? layerDisplayModeSelect.value : "card";
-          if (activeEntry) {
+        // B. Multi-Layer Free Move, Resize & Opacity Compositor
+        lastComputedLayerBounds = {};
+        if (activeLayerIds.length > 0) {
+          activeLayerIds.forEach((lid) => {
+            const entry = savedLayers.find((x) => x.id === lid);
+            if (!entry) return;
+            const media = ensureLayerMedia(entry);
+            if (!media) return;
+            const tf = getLayerTransform(entry.id, entry.kind);
             tCtx.save();
-            if (activeEntry.kind === "video" && layerVideoEl.readyState >= 2 && layerVideoEl.videoWidth > 0) {
-              const vw = layerVideoEl.videoWidth;
-              const vh = layerVideoEl.videoHeight;
-              if (dispMode === "cutaway") {
+            tCtx.globalAlpha = Math.max(0.15, Math.min(1.0, tf.opacity));
+
+            if (entry.kind === "video" && media.readyState >= 2 && media.videoWidth > 0) {
+              const vw = media.videoWidth;
+              const vh = media.videoHeight;
+              if (tf.mode === "cutaway") {
                 const sc = Math.max(W / vw, H / vh);
-                tCtx.drawImage(layerVideoEl, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
+                tCtx.drawImage(media, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
+                lastComputedLayerBounds[lid] = { mode: "cutaway", x: 0, y: 0, w: 540, h: 960 };
               } else {
-                const cw = 432 * s;
-                const ch = 243 * s;
-                const cx = (W - cw) / 2;
-                const cy = 160 * s;
-                roundRectPath(tCtx, cx, cy, cw, ch, 12 * s);
-                tCtx.fillStyle = "#06090f";
-                tCtx.fill();
+                const baseFit = Math.min(400 / vw, 320 / vh);
+                const lw = vw * baseFit * tf.scale;
+                const lh = vh * baseFit * tf.scale;
+                const lx = tf.cx - lw / 2;
+                const ly = tf.cy - lh / 2;
+                lastComputedLayerBounds[lid] = { mode: "free", x: lx, y: ly, w: lw, h: lh };
+
+                const dx = lx * s;
+                const dy = ly * s;
+                const dw = lw * s;
+                const dh = lh * s;
+                roundRectPath(tCtx, dx, dy, dw, dh, 12 * s);
                 tCtx.save();
-                tCtx.clip();
-                const sc = Math.min(cw / vw, ch / vh);
-                tCtx.drawImage(layerVideoEl, cx + (cw - vw * sc) / 2, cy + (ch - vh * sc) / 2, vw * sc, vh * sc);
+                tCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+                tCtx.shadowBlur = 16 * s;
+                tCtx.shadowOffsetY = 5 * s;
+                tCtx.fillStyle = "#090d16";
+                tCtx.fill();
                 tCtx.restore();
-                roundRectPath(tCtx, cx, cy, cw, ch, 12 * s);
-                tCtx.lineWidth = 2 * s;
-                tCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+                tCtx.save();
+                roundRectPath(tCtx, dx, dy, dw, dh, 12 * s);
+                tCtx.clip();
+                tCtx.drawImage(media, dx, dy, dw, dh);
+                tCtx.restore();
+                roundRectPath(tCtx, dx, dy, dw, dh, 12 * s);
+                tCtx.lineWidth = 1.6 * s;
+                tCtx.strokeStyle = "rgba(255, 255, 255, 0.25)";
                 tCtx.stroke();
               }
-            } else if (activeEntry.kind === "image" && layerImageEl.complete && layerImageEl.naturalWidth > 0) {
-              const iw = layerImageEl.naturalWidth;
-              const ih = layerImageEl.naturalHeight;
-              const maxW = 432 * s;
-              const maxH = 300 * s;
-              const sc = Math.min(maxW / iw, maxH / ih);
-              const dw = iw * sc;
-              const dh = ih * sc;
-              tCtx.drawImage(layerImageEl, (W - dw) / 2, 162 * s, dw, dh);
+            } else if (entry.kind === "image" && media.complete && media.naturalWidth > 0) {
+              const iw = media.naturalWidth;
+              const ih = media.naturalHeight;
+              if (tf.mode === "cutaway") {
+                const sc = Math.max(W / iw, H / ih);
+                tCtx.drawImage(media, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
+                lastComputedLayerBounds[lid] = { mode: "cutaway", x: 0, y: 0, w: 540, h: 960 };
+              } else {
+                const baseFit = Math.min(380 / iw, 320 / ih);
+                const lw = iw * baseFit * tf.scale;
+                const lh = ih * baseFit * tf.scale;
+                const lx = tf.cx - lw / 2;
+                const ly = tf.cy - lh / 2;
+                lastComputedLayerBounds[lid] = { mode: "free", x: lx, y: ly, w: lw, h: lh };
+                tCtx.drawImage(media, lx * s, ly * s, lw * s, lh * s);
+              }
             }
             tCtx.restore();
+          });
+        }
+
+        // Sync Private Host Layer Transform Handle Box (Only on preview pass, never drawn into canvas!)
+        if (layerTransformBox && tCtx.canvas === camCanvas) {
+          const selBounds = selectedLayerId && activeLayerIds.includes(selectedLayerId)
+            ? lastComputedLayerBounds[selectedLayerId]
+            : null;
+          const showHandles =
+            selBounds &&
+            selBounds.mode === "free" &&
+            (stageHovered || activeLeftTab === "layers" || Boolean(layerDragState));
+          if (showHandles) {
+            layerTransformBox.style.display = "block";
+            layerTransformBox.style.left = `${(selBounds.x / 540) * 100}%`;
+            layerTransformBox.style.top = `${(selBounds.y / 960) * 100}%`;
+            layerTransformBox.style.width = `${(selBounds.w / 540) * 100}%`;
+            layerTransformBox.style.height = `${(selBounds.h / 960) * 100}%`;
+          } else {
+            layerTransformBox.style.display = "none";
           }
         }
 
-        // C. 8 Compliance-Safe Commerce Widgets (Below Buyer Protection y = 158..630 & Inside 19.5:9 Crop x = 54..486)
+        // C. 8 Customizable, Native TikTok-Themed Commerce Widgets
         if (!activeWidgets.length) return;
 
-        let slotY = 158 * s;
+        const stackPos = widgetStackPosSelect ? widgetStackPosSelect.value : "top";
+        let slotY = stackPos === "low" ? 535 * s : stackPos === "mid" ? 345 * s : 158 * s;
         const padSide = 54 * s;
         const maxCardW = W - padSide * 2;
 
         activeWidgets.forEach((wId) => {
           tCtx.save();
+
+          // Soft native TikTok drop shadow helper
+          const applyTikTokGlassShadow = () => {
+            tCtx.shadowColor = "rgba(0, 0, 0, 0.36)";
+            tCtx.shadowBlur = 12 * s;
+            tCtx.shadowOffsetY = 4 * s;
+          };
+
           if (wId === "spotlight") {
+            // 1. Native TikTok LIVE Smoked-Glass Capsule + #FE2C55 Crimson Pill Tag
+            const badgeTxt = (document.getElementById("wSpotlightBadgeInput")?.value || "LIVE").trim().toUpperCase();
             const txt = (document.getElementById("wSpotlightInput")?.value || "ITEM #01 • Featured Drop").trim();
             const bh = 40 * s;
-            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 10 * s);
-            tCtx.fillStyle = "rgba(9, 13, 22, 0.88)";
+            tCtx.save();
+            applyTikTokGlassShadow();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 20 * s);
+            tCtx.fillStyle = "rgba(22, 24, 35, 0.78)";
             tCtx.fill();
-            tCtx.lineWidth = 1.6 * s;
-            tCtx.strokeStyle = "rgba(56, 189, 248, 0.8)";
+            tCtx.restore();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 20 * s);
+            tCtx.lineWidth = 1.2 * s;
+            tCtx.strokeStyle = "rgba(255, 255, 255, 0.16)";
             tCtx.stroke();
-            tCtx.fillStyle = "#f97316";
-            roundRectPath(tCtx, padSide + 8 * s, slotY + 8 * s, 44 * s, 24 * s, 6 * s);
+
+            let textStartX = padSide + 16 * s;
+            if (badgeTxt) {
+              tCtx.font = `800 ${Math.round(11.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              const bw = Math.min(110 * s, Math.max(46 * s, tCtx.measureText(badgeTxt).width + 20 * s));
+              roundRectPath(tCtx, padSide + 6 * s, slotY + 6 * s, bw, bh - 12 * s, 14 * s);
+              tCtx.fillStyle = "#fe2c55";
+              tCtx.fill();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(badgeTxt, padSide + 6 * s + bw / 2, slotY + bh / 2 + 0.5 * s, bw - 8 * s);
+              textStartX = padSide + 14 * s + bw;
+            }
+            tCtx.fillStyle = "#ffffff";
+            tCtx.textAlign = "left";
+            tCtx.textBaseline = "middle";
+            tCtx.font = `700 ${Math.round(14.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillText(txt, textStartX, slotY + bh / 2 + 0.5 * s, padSide + maxCardW - textStartX - 14 * s);
+            slotY += bh + 9 * s;
+          } else if (wId === "group_deal") {
+            // 2. Native TikTok LIVE Goal Capsule (#FE2C55 -> #FF6428 Progress Bar, Mint #00C49A on Unlock)
+            const lbl = (document.getElementById("wGroupLabelInput")?.value || "Unlocks Flash Price on #01").trim();
+            const bh = 62 * s;
+            const pct = groupDealUnlocked ? 1 : Math.max(0, Math.min(1, groupDealCount / Math.max(1, groupDealGoal)));
+            tCtx.save();
+            applyTikTokGlassShadow();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
+            tCtx.fillStyle = "rgba(22, 24, 35, 0.80)";
+            tCtx.fill();
+            tCtx.restore();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
+            tCtx.lineWidth = 1.3 * s;
+            tCtx.strokeStyle = groupDealUnlocked ? "rgba(37, 244, 238, 0.72)" : "rgba(255, 255, 255, 0.16)";
+            tCtx.stroke();
+
+            // Left micro-tag pill
+            const tagLabel = groupDealUnlocked ? "UNLOCKED" : "GROUP DEAL";
+            tCtx.font = `800 ${Math.round(9.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            const tagW = tCtx.measureText(tagLabel).width + 14 * s;
+            roundRectPath(tCtx, padSide + 12 * s, slotY + 10 * s, tagW, 18 * s, 9 * s);
+            tCtx.fillStyle = groupDealUnlocked ? "#00c49a" : "#fe2c55";
             tCtx.fill();
             tCtx.fillStyle = "#ffffff";
-            tCtx.font = `800 ${Math.round(12 * s)}px 'JetBrains Mono', monospace`;
             tCtx.textAlign = "center";
             tCtx.textBaseline = "middle";
-            tCtx.fillText("LIVE", padSide + 30 * s, slotY + bh / 2);
-            tCtx.textAlign = "left";
-            tCtx.font = `700 ${Math.round(15.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.fillText(txt, padSide + 60 * s, slotY + bh / 2 + 0.5 * s, maxCardW - 72 * s);
-            slotY += bh + 10 * s;
-          } else if (wId === "group_deal") {
-            const lbl = (document.getElementById("wGroupLabelInput")?.value || "Unlocks Flash Deal on #01").trim();
-            const bh = 62 * s;
-            const pct = groupDealUnlocked ? 1 : Math.max(0, Math.min(1, groupDealCount / groupDealGoal));
-            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
-            tCtx.fillStyle = "rgba(9, 13, 22, 0.9)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.8 * s;
-            tCtx.strokeStyle = groupDealUnlocked ? "#10b981" : "#f59e0b";
-            tCtx.stroke();
+            tCtx.fillText(tagLabel, padSide + 12 * s + tagW / 2, slotY + 19 * s);
 
-            tCtx.fillStyle = groupDealUnlocked ? "#6ee7b7" : "#fde68a";
-            tCtx.font = `800 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            // Offer title
+            tCtx.fillStyle = "#ffffff";
+            tCtx.font = `700 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.textAlign = "left";
             tCtx.fillText(
-              groupDealUnlocked ? `GROUP DEAL UNLOCKED • ${lbl}` : `GROUP UNLOCK • ${lbl}`,
-              padSide + 12 * s,
-              slotY + 21 * s,
-              maxCardW - 90 * s
+              lbl,
+              padSide + 18 * s + tagW,
+              slotY + 19.5 * s,
+              maxCardW - tagW - 92 * s
             );
+
+            // Right goal fraction
+            tCtx.fillStyle = groupDealUnlocked ? "#25f4ee" : "#ffffff";
             tCtx.textAlign = "right";
-            tCtx.font = `800 ${Math.round(12.5 * s)}px 'JetBrains Mono', monospace`;
+            tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.fillText(
-              groupDealUnlocked ? "LIVE NOW" : `${groupDealCount}/${groupDealGoal}`,
+              groupDealUnlocked ? "LIVE NOW" : `${groupDealCount} / ${groupDealGoal}`,
               padSide + maxCardW - 12 * s,
-              slotY + 21 * s
+              slotY + 19.5 * s
             );
 
+            // Progress bar track + TikTok Coral-Orange / Mint-Cyan gradient fill
             const barX = padSide + 12 * s;
-            const barY = slotY + 34 * s;
-            const barW = maxCardW - 24 * s;
-            const barH = 15 * s;
-            roundRectPath(tCtx, barX, barY, barW, barH, 7.5 * s);
-            tCtx.fillStyle = "rgba(30, 41, 59, 0.9)";
-            tCtx.fill();
-            if (pct > 0) {
-              roundRectPath(tCtx, barX, barY, Math.max(14 * s, barW * pct), barH, 7.5 * s);
-              tCtx.fillStyle = groupDealUnlocked ? "#10b981" : "#f97316";
-              tCtx.fill();
-            }
-            slotY += bh + 10 * s;
-          } else if (wId === "ab_vote") {
-            const optA = (document.getElementById("wVoteAInput")?.value || "A: Option A").trim();
-            const optB = (document.getElementById("wVoteBInput")?.value || "B: Option B").trim();
-            const tot = Math.max(1, voteACount + voteBCount);
-            const pctA = Math.round((voteACount / tot) * 100);
-            const pctB = 100 - pctA;
-            const bh = 60 * s;
-            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
-            tCtx.fillStyle = "rgba(9, 13, 22, 0.9)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.6 * s;
-            tCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
-            tCtx.stroke();
-
-            tCtx.font = `700 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.fillStyle = "#7dd3fc";
-            tCtx.textAlign = "left";
-            tCtx.fillText(`${optA} (${pctA}%)`, padSide + 12 * s, slotY + 21 * s, maxCardW * 0.46);
-            tCtx.fillStyle = "#fda4af";
-            tCtx.textAlign = "right";
-            tCtx.fillText(`${optB} (${pctB}%)`, padSide + maxCardW - 12 * s, slotY + 21 * s, maxCardW * 0.46);
-
-            const barX = padSide + 12 * s;
-            const barY = slotY + 34 * s;
+            const barY = slotY + 36 * s;
             const barW = maxCardW - 24 * s;
             const barH = 14 * s;
             roundRectPath(tCtx, barX, barY, barW, barH, 7 * s);
-            tCtx.fillStyle = "#f43f5e";
+            tCtx.fillStyle = "rgba(255, 255, 255, 0.14)";
             tCtx.fill();
-            const wA = Math.max(12 * s, Math.min(barW - 12 * s, barW * (pctA / 100)));
-            roundRectPath(tCtx, barX, barY, wA, barH, 7 * s);
-            tCtx.fillStyle = "#0ea5e9";
+            if (pct > 0) {
+              const fillW = Math.max(14 * s, barW * pct);
+              const grad = tCtx.createLinearGradient(barX, 0, barX + barW, 0);
+              if (groupDealUnlocked) {
+                grad.addColorStop(0, "#00c49a");
+                grad.addColorStop(1, "#25f4ee");
+              } else {
+                grad.addColorStop(0, "#fe2c55");
+                grad.addColorStop(1, "#ff6428");
+              }
+              roundRectPath(tCtx, barX, barY, fillW, barH, 7 * s);
+              tCtx.fillStyle = grad;
+              tCtx.fill();
+            }
+            slotY += bh + 9 * s;
+          } else if (wId === "ab_vote") {
+            // 3. Native TikTok PK / Live Poll Bar (#25F4EE Cyan vs. #FE2C55 Crimson)
+            const promptTxt = (document.getElementById("wVotePromptInput")?.value || "").trim();
+            const optA = (document.getElementById("wVoteAInput")?.value || "A: Option A").trim();
+            const optB = (document.getElementById("wVoteBInput")?.value || "B: Option B").trim();
+            const tot = voteACount + voteBCount;
+            const pctA = tot > 0 ? Math.round((voteACount / tot) * 100) : 50;
+            const pctB = 100 - pctA;
+            const hasPrompt = Boolean(promptTxt);
+            const bh = (hasPrompt ? 74 : 58) * s;
+
+            tCtx.save();
+            applyTikTokGlassShadow();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
+            tCtx.fillStyle = "rgba(22, 24, 35, 0.80)";
             tCtx.fill();
-            slotY += bh + 10 * s;
+            tCtx.restore();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
+            tCtx.lineWidth = 1.2 * s;
+            tCtx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+            tCtx.stroke();
+
+            let rowOffset = 0;
+            if (hasPrompt) {
+              tCtx.fillStyle = "rgba(255, 255, 255, 0.72)";
+              tCtx.font = `700 ${Math.round(10.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(promptTxt.toUpperCase(), W / 2, slotY + 14 * s, maxCardW - 24 * s);
+              rowOffset = 16 * s;
+            }
+
+            tCtx.font = `800 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textBaseline = "middle";
+            tCtx.fillStyle = "#25f4ee";
+            tCtx.textAlign = "left";
+            tCtx.fillText(`${optA} • ${pctA}%`, padSide + 12 * s, slotY + 19 * s + rowOffset, maxCardW * 0.47);
+            tCtx.fillStyle = "#ff4d73";
+            tCtx.textAlign = "right";
+            tCtx.fillText(`${pctB}% • ${optB}`, padSide + maxCardW - 12 * s, slotY + 19 * s + rowOffset, maxCardW * 0.47);
+
+            const barX = padSide + 12 * s;
+            const barY = slotY + 32 * s + rowOffset;
+            const barW = maxCardW - 24 * s;
+            const barH = 14 * s;
+            roundRectPath(tCtx, barX, barY, barW, barH, 7 * s);
+            tCtx.save();
+            tCtx.clip();
+            tCtx.fillStyle = "#fe2c55";
+            tCtx.fillRect(barX, barY, barW, barH);
+            const splitX = barX + Math.max(14 * s, Math.min(barW - 14 * s, barW * (pctA / 100)));
+            const cyanGrad = tCtx.createLinearGradient(barX, 0, splitX, 0);
+            cyanGrad.addColorStop(0, "#00c6ff");
+            cyanGrad.addColorStop(1, "#25f4ee");
+            tCtx.fillStyle = cyanGrad;
+            tCtx.beginPath();
+            tCtx.moveTo(barX, barY);
+            tCtx.lineTo(splitX + 4 * s, barY);
+            tCtx.lineTo(splitX - 4 * s, barY + barH);
+            tCtx.lineTo(barX, barY + barH);
+            tCtx.closePath();
+            tCtx.fill();
+            // Crisp white PK split slash
+            tCtx.strokeStyle = "#ffffff";
+            tCtx.lineWidth = 2.2 * s;
+            tCtx.beginPath();
+            tCtx.moveTo(splitX + 4 * s, barY - 1 * s);
+            tCtx.lineTo(splitX - 4 * s, barY + barH + 1 * s);
+            tCtx.stroke();
+            tCtx.restore();
+            slotY += bh + 9 * s;
           } else if (wId === "flash_timer") {
+            // 4. Native TikTok Shop Flash Sale Gradient Pill (#FE2C55 -> #FF6428 + Lightning Icon)
+            const lbl = (document.getElementById("wFlashLabelInput")?.value || "FLASH PRICE ENDS IN").trim();
             const remSec = Math.max(0, Math.ceil((flashDealEndsAtMs - performance.now()) / 1000));
             const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
             const ss = String(remSec % 60).padStart(2, "0");
             const bh = 40 * s;
-            const pillW = 286 * s;
+            const pillW = Math.min(maxCardW, 336 * s);
             const px = (W - pillW) / 2;
-            roundRectPath(tCtx, px, slotY, pillW, bh, 20 * s);
-            tCtx.fillStyle = "rgba(190, 18, 60, 0.92)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.6 * s;
-            tCtx.strokeStyle = "#fda4af";
-            tCtx.stroke();
-            tCtx.fillStyle = "#ffffff";
-            tCtx.font = `800 ${Math.round(14.5 * s)}px 'JetBrains Mono', monospace`;
-            tCtx.textAlign = "center";
-            tCtx.textBaseline = "middle";
-            tCtx.fillText(`FLASH PRICE ENDS IN ${mm}:${ss}`, W / 2, slotY + bh / 2 + 0.5 * s);
-            slotY += bh + 10 * s;
-          } else if (wId === "bundle_math") {
-            const txt = (document.getElementById("wBundleInput")?.value || "2-Pack = Save $18 + Free US Ship").trim();
-            const bh = 40 * s;
-            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 9 * s);
-            tCtx.fillStyle = "rgba(6, 78, 59, 0.9)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.6 * s;
-            tCtx.strokeStyle = "#34d399";
-            tCtx.stroke();
-            tCtx.fillStyle = "#ecfdf5";
-            tCtx.font = `800 ${Math.round(14.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.textAlign = "center";
-            tCtx.textBaseline = "middle";
-            tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 20 * s);
-            slotY += bh + 10 * s;
-          } else if (wId === "proof_badge") {
-            const txt = (document.getElementById("wProofSelect")?.value || "Ships in 24h from US Warehouse").trim();
-            const bh = 38 * s;
-            roundRectPath(tCtx, padSide + 24 * s, slotY, maxCardW - 48 * s, bh, 19 * s);
-            tCtx.fillStyle = "rgba(15, 23, 42, 0.92)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.6 * s;
-            tCtx.strokeStyle = "#38bdf8";
-            tCtx.stroke();
-            tCtx.fillStyle = "#e0f2fe";
-            tCtx.font = `700 ${Math.round(13.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.textAlign = "center";
-            tCtx.textBaseline = "middle";
-            tCtx.fillText(`VERIFIED • ${txt}`, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 68 * s);
-            slotY += bh + 10 * s;
-          } else if (wId === "up_next") {
-            const txt = (document.getElementById("wUpNextInput")?.value || "NEXT DROP: Collector Bundle").trim();
-            const bh = 36 * s;
-            roundRectPath(tCtx, padSide + 30 * s, slotY, maxCardW - 60 * s, bh, 8 * s);
-            tCtx.fillStyle = "rgba(15, 23, 42, 0.86)";
-            tCtx.fill();
-            tCtx.lineWidth = 1.3 * s;
-            tCtx.strokeStyle = "rgba(251, 191, 36, 0.7)";
-            tCtx.stroke();
-            tCtx.fillStyle = "#fde68a";
-            tCtx.font = `700 ${Math.round(13 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.textAlign = "center";
-            tCtx.textBaseline = "middle";
-            tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 80 * s);
-            slotY += bh + 10 * s;
-          } else if (wId === "cta_arrow") {
-            // Animated bounce pill + diagonal arrow inside Clear Demo Zone pointing down-left toward Bottom-Left Orange Shop Bag & #1 Pinned Card!
-            const bounce = Math.sin(performance.now() / 140) * 7 * s;
-            const pillCx = 186 * s;
-            const baseY = 598 * s + bounce;
-            roundRectPath(tCtx, pillCx - 122 * s, baseY - 44 * s, 244 * s, 36 * s, 18 * s);
-            tCtx.fillStyle = "#f97316";
-            tCtx.fill();
-            tCtx.fillStyle = "#ffffff";
-            tCtx.font = `800 ${Math.round(13.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
-            tCtx.textAlign = "center";
-            tCtx.textBaseline = "middle";
-            tCtx.fillText("TAP ORANGE SHOP BAG BELOW", pillCx, baseY - 26 * s);
 
-            tCtx.strokeStyle = "#f97316";
-            tCtx.lineWidth = 5 * s;
+            tCtx.save();
+            applyTikTokGlassShadow();
+            const fGrad = tCtx.createLinearGradient(px, slotY, px + pillW, slotY);
+            fGrad.addColorStop(0, "#fe2c55");
+            fGrad.addColorStop(1, "#ff6428");
+            roundRectPath(tCtx, px, slotY, pillW, bh, 20 * s);
+            tCtx.fillStyle = fGrad;
+            tCtx.fill();
+            tCtx.restore();
+
+            // Lightning icon on left
+            tCtx.fillStyle = "#ffffff";
+            const lx = px + 18 * s;
+            const ly = slotY + bh / 2;
+            tCtx.beginPath();
+            tCtx.moveTo(lx + 2 * s, ly - 9 * s);
+            tCtx.lineTo(lx - 5 * s, ly + 1 * s);
+            tCtx.lineTo(lx + 0.5 * s, ly + 1 * s);
+            tCtx.lineTo(lx - 2 * s, ly + 9 * s);
+            tCtx.lineTo(lx + 6 * s, ly - 1 * s);
+            tCtx.lineTo(lx + 0.5 * s, ly - 1 * s);
+            tCtx.closePath();
+            tCtx.fill();
+
+            // Dark translucent clock capsule on right
+            const clkW = 68 * s;
+            const clkX = px + pillW - clkW - 6 * s;
+            roundRectPath(tCtx, clkX, slotY + 6 * s, clkW, bh - 12 * s, 14 * s);
+            tCtx.fillStyle = "rgba(18, 18, 23, 0.34)";
+            tCtx.fill();
+
+            tCtx.fillStyle = "#ffffff";
+            tCtx.textBaseline = "middle";
+            tCtx.textAlign = "left";
+            tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillText(lbl, px + 31 * s, slotY + bh / 2 + 0.5 * s, clkX - (px + 38 * s));
+
+            tCtx.textAlign = "center";
+            tCtx.font = `800 ${Math.round(13.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillText(`${mm}:${ss}`, clkX + clkW / 2, slotY + bh / 2 + 0.5 * s);
+            slotY += bh + 9 * s;
+          } else if (wId === "bundle_math") {
+            // 5. Crisp Pure-White TikTok Shop Promo Card (Matches White Pinned Product Card!)
+            const badgeTxt = (document.getElementById("wBundleBadgeInput")?.value || "").trim().toUpperCase();
+            const txt = (document.getElementById("wBundleInput")?.value || "2-Pack Bundle + Free US Ship").trim();
+            const bh = 42 * s;
+            tCtx.save();
+            applyTikTokGlassShadow();
+            roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
+            tCtx.fillStyle = "rgba(255, 255, 255, 0.96)";
+            tCtx.fill();
+            tCtx.restore();
+
+            let textX = padSide + 14 * s;
+            if (badgeTxt) {
+              tCtx.font = `800 ${Math.round(11.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              const bw = Math.min(124 * s, Math.max(54 * s, tCtx.measureText(badgeTxt).width + 18 * s));
+              roundRectPath(tCtx, padSide + 7 * s, slotY + 7 * s, bw, bh - 14 * s, 6 * s);
+              tCtx.fillStyle = "#fe2c55";
+              tCtx.fill();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(badgeTxt, padSide + 7 * s + bw / 2, slotY + bh / 2 + 0.5 * s, bw - 8 * s);
+              textX = padSide + 15 * s + bw;
+              tCtx.fillStyle = "#161823";
+              tCtx.textAlign = "left";
+              tCtx.font = `800 ${Math.round(14 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.fillText(txt, textX, slotY + bh / 2 + 0.5 * s, padSide + maxCardW - textX - 12 * s);
+            } else {
+              tCtx.fillStyle = "#161823";
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.font = `800 ${Math.round(14.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 24 * s);
+            }
+            slotY += bh + 9 * s;
+          } else if (wId === "proof_badge") {
+            // 6. Native TikTok Shop Trust / Verified Capsule (#25F4EE Check Circle + Smoked Glass)
+            const tagTxt = (document.getElementById("wProofTagInput")?.value || "VERIFIED").trim().toUpperCase();
+            const txt = (document.getElementById("wProofInput")?.value || "Ships in 24h from US Warehouse").trim();
+            const bh = 38 * s;
+            const cardW = maxCardW - 24 * s;
+            const cardX = padSide + 12 * s;
+            tCtx.save();
+            applyTikTokGlassShadow();
+            roundRectPath(tCtx, cardX, slotY, cardW, bh, 19 * s);
+            tCtx.fillStyle = "rgba(22, 24, 35, 0.80)";
+            tCtx.fill();
+            tCtx.restore();
+            roundRectPath(tCtx, cardX, slotY, cardW, bh, 19 * s);
+            tCtx.lineWidth = 1.2 * s;
+            tCtx.strokeStyle = "rgba(37, 244, 238, 0.42)";
+            tCtx.stroke();
+
+            // TikTok Verified Cyan Check Badge
+            const cx = cardX + 19 * s;
+            const cy = slotY + bh / 2;
+            tCtx.beginPath();
+            tCtx.arc(cx, cy, 9.5 * s, 0, Math.PI * 2);
+            tCtx.fillStyle = "#25f4ee";
+            tCtx.fill();
+            tCtx.strokeStyle = "#161823";
+            tCtx.lineWidth = 2.1 * s;
             tCtx.lineCap = "round";
             tCtx.lineJoin = "round";
             tCtx.beginPath();
-            tCtx.moveTo(pillCx - 36 * s, baseY - 4 * s);
-            tCtx.lineTo(pillCx - 72 * s, baseY + 26 * s);
-            tCtx.lineTo(pillCx - 54 * s, baseY + 25 * s);
-            tCtx.moveTo(pillCx - 72 * s, baseY + 26 * s);
-            tCtx.lineTo(pillCx - 70 * s, baseY + 8 * s);
+            tCtx.moveTo(cx - 4 * s, cy + 0.2 * s);
+            tCtx.lineTo(cx - 1 * s, cy + 3.2 * s);
+            tCtx.lineTo(cx + 4.5 * s, cy - 3 * s);
             tCtx.stroke();
+
+            const fullCopy = tagTxt ? `${tagTxt} • ${txt}` : txt;
+            tCtx.fillStyle = "#ffffff";
+            tCtx.textAlign = "left";
+            tCtx.textBaseline = "middle";
+            tCtx.font = `700 ${Math.round(13.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.fillText(fullCopy, cardX + 35 * s, cy + 0.5 * s, cardW - 48 * s);
+            slotY += bh + 9 * s;
+          } else if (wId === "up_next") {
+            // 8. Native TikTok Chromatic Dual-Edge Pill (-2.5px #25F4EE Cyan / +2.5px #FE2C55 Crimson)
+            const tagTxt = (document.getElementById("wUpNextTagInput")?.value || "NEXT DROP").trim().toUpperCase();
+            const txt = (document.getElementById("wUpNextInput")?.value || "Limited Collector Set").trim();
+            const bh = 38 * s;
+            const cardW = maxCardW - 28 * s;
+            const cardX = padSide + 14 * s;
+
+            // Chromatic Cyan offset
+            roundRectPath(tCtx, cardX - 2.5 * s, slotY - 1.5 * s, cardW, bh, 10 * s);
+            tCtx.fillStyle = "#25f4ee";
+            tCtx.fill();
+            // Chromatic Crimson offset
+            roundRectPath(tCtx, cardX + 2.5 * s, slotY + 1.5 * s, cardW, bh, 10 * s);
+            tCtx.fillStyle = "#fe2c55";
+            tCtx.fill();
+            // Core TikTok Charcoal body
+            roundRectPath(tCtx, cardX, slotY, cardW, bh, 10 * s);
+            tCtx.fillStyle = "#161823";
+            tCtx.fill();
+
+            const fullTxt = tagTxt ? `${tagTxt}  •  ${txt}` : txt;
+            tCtx.fillStyle = "#ffffff";
+            tCtx.font = `800 ${Math.round(13 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.textAlign = "center";
+            tCtx.textBaseline = "middle";
+            tCtx.fillText(fullTxt, W / 2, slotY + bh / 2 + 0.5 * s, cardW - 24 * s);
+            slotY += bh + 11 * s;
+          } else if (wId === "cta_arrow") {
+            // 7. Customizable TikTok Action Pointer (Shop Bag Bottom-Left | Pinned Card | + Follow Top-Left)
+            const tgt = wCtaTargetSelect ? wCtaTargetSelect.value : "bag";
+            const ctaTxt = (wCtaTextInput?.value || "TAP ORANGE SHOP BAG BELOW").trim();
+            const bounce = Math.sin(performance.now() / 140) * 7 * s;
+            const accent = tgt === "bag" ? "#ff6428" : "#fe2c55";
+
+            if (tgt === "follow") {
+              const pillCx = 212 * s;
+              const baseY = 178 * s - bounce;
+              tCtx.save();
+              applyTikTokGlassShadow();
+              roundRectPath(tCtx, pillCx - 126 * s, baseY, 252 * s, 36 * s, 18 * s);
+              tCtx.fillStyle = accent;
+              tCtx.fill();
+              tCtx.restore();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(ctaTxt, pillCx, baseY + 18.5 * s, 232 * s);
+
+              tCtx.strokeStyle = accent;
+              tCtx.lineWidth = 4.8 * s;
+              tCtx.lineCap = "round";
+              tCtx.lineJoin = "round";
+              tCtx.beginPath();
+              tCtx.moveTo(pillCx + 8 * s, baseY - 4 * s);
+              tCtx.lineTo(pillCx + 24 * s, baseY - 30 * s);
+              tCtx.lineTo(pillCx + 8 * s, baseY - 24 * s);
+              tCtx.moveTo(pillCx + 24 * s, baseY - 30 * s);
+              tCtx.lineTo(pillCx + 28 * s, baseY - 13 * s);
+              tCtx.stroke();
+            } else if (tgt === "card") {
+              const pillCx = W * 0.56;
+              const baseY = 598 * s + bounce;
+              tCtx.save();
+              applyTikTokGlassShadow();
+              roundRectPath(tCtx, pillCx - 126 * s, baseY - 44 * s, 252 * s, 36 * s, 18 * s);
+              tCtx.fillStyle = accent;
+              tCtx.fill();
+              tCtx.restore();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(ctaTxt, pillCx, baseY - 25.5 * s, 232 * s);
+
+              tCtx.strokeStyle = accent;
+              tCtx.lineWidth = 4.8 * s;
+              tCtx.lineCap = "round";
+              tCtx.lineJoin = "round";
+              tCtx.beginPath();
+              tCtx.moveTo(pillCx + 42 * s, baseY - 4 * s);
+              tCtx.lineTo(pillCx + 76 * s, baseY + 26 * s);
+              tCtx.lineTo(pillCx + 58 * s, baseY + 25 * s);
+              tCtx.moveTo(pillCx + 76 * s, baseY + 26 * s);
+              tCtx.lineTo(pillCx + 74 * s, baseY + 8 * s);
+              tCtx.stroke();
+            } else {
+              const pillCx = 192 * s;
+              const baseY = 598 * s + bounce;
+              tCtx.save();
+              applyTikTokGlassShadow();
+              roundRectPath(tCtx, pillCx - 126 * s, baseY - 44 * s, 252 * s, 36 * s, 18 * s);
+              tCtx.fillStyle = accent;
+              tCtx.fill();
+              tCtx.restore();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(ctaTxt, pillCx, baseY - 25.5 * s, 232 * s);
+
+              tCtx.strokeStyle = accent;
+              tCtx.lineWidth = 4.8 * s;
+              tCtx.lineCap = "round";
+              tCtx.lineJoin = "round";
+              tCtx.beginPath();
+              tCtx.moveTo(pillCx - 38 * s, baseY - 4 * s);
+              tCtx.lineTo(pillCx - 74 * s, baseY + 26 * s);
+              tCtx.lineTo(pillCx - 56 * s, baseY + 25 * s);
+              tCtx.moveTo(pillCx - 74 * s, baseY + 26 * s);
+              tCtx.lineTo(pillCx - 72 * s, baseY + 8 * s);
+              tCtx.stroke();
+            }
           }
           tCtx.restore();
         });
@@ -9918,6 +10649,27 @@
           applyWorkspaceAndTabUI();
         },
         setWidgetActive,
+        setGroupDealCustom: (cnt, goal) => {
+          groupDealCount = cnt;
+          groupDealGoal = goal;
+          groupDealUnlocked = cnt >= goal;
+          syncWidgetButtonsUI();
+        },
+        setVoteCustom: (a, b) => {
+          voteACount = a;
+          voteBCount = b;
+          syncWidgetButtonsUI();
+        },
+        injectPreviewImageLayer: async (id, name, dataUrl, tfObj) => {
+          const im = new Image();
+          await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = dataUrl; });
+          layerMediaMap[id] = im;
+          savedLayers.push({ id, name, kind: "image", url: dataUrl });
+          layerTransforms[id] = Object.assign({ mode: "free", cx: 270, cy: 205, scale: 0.55, opacity: 1.0 }, tfObj || {});
+          activeLayerIds.push(id);
+          selectedLayerId = id;
+          renderLayersList();
+        },
         startDirectLiveStreamWithParams: async (url, key) => {
           if (rtmpsUrlInput) rtmpsUrlInput.value = url;
           if (rtmpsKeyInput) rtmpsKeyInput.value = key || "";
