@@ -1,7 +1,7 @@
 {
   "name": "xl-creator-studio",
   "productName": "XL Creator Studio",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "XL Creator Studio — 9:16 TikTok LIVE Broadcaster, Teleprompter, -14 LUFS Audio Mastering & Short-Form Video Suite",
   "main": "main.js",
   "author": "XL Exhibit Production LLC",
@@ -43,6 +43,10 @@
       "assets/**/*"
     ],
     "win": {
+      "publisherName": "XL Exhibit Production LLC",
+      "signtoolOptions": {
+        "sign": "./scripts/azure-trusted-sign.js"
+      },
       "target": [
         {
           "target": "nsis",

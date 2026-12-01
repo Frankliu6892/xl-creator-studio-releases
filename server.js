@@ -4662,7 +4662,8 @@ const server = http.createServer((req, res) => {
               p.isPinned = false;
             } else if (action === 'flash' && match) {
               p.hasFlash = true;
-              liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + 180 * 1000;
+              const durSec = Math.max(1, Math.min(3600, Number(body.durationSec) || 180));
+              liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + durSec * 1000;
             }
           });
         } else if (action === 'pin' && title) {

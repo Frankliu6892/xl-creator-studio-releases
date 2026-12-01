@@ -126,6 +126,34 @@
     });
   });
 
+  // EZ Mode Group Deal +1, Reset & Auto-Flash Shop two-way sync
+  const ezGroupPlus1Btn = document.getElementById("ezGroupPlus1Btn");
+  const ezGroupResetBtn = document.getElementById("ezGroupResetBtn");
+  const ezGroupAutoFlashCheck = document.getElementById("ezGroupAutoFlashCheck");
+  const wGroupAutoFlashCheck = document.getElementById("wGroupAutoFlashCheck");
+  if (ezGroupPlus1Btn) {
+    ezGroupPlus1Btn.addEventListener("click", () => {
+      const realPlus1 = document.getElementById("wGroupPlus1Btn");
+      if (realPlus1) realPlus1.click();
+    });
+  }
+  if (ezGroupResetBtn) {
+    ezGroupResetBtn.addEventListener("click", () => {
+      const realReset = document.getElementById("wGroupResetBtn");
+      if (realReset) realReset.click();
+    });
+  }
+  if (ezGroupAutoFlashCheck && wGroupAutoFlashCheck) {
+    ezGroupAutoFlashCheck.checked = wGroupAutoFlashCheck.checked;
+    ezGroupAutoFlashCheck.addEventListener("change", () => {
+      wGroupAutoFlashCheck.checked = ezGroupAutoFlashCheck.checked;
+      wGroupAutoFlashCheck.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    wGroupAutoFlashCheck.addEventListener("change", () => {
+      ezGroupAutoFlashCheck.checked = wGroupAutoFlashCheck.checked;
+    });
+  }
+
   ezBoosterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const wId = btn.getAttribute("data-ez-toggle-widget");
@@ -249,19 +277,22 @@
       .join("");
   }
 
-  async function triggerShopBagAction(action, idx, title, price) {
+  async function triggerShopBagAction(action, idx, title, price, skipWidgetToggle = false) {
     try {
+      const fMins = Math.max(0, Math.min(99, parseInt(document.getElementById("wFlashMinsInput")?.value || "3", 10) || 0));
+      const fSecs = Math.max(0, Math.min(59, parseInt(document.getElementById("wFlashSecsInput")?.value || "0", 10) || 0));
+      const durationSec = (fMins * 60 + fSecs) > 0 ? (fMins * 60 + fSecs) : 180;
       const r = await fetch(`${baseHost}/live-telemetry/shop-action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, index: idx, title, price })
+        body: JSON.stringify({ action, index: idx, title, price, durationSec })
       });
       const d = await r.json();
       if (d && d.telemetry && Array.isArray(d.telemetry.shopProducts)) {
         currentShopProducts = d.telemetry.shopProducts;
         renderShopBagList();
       }
-      if (action === "pin" && title) {
+      if (action === "pin" && title && !skipWidgetToggle) {
         const bIn = document.getElementById("wSpotlightBadgeInput");
         const tIn = document.getElementById("wSpotlightInput");
         const padIdx = String(idx || "1").padStart(2, "0");
@@ -270,13 +301,31 @@
         if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
           window.xlStudioV2.setWidgetActive("spotlight", true);
         }
-      } else if (action === "flash") {
+      } else if (action === "flash" && !skipWidgetToggle) {
         if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
           window.xlStudioV2.setWidgetActive("flash_timer", true);
         }
       }
     } catch (e) {}
   }
+
+  // Auto-click Flash in TikTok Shop Bag when Group Deal hits 100% (if Auto-Flash Shop is enabled)
+  window.xlTriggerAutoShopFlashOnUnlock = function () {
+    const lbl = String(document.getElementById("wGroupLabelInput")?.value || "");
+    const hashMatch = lbl.match(/#0*(\d+)/);
+    const wantedIdx = hashMatch ? String(parseInt(hashMatch[1], 10)) : "";
+    let targetSku = null;
+    if (wantedIdx && currentShopProducts.length > 0) {
+      targetSku = currentShopProducts.find((p) => String(parseInt(p.index, 10)) === wantedIdx) || null;
+    }
+    if (!targetSku && currentShopProducts.length > 0) {
+      targetSku = currentShopProducts.find((p) => p.isPinned) || currentShopProducts[0];
+    }
+    const idx = targetSku ? String(targetSku.index || "1") : (wantedIdx || "1");
+    const title = targetSku ? String(targetSku.title || "") : "";
+    const price = targetSku ? String(targetSku.price || "") : "";
+    return triggerShopBagAction("flash", idx, title, price, true);
+  };
 
   if (shopBagListEl) {
     shopBagListEl.addEventListener("click", (e) => {
@@ -1145,6 +1194,7 @@
     "wGroupLabelInput",
     "wGroupCountInput",
     "wGroupGoalInput",
+    "wGroupOnCompleteSelect",
     "wVotePromptInput",
     "wVoteAInput",
     "wVoteBInput",
@@ -1513,6 +1563,7 @@
         })
       : [];
     const camTiltEl = document.getElementById("camTiltRange");
+    const autoFlashEl = document.getElementById("wGroupAutoFlashCheck");
     return {
       id: existingId || "default",
       name: existingName || "Default Studio",
@@ -1522,7 +1573,8 @@
       studioPrefs: {
         uiLevel,
         camTilt: camTiltEl ? camTiltEl.value : "0",
-        musicSource: realMusicSelect ? realMusicSelect.value : "off"
+        musicSource: realMusicSelect ? realMusicSelect.value : "off",
+        groupAutoFlashShop: Boolean(autoFlashEl && autoFlashEl.checked)
       },
       updatedAt: Date.now()
     };
@@ -1568,6 +1620,11 @@
         if (tiltEl && prof.studioPrefs.camTilt !== undefined) {
           tiltEl.value = String(prof.studioPrefs.camTilt);
           tiltEl.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (prof.studioPrefs.groupAutoFlashShop !== undefined) {
+          const afOn = Boolean(prof.studioPrefs.groupAutoFlashShop);
+          if (wGroupAutoFlashCheck) wGroupAutoFlashCheck.checked = afOn;
+          if (ezGroupAutoFlashCheck) ezGroupAutoFlashCheck.checked = afOn;
         }
       }
       syncWidgetScaleSlidersUI();
@@ -1704,7 +1761,7 @@
   }
 
   // Auto-save whenever any widget field, pad toggle, or UI level changes
-  WIDGET_FIELD_IDS.concat(["ezSpotlightInput", "ezGroupGoalInput", "ezFlashMinsInput", "ezCtaTextInput", "camTiltRange"]).forEach((id) => {
+  WIDGET_FIELD_IDS.concat(["ezSpotlightInput", "ezGroupGoalInput", "ezFlashMinsInput", "ezCtaTextInput", "camTiltRange", "wGroupAutoFlashCheck", "ezGroupAutoFlashCheck"]).forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener("input", scheduleSaveActiveProfile);

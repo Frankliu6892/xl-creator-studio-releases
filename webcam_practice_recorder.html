@@ -3697,6 +3697,9 @@
             <div class="eyeline-line"></div>
             <span id="eyelineLabel">Eye-Line (38%)</span>
           </div>
+          <div id="hostUnlockCueBanner" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:26;pointer-events:none;background:rgba(4,19,13,0.92);border:1.5px solid #10b981;color:#6ee7b7;font-size:10.5px;font-weight:800;letter-spacing:0.03em;padding:5px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.55);">
+            GOAL UNLOCKED — CALL OUT THE DEAL NOW
+          </div>
           <button id="enableCamOverlay" class="cam-overlay-btn">
             <span id="enableOverlayTitle" class="cam-overlay-pill">Enable Camera &amp; Studio Audio</span>
             <span id="enableOverlaySub" style="font-size: 11px; color: #cbd5e1;">Click to allow Webcam &amp; Microphone access</span>
@@ -3862,12 +3865,21 @@
 
         <div class="ez-booster-row">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">2. Group Order Goal Bar</span>
-            <div style="display:flex;align-items:center;gap:5px;">
+            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;white-space:nowrap;">2. Group Order Goal</span>
+            <div style="display:flex;align-items:center;gap:4px;">
               <span style="font-size:10px;color:#94a3b8;">Goal:</span>
-              <input id="ezGroupGoalInput" type="number" min="1" max="9999" value="25" style="width:50px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              <input id="ezGroupGoalInput" type="number" min="1" max="9999" value="25" style="width:46px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              <button type="button" class="seg-mini-btn" id="ezGroupPlus1Btn" title="Add 1 order (+1)" style="padding:2px 6px;font-size:10px;">+1</button>
+              <button type="button" class="seg-mini-btn" id="ezGroupResetBtn" title="Reset order counter to 0" style="padding:2px 6px;font-size:10px;">Reset</button>
               <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="group_deal" style="padding:2px 9px;font-size:10px;">Show</button>
             </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;">
+            <span id="ezGroupStatusText" class="mono-readout" style="font-size:10px;color:#94a3b8;">18 / 25 Orders • Auto 3m Claim</span>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;" title="Automatically click Flash on the active TikTok Shop product when goal reaches 100%">
+              <input type="checkbox" id="ezGroupAutoFlashCheck" style="margin:0;accent-color:#10b981;" />
+              <span>Auto-Flash Shop</span>
+            </label>
           </div>
         </div>
 
@@ -4024,6 +4036,20 @@
                 <button type="button" class="seg-mini-btn" id="wGroupUnlockBtn" style="padding:2px 7px;color:#6ee7b7;">Unlock</button>
                 <button type="button" class="seg-mini-btn" id="wGroupResetBtn" style="padding:2px 6px;">Reset</button>
               </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span style="font-size:10px;color:#94a3b8;">When Done:</span>
+                <select id="wGroupOnCompleteSelect" style="font-size:10px;padding:2px 5px;max-width:148px;">
+                  <option value="claim_hide" selected>Claim Timer -&gt; Auto-Hide</option>
+                  <option value="next_tier">Auto Next Tier (+Goal)</option>
+                  <option value="hold">Hold Until Reset</option>
+                </select>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#6ee7b7;cursor:pointer;" title="Automatically click Flash in TikTok Shop Bag when goal hits 100%">
+                <input type="checkbox" id="wGroupAutoFlashCheck" style="margin:0;accent-color:#10b981;" />
+                <span>Auto-Flash Shop</span>
+              </label>
             </div>
           </div>
 
@@ -10838,13 +10864,24 @@
       let flashDealEndsAtMs = performance.now() + 180000;
       let groupDealCount = 18;
       let groupDealGoal = 25;
+      let groupDealStepSize = 25;
       let groupDealUnlocked = false;
+      let groupDealUnlockedAtMs = 0;
+      let groupDealClaimActive = false;
+      let groupDealNextTierEndsAtMs = 0;
+      let groupDealBonusArrowEndsAtMs = 0;
+      let groupDealNextTierTimer = null;
+      let hostUnlockCueTimer = null;
       let voteACount = 12;
       let voteBCount = 9;
 
       const activeWidgetCountLabel = document.getElementById("activeWidgetCountLabel");
       const wGroupCountInput = document.getElementById("wGroupCountInput");
       const wGroupGoalInput = document.getElementById("wGroupGoalInput");
+      const wGroupOnCompleteSelect = document.getElementById("wGroupOnCompleteSelect");
+      const wGroupAutoFlashCheck = document.getElementById("wGroupAutoFlashCheck");
+      const ezGroupStatusText = document.getElementById("ezGroupStatusText");
+      const hostUnlockCueBanner = document.getElementById("hostUnlockCueBanner");
       const wVoteACountInput = document.getElementById("wVoteACountInput");
       const wVoteBCountInput = document.getElementById("wVoteBCountInput");
       const wFlashMinsInput = document.getElementById("wFlashMinsInput");
@@ -10854,6 +10891,46 @@
       const wCtaTargetSelect = document.getElementById("wCtaTargetSelect");
       const wCtaTextInput = document.getElementById("wCtaTextInput");
       const widgetStackPosSelect = document.getElementById("widgetStackPosSelect");
+
+      function playGroupUnlockChime() {
+        try {
+          const ctx = window.xlAudioCtx;
+          if (!ctx || ctx.state !== "running") return;
+          const now = ctx.currentTime;
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.085, now);
+          master.connect(ctx.destination);
+          if (window.xlLiveBroadcastDest) {
+            try { master.connect(window.xlLiveBroadcastDest); } catch (e) {}
+          }
+          [
+            { f: 587.33, t0: 0, dur: 0.22 },
+            { f: 880.0, t0: 0.11, dur: 0.36 }
+          ].forEach((n) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(n.f, now + n.t0);
+            g.gain.setValueAtTime(0.0001, now + n.t0);
+            g.gain.linearRampToValueAtTime(1.0, now + n.t0 + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + n.t0 + n.dur);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(now + n.t0);
+            osc.stop(now + n.t0 + n.dur + 0.02);
+          });
+        } catch (e) {}
+      }
+
+      function showHostUnlockCue(text) {
+        if (!hostUnlockCueBanner) return;
+        hostUnlockCueBanner.textContent = text || "GOAL UNLOCKED — CALL OUT THE DEAL NOW";
+        hostUnlockCueBanner.style.display = "block";
+        if (hostUnlockCueTimer) clearTimeout(hostUnlockCueTimer);
+        hostUnlockCueTimer = setTimeout(() => {
+          hostUnlockCueBanner.style.display = "none";
+        }, 4500);
+      }
 
       const PAD_ORDER = [
         { id: "spotlight", title: "1. Active Item Pill" },
@@ -10884,15 +10961,71 @@
       }
 
       function updatePadLiveFaces() {
+        const nowPerf = performance.now();
+
+        // Auto-expire Group Deal Claim Window -> Auto-Hide & reset round cleanly once timer reaches 00:00
+        if (groupDealClaimActive && nowPerf >= flashDealEndsAtMs) {
+          groupDealClaimActive = false;
+          groupDealUnlocked = false;
+          groupDealBonusArrowEndsAtMs = 0;
+          groupRoundBaselineOrders = lastSeenLiveOrdersTotal;
+          groupManualOffset = 0;
+          groupDealCount = 0;
+          activeWidgets = activeWidgets.filter((x) => x !== "group_deal" && x !== "flash_timer");
+          syncWidgetButtonsUI();
+          return;
+        }
+
+        // Auto-hide standalone Flash Timer 1.2s after reaching 00:00 so it never gets stuck on 00:00
+        if (!groupDealClaimActive && activeWidgets.includes("flash_timer") && nowPerf >= flashDealEndsAtMs + 1200) {
+          activeWidgets = activeWidgets.filter((x) => x !== "flash_timer");
+          syncWidgetButtonsUI();
+          return;
+        }
+
         const spotTxt = (document.getElementById("wSpotlightInput")?.value || "").trim();
         const spotSub = document.getElementById("padSub_spotlight");
         if (spotSub) spotSub.textContent = spotTxt ? spotTxt.slice(0, 24) : "Item Pill";
 
         const grpSub = document.getElementById("padSub_group_deal");
         const grpBar = document.getElementById("padBar_group_deal");
+        const grpMode = wGroupOnCompleteSelect?.value || "claim_hide";
         const grpPct = groupDealUnlocked ? 100 : Math.max(0, Math.min(100, Math.round((groupDealCount / Math.max(1, groupDealGoal)) * 100)));
-        if (grpSub) grpSub.textContent = groupDealUnlocked ? "UNLOCKED!" : `${groupDealCount} / ${groupDealGoal} Orders`;
+        if (grpSub) {
+          if (groupDealUnlocked && groupDealClaimActive) {
+            const cRem = Math.max(0, Math.ceil((flashDealEndsAtMs - nowPerf) / 1000));
+            const cMm = String(Math.floor(cRem / 60)).padStart(2, "0");
+            const cSs = String(cRem % 60).padStart(2, "0");
+            grpSub.textContent = `UNLOCKED • ${cMm}:${cSs}`;
+          } else if (groupDealUnlocked && grpMode === "next_tier" && groupDealNextTierEndsAtMs > nowPerf) {
+            const tRem = Math.max(1, Math.ceil((groupDealNextTierEndsAtMs - nowPerf) / 1000));
+            grpSub.textContent = `UNLOCKED • Next ${tRem}s`;
+          } else {
+            grpSub.textContent = groupDealUnlocked ? "UNLOCKED!" : `${groupDealCount} / ${groupDealGoal} Orders`;
+          }
+        }
         if (grpBar) grpBar.style.width = `${grpPct}%`;
+
+        if (ezGroupStatusText) {
+          if (groupDealUnlocked && groupDealClaimActive) {
+            const cRem = Math.max(0, Math.ceil((flashDealEndsAtMs - nowPerf) / 1000));
+            const cMm = String(Math.floor(cRem / 60)).padStart(2, "0");
+            const cSs = String(cRem % 60).padStart(2, "0");
+            ezGroupStatusText.textContent = `UNLOCKED • Claim ${cMm}:${cSs}`;
+            ezGroupStatusText.style.color = "#6ee7b7";
+          } else if (groupDealUnlocked && grpMode === "next_tier" && groupDealNextTierEndsAtMs > nowPerf) {
+            const tRem = Math.max(1, Math.ceil((groupDealNextTierEndsAtMs - nowPerf) / 1000));
+            ezGroupStatusText.textContent = `UNLOCKED • Next tier in ${tRem}s`;
+            ezGroupStatusText.style.color = "#6ee7b7";
+          } else if (groupDealUnlocked) {
+            ezGroupStatusText.textContent = "UNLOCKED • LIVE NOW";
+            ezGroupStatusText.style.color = "#6ee7b7";
+          } else {
+            const modeHint = grpMode === "next_tier" ? "Auto Next Tier" : grpMode === "hold" ? "Hold Unlocked" : "Auto Claim Timer";
+            ezGroupStatusText.textContent = `${groupDealCount} / ${groupDealGoal} Orders • ${modeHint}`;
+            ezGroupStatusText.style.color = "#94a3b8";
+          }
+        }
 
         const totV = voteACount + voteBCount;
         const pA = totV > 0 ? Math.round((voteACount / totV) * 100) : 50;
@@ -11137,17 +11270,109 @@
         });
       }
 
+      // Live Telemetry Baseline & Deduplication State
+      let lastSeenLiveOrdersTotal = 0;
+      let groupRoundBaselineOrders = 0;
+      let groupManualOffset = 18;
+      let groupOffsetTouchedByUser = false;
+      let lastSyncedPinnedKey = "";
+      let lastSyncedFlashEpoch = 0;
+      let lastProcessedChatSeq = 0;
+      const votedUsersRoundSet = new Set();
+
+      function resetGroupDealRound() {
+        if (groupDealNextTierTimer) {
+          clearTimeout(groupDealNextTierTimer);
+          groupDealNextTierTimer = null;
+        }
+        groupRoundBaselineOrders = lastSeenLiveOrdersTotal;
+        groupManualOffset = 0;
+        groupOffsetTouchedByUser = true;
+        groupDealCount = 0;
+        groupDealUnlocked = false;
+        groupDealClaimActive = false;
+        groupDealNextTierEndsAtMs = 0;
+        groupDealBonusArrowEndsAtMs = 0;
+        syncWidgetButtonsUI();
+      }
+
+      function triggerGroupDealCompleted() {
+        if (groupDealNextTierTimer) {
+          clearTimeout(groupDealNextTierTimer);
+          groupDealNextTierTimer = null;
+        }
+        groupDealCount = Math.max(groupDealCount, groupDealGoal);
+        groupDealUnlocked = true;
+        groupDealUnlockedAtMs = performance.now();
+        // Fire 5s calibrated Checkout Pointer Arrow without evicting top banners
+        groupDealBonusArrowEndsAtMs = performance.now() + 5000;
+        playGroupUnlockChime();
+
+        const mode = wGroupOnCompleteSelect?.value || "claim_hide";
+        if (mode === "claim_hide") {
+          groupDealClaimActive = true;
+          groupDealNextTierEndsAtMs = 0;
+          flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
+          // Pair UNLOCKED banner + live Flash Deal Countdown together at top of stage
+          activeWidgets = ["group_deal", "flash_timer"];
+        } else if (mode === "next_tier") {
+          groupDealClaimActive = false;
+          groupDealNextTierEndsAtMs = performance.now() + 15000;
+          if (!activeWidgets.includes("group_deal")) setWidgetActive("group_deal", true);
+          const stepInc = Math.max(5, groupDealStepSize || 25);
+          groupDealNextTierTimer = setTimeout(() => {
+            groupDealNextTierTimer = null;
+            groupDealNextTierEndsAtMs = 0;
+            groupDealGoal = groupDealGoal + stepInc;
+            groupDealUnlocked = groupDealCount >= groupDealGoal;
+            const ezGoalEl = document.getElementById("ezGroupGoalInput");
+            if (wGroupGoalInput) wGroupGoalInput.value = String(groupDealGoal);
+            if (ezGoalEl) ezGoalEl.value = String(groupDealGoal);
+            syncWidgetButtonsUI();
+          }, 15000);
+        } else {
+          groupDealClaimActive = false;
+          groupDealNextTierEndsAtMs = 0;
+          if (!activeWidgets.includes("group_deal")) setWidgetActive("group_deal", true);
+        }
+
+        const autoFlashOn = Boolean(wGroupAutoFlashCheck && wGroupAutoFlashCheck.checked);
+        if (autoFlashOn && typeof window.xlTriggerAutoShopFlashOnUnlock === "function") {
+          window.xlTriggerAutoShopFlashOnUnlock();
+          showHostUnlockCue("GOAL UNLOCKED — SHOP FLASH SENT • CALL IT OUT NOW");
+        } else {
+          showHostUnlockCue("GOAL UNLOCKED — CALL OUT THE DEAL NOW");
+        }
+        syncWidgetButtonsUI();
+      }
+
       // Live editable Group Deal Count & Goal inputs
       if (wGroupCountInput) {
         wGroupCountInput.addEventListener("input", () => {
-          groupDealCount = Math.max(0, parseInt(wGroupCountInput.value || "0", 10) || 0);
-          groupDealUnlocked = groupDealCount >= groupDealGoal;
+          const wasUnlocked = groupDealUnlocked;
+          const typed = Math.max(0, parseInt(wGroupCountInput.value || "0", 10) || 0);
+          const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
+          groupManualOffset = typed - liveDelta;
+          groupOffsetTouchedByUser = true;
+          groupDealCount = typed;
+          if (groupDealCount >= groupDealGoal && !wasUnlocked) {
+            triggerGroupDealCompleted();
+          } else if (groupDealCount < groupDealGoal) {
+            groupDealUnlocked = false;
+            groupDealClaimActive = false;
+          }
         });
       }
       if (wGroupGoalInput) {
         wGroupGoalInput.addEventListener("input", () => {
-          groupDealGoal = Math.max(1, parseInt(wGroupGoalInput.value || "1", 10) || 1);
-          groupDealUnlocked = groupDealCount >= groupDealGoal;
+          const nextGoal = Math.max(1, parseInt(wGroupGoalInput.value || "1", 10) || 1);
+          groupDealGoal = nextGoal;
+          groupDealStepSize = nextGoal;
+          if (groupDealCount < groupDealGoal) {
+            groupDealUnlocked = false;
+            groupDealClaimActive = false;
+          }
+          syncWidgetButtonsUI();
         });
       }
 
@@ -11158,78 +11383,51 @@
       const wGroupResetBtn = document.getElementById("wGroupResetBtn");
       if (wGroupMinus1Btn) {
         wGroupMinus1Btn.addEventListener("click", () => {
+          groupManualOffset -= 1;
           groupDealCount = Math.max(0, groupDealCount - 1);
-          groupDealUnlocked = groupDealCount >= groupDealGoal;
+          if (groupDealCount < groupDealGoal) {
+            groupDealUnlocked = false;
+            groupDealClaimActive = false;
+          }
           syncWidgetButtonsUI();
         });
       }
       if (wGroupPlus1Btn) {
         wGroupPlus1Btn.addEventListener("click", () => {
+          const wasUnlocked = groupDealUnlocked;
+          groupManualOffset += 1;
           groupDealCount = Math.min(groupDealGoal, groupDealCount + 1);
-          if (groupDealCount >= groupDealGoal) {
-            groupDealUnlocked = true;
-            flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
+          if (groupDealCount >= groupDealGoal && !wasUnlocked) {
+            triggerGroupDealCompleted();
+          } else {
+            setWidgetActive("group_deal", true);
+            syncWidgetButtonsUI();
           }
-          setWidgetActive("group_deal", true);
         });
       }
       if (wGroupPlus5Btn) {
         wGroupPlus5Btn.addEventListener("click", () => {
+          const wasUnlocked = groupDealUnlocked;
+          groupManualOffset += 5;
           groupDealCount = Math.min(groupDealGoal, groupDealCount + 5);
-          if (groupDealCount >= groupDealGoal) {
-            groupDealUnlocked = true;
-            flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
+          if (groupDealCount >= groupDealGoal && !wasUnlocked) {
+            triggerGroupDealCompleted();
+          } else {
+            setWidgetActive("group_deal", true);
+            syncWidgetButtonsUI();
           }
-          setWidgetActive("group_deal", true);
         });
       }
       if (wGroupUnlockBtn) {
         wGroupUnlockBtn.addEventListener("click", () => {
-          groupDealCount = groupDealGoal;
-          groupDealUnlocked = true;
-          flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
-          setWidgetActive("group_deal", true);
-        });
-      }
-      // Live Telemetry Baseline & Deduplication State
-      let lastSeenLiveOrdersTotal = 0;
-      let groupRoundBaselineOrders = 0;
-      let groupManualOffset = 18;
-      let lastSyncedPinnedKey = "";
-      let lastSyncedFlashEpoch = 0;
-      let lastProcessedChatSeq = 0;
-      const votedUsersRoundSet = new Set();
-
-      if (wGroupCountInput) {
-        wGroupCountInput.addEventListener("change", () => {
-          const typed = Math.max(0, parseInt(wGroupCountInput.value || "0", 10) || 0);
           const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
-          groupManualOffset = typed - liveDelta;
-        });
-      }
-      if (wGroupMinus1Btn) {
-        wGroupMinus1Btn.addEventListener("click", () => {
-          groupManualOffset -= 1;
-        });
-      }
-      if (wGroupPlus1Btn) {
-        wGroupPlus1Btn.addEventListener("click", () => {
-          groupManualOffset += 1;
-        });
-      }
-      if (wGroupPlus5Btn) {
-        wGroupPlus5Btn.addEventListener("click", () => {
-          groupManualOffset += 5;
+          groupManualOffset = groupDealGoal - liveDelta;
+          groupDealCount = groupDealGoal;
+          triggerGroupDealCompleted();
         });
       }
       if (wGroupResetBtn) {
-        wGroupResetBtn.addEventListener("click", () => {
-          groupRoundBaselineOrders = lastSeenLiveOrdersTotal;
-          groupManualOffset = 0;
-          groupDealCount = 0;
-          groupDealUnlocked = false;
-          syncWidgetButtonsUI();
-        });
+        wGroupResetBtn.addEventListener("click", resetGroupDealRound);
       }
 
       // Live editable A vs. B Vote counts
@@ -11686,8 +11884,8 @@
 
           // 1. Live Orders -> Group Deal Unlock Auto-Sync
           if (tel.connected && typeof tel.ordersTotal === "number") {
-            if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupRoundBaselineOrders === 0 && groupManualOffset === 18) {
-              // First live sync snapshot: start tracking live orders cleanly from 0 + new orders (or actual orders if <= goal)
+            if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupRoundBaselineOrders === 0 && !groupOffsetTouchedByUser) {
+              // First live sync snapshot (only when user hasn't manually set a custom starting count)
               if (tel.ordersTotal < groupDealGoal) {
                 groupRoundBaselineOrders = 0;
                 groupManualOffset = 0;
@@ -11695,17 +11893,22 @@
                 groupRoundBaselineOrders = tel.ordersTotal;
                 groupManualOffset = 0;
               }
+            } else if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupOffsetTouchedByUser) {
+              // Preserve user's custom count as baseline so only NEW orders increment from here
+              groupRoundBaselineOrders = tel.ordersTotal;
+              groupManualOffset = groupDealCount;
             }
             lastSeenLiveOrdersTotal = tel.ordersTotal;
             const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
             const nextCount = Math.max(0, liveDelta + groupManualOffset);
             if (nextCount !== groupDealCount) {
+              const wasUnlocked = groupDealUnlocked;
               groupDealCount = Math.min(groupDealGoal, nextCount);
-              if (groupDealCount >= groupDealGoal && !groupDealUnlocked) {
-                groupDealUnlocked = true;
-                flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
+              if (groupDealCount >= groupDealGoal && !wasUnlocked) {
+                triggerGroupDealCompleted();
+              } else {
+                syncWidgetButtonsUI();
               }
-              syncWidgetButtonsUI();
             }
           }
 
@@ -11918,7 +12121,9 @@
         if (tCtx.canvas === camCanvas) {
           window.xlLastWidgetBounds = {};
         }
-        if (!activeWidgets.length && !pinnedViewerQuestion) {
+        const bonusArrowOn = !activeWidgets.includes("cta_arrow") && performance.now() < groupDealBonusArrowEndsAtMs;
+        const renderWidgets = bonusArrowOn ? activeWidgets.concat(["cta_arrow"]) : activeWidgets;
+        if (!renderWidgets.length && !pinnedViewerQuestion) {
           if (tCtx.canvas === camCanvas && typeof window.xlSyncWidgetTransformBoxDom === "function") {
             window.xlSyncWidgetTransformBoxDom();
           }
@@ -11968,7 +12173,7 @@
           return sh * s;
         };
 
-        activeWidgets.forEach((wId) => {
+        renderWidgets.forEach((wId) => {
           tCtx.save();
 
           // Soft native TikTok drop shadow helper
@@ -12015,20 +12220,36 @@
             tCtx.fillText(txt, textStartX, slotY + bh / 2 + 0.5 * s, padSide + maxCardW - textStartX - 14 * s);
             slotY += advH + 9 * s;
           } else if (wId === "group_deal") {
-            // 2. Native TikTok LIVE Goal Capsule (#FE2C55 -> #FF6428 Progress Bar, Mint #00C49A on Unlock)
+            // 2. Native TikTok LIVE Goal Capsule (#FE2C55 -> #FF6428 Progress Bar, Mint #00C49A on Unlock + 2.6s Celebration Glow)
             const lbl = (document.getElementById("wGroupLabelInput")?.value || "Unlocks Flash Price on #01").trim();
             const bh = 62 * s;
             const advH = applyWidgetBoxTransform("group_deal", wId, padSide / s, slotY / s, maxCardW / s, 62);
             const pct = groupDealUnlocked ? 1 : Math.max(0, Math.min(1, groupDealCount / Math.max(1, groupDealGoal)));
+            const unlockedAgeMs = groupDealUnlocked ? Math.max(0, performance.now() - groupDealUnlockedAtMs) : 999999;
+            const isCelebrating = groupDealUnlocked && unlockedAgeMs < 2600;
+            if (isCelebrating) {
+              const pulse = 1 + 0.022 * Math.sin((unlockedAgeMs / 2600) * Math.PI * 4);
+              const gcx = padSide + maxCardW / 2;
+              const gcy = slotY + bh / 2;
+              tCtx.translate(gcx, gcy);
+              tCtx.scale(pulse, pulse);
+              tCtx.translate(-gcx, -gcy);
+            }
             tCtx.save();
-            applyTikTokGlassShadow();
+            if (isCelebrating) {
+              tCtx.shadowColor = "rgba(0, 196, 154, 0.72)";
+              tCtx.shadowBlur = 22 * s;
+              tCtx.shadowOffsetY = 0;
+            } else {
+              applyTikTokGlassShadow();
+            }
             roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
-            tCtx.fillStyle = "rgba(22, 24, 35, 0.80)";
+            tCtx.fillStyle = groupDealUnlocked ? "rgba(12, 28, 30, 0.88)" : "rgba(22, 24, 35, 0.80)";
             tCtx.fill();
             tCtx.restore();
             roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 14 * s);
-            tCtx.lineWidth = 1.3 * s;
-            tCtx.strokeStyle = groupDealUnlocked ? "rgba(37, 244, 238, 0.72)" : "rgba(255, 255, 255, 0.16)";
+            tCtx.lineWidth = (isCelebrating ? 2.1 : 1.4) * s;
+            tCtx.strokeStyle = groupDealUnlocked ? "rgba(37, 244, 238, 0.88)" : "rgba(255, 255, 255, 0.16)";
             tCtx.stroke();
 
             // Left micro-tag pill
@@ -12043,6 +12264,27 @@
             tCtx.textBaseline = "middle";
             tCtx.fillText(tagLabel, padSide + 12 * s + tagW / 2, slotY + 19 * s);
 
+            // Right goal / claim / tier status text
+            let rightGoalLabel = `${groupDealCount} / ${groupDealGoal}`;
+            if (groupDealUnlocked) {
+              const gMode = wGroupOnCompleteSelect?.value || "claim_hide";
+              if (groupDealClaimActive && !activeWidgets.includes("flash_timer")) {
+                const cSec = Math.max(0, Math.ceil((flashDealEndsAtMs - performance.now()) / 1000));
+                const cM = String(Math.floor(cSec / 60)).padStart(2, "0");
+                const cS = String(cSec % 60).padStart(2, "0");
+                rightGoalLabel = `CLAIM ${cM}:${cS}`;
+              } else if (groupDealClaimActive) {
+                rightGoalLabel = `${groupDealGoal} / ${groupDealGoal}`;
+              } else if (gMode === "next_tier" && groupDealNextTierEndsAtMs > performance.now()) {
+                const nSec = Math.max(1, Math.ceil((groupDealNextTierEndsAtMs - performance.now()) / 1000));
+                rightGoalLabel = `NEXT IN ${nSec}S`;
+              } else {
+                rightGoalLabel = "LIVE NOW";
+              }
+            }
+            tCtx.font = `800 ${Math.round(12.6 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            const rightGoalW = tCtx.measureText(rightGoalLabel).width;
+
             // Offer title
             tCtx.fillStyle = "#ffffff";
             tCtx.font = `700 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
@@ -12051,15 +12293,15 @@
               lbl,
               padSide + 18 * s + tagW,
               slotY + 19.5 * s,
-              maxCardW - tagW - 92 * s
+              Math.max(60 * s, maxCardW - tagW - rightGoalW - 38 * s)
             );
 
             // Right goal fraction
             tCtx.fillStyle = groupDealUnlocked ? "#25f4ee" : "#ffffff";
             tCtx.textAlign = "right";
-            tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
+            tCtx.font = `800 ${Math.round(12.6 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.fillText(
-              groupDealUnlocked ? "LIVE NOW" : `${groupDealCount} / ${groupDealGoal}`,
+              rightGoalLabel,
               padSide + maxCardW - 12 * s,
               slotY + 19.5 * s
             );
@@ -12709,11 +12951,18 @@
         getStagedWidgetId: () => stagedWidgetId,
         selectStagedPad,
         setGroupDealCustom: (cnt, goal) => {
+          const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
+          groupManualOffset = cnt - liveDelta;
+          groupOffsetTouchedByUser = true;
           groupDealCount = cnt;
           groupDealGoal = goal;
+          groupDealStepSize = goal;
           groupDealUnlocked = cnt >= goal;
+          if (!groupDealUnlocked) groupDealClaimActive = false;
           syncWidgetButtonsUI();
         },
+        triggerGroupDealCompleted,
+        resetGroupDealRound,
         setVoteCustom: (a, b) => {
           voteACount = a;
           voteBCount = b;
