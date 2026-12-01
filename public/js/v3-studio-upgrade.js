@@ -554,33 +554,9 @@
   }
   loadAutoReplyConfig();
 
-  // 4. Order Celebration Toast + Subtle Broadcast SFX + BRB / Starting Slate Hook into camCanvas
+  // 4. BRB / Starting Slate Hook into camCanvas (Order toast pill & order chime removed per v3.5.1)
   let lastCelebratedOrderCount = null;
-  let orderToastUntilMs = 0;
-  let orderToastLabel = "";
   let activeSlateMode = "none"; // "none" | "brb" | "starting"
-
-  function playSubtleOrderChime() {
-    try {
-      const actx = window.xlAudioCtx;
-      if (!actx || actx.state !== "running") return;
-      const now = actx.currentTime;
-      [587.33, 880].forEach((freq, idx) => {
-        const osc = actx.createOscillator();
-        const gain = actx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.05, now + idx * 0.08 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.34);
-        osc.connect(gain);
-        gain.connect(actx.destination);
-        if (window.xlLiveBroadcastDest) gain.connect(window.xlLiveBroadcastDest);
-        osc.start(now + idx * 0.08);
-        osc.stop(now + idx * 0.08 + 0.36);
-      });
-    } catch (e) {}
-  }
 
   const origDrawV2 = window.drawV2BroadcastLayersAndWidgets;
   window.drawV2BroadcastLayersAndWidgets = function (tCtx) {
@@ -590,27 +566,6 @@
     const W = tCtx.canvas.width;
     const H = tCtx.canvas.height;
     const s = W / 540;
-
-    // Order Celebration Toast Pill
-    if (performance.now() < orderToastUntilMs && orderToastLabel) {
-      tCtx.save();
-      const pw = 320 * s;
-      const ph = 38 * s;
-      const px = (W - pw) / 2;
-      const py = 502 * s;
-      tCtx.shadowColor = "rgba(0,0,0,0.45)";
-      tCtx.shadowBlur = 12 * s;
-      tCtx.fillStyle = "rgba(16, 185, 129, 0.95)";
-      tCtx.beginPath();
-      tCtx.roundRect(px, py, pw, ph, 19 * s);
-      tCtx.fill();
-      tCtx.fillStyle = "#ffffff";
-      tCtx.font = `800 ${Math.round(13.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
-      tCtx.textAlign = "center";
-      tCtx.textBaseline = "middle";
-      tCtx.fillText(orderToastLabel, W / 2, py + ph / 2 + 0.5 * s, pw - 20 * s);
-      tCtx.restore();
-    }
 
     // S4: Full-Frame Animated "Be Right Back / Starting Soon" Broadcast Slate
     if (activeSlateMode !== "none") {
@@ -664,12 +619,6 @@
       }
     }
     if (typeof tel.ordersTotal === "number") {
-      if (lastCelebratedOrderCount !== null && tel.ordersTotal > lastCelebratedOrderCount) {
-        const diff = tel.ordersTotal - lastCelebratedOrderCount;
-        orderToastLabel = diff > 1 ? `+${diff} New Shop Orders! (${tel.ordersTotal} Total)` : `New TikTok Shop Order! (#${tel.ordersTotal})`;
-        orderToastUntilMs = performance.now() + 3400;
-        playSubtleOrderChime();
-      }
       lastCelebratedOrderCount = tel.ordersTotal;
     }
 
@@ -1719,13 +1668,14 @@
     scheduleSaveActiveProfile();
   };
 
-  function applyProfileSnapshotToUI(prof) {
+  function applyProfileSnapshotToUI(prof, opts = {}) {
     if (!prof) return;
+    const isBootHydration = Boolean(opts && opts.isBootHydration);
     isApplyingProfile = true;
     try {
       widgetTransforms = JSON.parse(JSON.stringify(prof.widgetTransforms || {}));
       if (prof.gamesSnapshot && window.xlLiveGames && typeof window.xlLiveGames.importSnapshot === "function") {
-        window.xlLiveGames.importSnapshot(prof.gamesSnapshot);
+        window.xlLiveGames.importSnapshot(prof.gamesSnapshot, { isBootHydration });
       }
       if (prof.sfxSettings && window.xlCelebrationSfx) {
         if (prof.sfxSettings.sfxVolumePct !== undefined) window.xlCelebrationSfx.setVolume(prof.sfxSettings.sfxVolumePct);
@@ -1746,21 +1696,22 @@
         }
       });
       if (ws.wGroupCountInput !== undefined || ws.wGroupGoalInput !== undefined) {
-        const cnt = Math.max(0, parseInt(ws.wGroupCountInput ?? "18", 10) || 0);
+        const cnt = isBootHydration ? 0 : Math.max(0, parseInt(ws.wGroupCountInput ?? "0", 10) || 0);
         const goal = Math.max(1, parseInt(ws.wGroupGoalInput ?? "25", 10) || 25);
         if (window.xlStudioV2 && typeof window.xlStudioV2.setGroupDealCustom === "function") {
           window.xlStudioV2.setGroupDealCustom(cnt, goal);
         }
       }
       if (ws.wVoteACountInput !== undefined || ws.wVoteBCountInput !== undefined) {
-        const va = Math.max(0, parseInt(ws.wVoteACountInput ?? "12", 10) || 0);
-        const vb = Math.max(0, parseInt(ws.wVoteBCountInput ?? "9", 10) || 0);
+        const va = isBootHydration ? 0 : Math.max(0, parseInt(ws.wVoteACountInput ?? "0", 10) || 0);
+        const vb = isBootHydration ? 0 : Math.max(0, parseInt(ws.wVoteBCountInput ?? "0", 10) || 0);
         if (window.xlStudioV2 && typeof window.xlStudioV2.setVoteCustom === "function") {
           window.xlStudioV2.setVoteCustom(va, vb);
         }
       }
-      if (Array.isArray(prof.activeWidgets) && window.xlStudioV2 && typeof window.xlStudioV2.setActiveWidgets === "function") {
-        window.xlStudioV2.setActiveWidgets(prof.activeWidgets);
+      // On boot, Stream Pads ALWAYS start Off Air (0 / 2 ON AIR) while keeping all text/positions staged!
+      if (window.xlStudioV2 && typeof window.xlStudioV2.setActiveWidgets === "function") {
+        window.xlStudioV2.setActiveWidgets(isBootHydration ? [] : (Array.isArray(prof.activeWidgets) ? prof.activeWidgets : []));
       }
       if (prof.studioPrefs) {
         if (prof.studioPrefs.uiLevel === "ez" || prof.studioPrefs.uiLevel === "advanced") {
@@ -1930,6 +1881,35 @@
 
   // Hydrate saved profiles on boot (LocalStorage immediately, then Disk JSON fallback/sync)
   (function initHydrateProfiles() {
+    // One-time v3.5.1 clean-boot migration: purge leftover E2E test profile & stale Camera-Off flag
+    try {
+      if (!localStorage.getItem("xl_clean_boot_migrated_v351b")) {
+        if (localStorage.getItem("xl_preferred_video_id") === "__none__") {
+          localStorage.removeItem("xl_preferred_video_id");
+        }
+        localStorage.removeItem("xl_preferred_sink_id");
+        const rawOld = localStorage.getItem(PROFILES_STORAGE_KEY);
+        if (rawOld) {
+          const pOld = JSON.parse(rawOld);
+          if (pOld && Array.isArray(pOld.profiles)) {
+            pOld.profiles = pOld.profiles.filter((x) => x && x.id !== "prof_mx57li8l");
+            pOld.profiles.forEach((p) => {
+              p.activeWidgets = [];
+              if (p.gamesSnapshot) p.gamesSnapshot.activeGameId = "";
+              if (p.moduleLayout && p.moduleLayout.modules && p.moduleLayout.modules["module-studio-profiles"]) {
+                p.moduleLayout.modules["module-studio-profiles"].collapsed = false;
+              }
+            });
+            if (!pOld.profiles.some((x) => x.id === pOld.activeProfileId)) {
+              pOld.activeProfileId = "default";
+            }
+            localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(pOld));
+          }
+        }
+        localStorage.setItem("xl_clean_boot_migrated_v351b", "1");
+      }
+    } catch (e) {}
+
     let hydratedLocal = false;
     try {
       const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
@@ -1939,7 +1919,7 @@
           profilesStore = parsed;
           const act = profilesStore.profiles.find((p) => p.id === profilesStore.activeProfileId) || profilesStore.profiles[0];
           profilesStore.activeProfileId = act.id;
-          applyProfileSnapshotToUI(act);
+          applyProfileSnapshotToUI(act, { isBootHydration: true });
           renderProfileSelectOptions();
           hydratedLocal = true;
         }
@@ -1958,7 +1938,7 @@
             };
             const act = profilesStore.profiles.find((p) => p.id === profilesStore.activeProfileId) || profilesStore.profiles[0];
             profilesStore.activeProfileId = act.id;
-            applyProfileSnapshotToUI(act);
+            applyProfileSnapshotToUI(act, { isBootHydration: true });
             renderProfileSelectOptions();
           }
         } else {

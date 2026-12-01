@@ -413,7 +413,10 @@
     wrap.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <span style="font-size:10.5px;font-weight:800;color:#e2e8f0;">Noise Reduction &amp; Echo Control</span>
-        <button type="button" id="v35ProMicTestBtn" class="v35-pill-btn" style="padding:2px 7px;font-size:10px;">Test Mic (3s)</button>
+        <div style="display:inline-flex;gap:4px;">
+          <button type="button" id="v35ProMonitorToggleBtn" class="v35-pill-btn" style="padding:2px 7px;font-size:10px;" title="Toggle live microphone monitoring in your headphones">Monitor: OFF</button>
+          <button type="button" id="v35ProMicTestBtn" class="v35-pill-btn" style="padding:2px 7px;font-size:10px;">Test Mic (3s)</button>
+        </div>
       </div>
       <div class="grid-2" style="gap:5px;">
         <div class="control-group">
@@ -918,6 +921,25 @@
         saveProf();
       });
     });
+
+    const proMonBtn = document.getElementById("v35ProMonitorToggleBtn");
+    const syncMonBtn = () => {
+      const on = typeof window.getStudioHeadphoneMonitor === "function" && window.getStudioHeadphoneMonitor();
+      if (proMonBtn) {
+        proMonBtn.textContent = on ? "Monitor: ON" : "Monitor: OFF";
+        proMonBtn.classList.toggle("active-lock", on);
+      }
+    };
+    if (proMonBtn) {
+      proMonBtn.addEventListener("click", async () => {
+        if (typeof window.setStudioHeadphoneMonitor === "function") {
+          await window.setStudioHeadphoneMonitor();
+          syncMonBtn();
+        }
+      });
+    }
+    window.addEventListener("xl-monitor-changed", syncMonBtn);
+    syncMonBtn();
 
     ["v35EzMicTestBtn", "v35ProMicTestBtn"].forEach((id) => {
       const btn = document.getElementById(id);

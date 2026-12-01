@@ -1340,7 +1340,7 @@
         ])
       )
     }),
-    importSnapshot: (snap) => {
+    importSnapshot: (snap, opts = {}) => {
       if (!snap || typeof snap !== "object") return;
       if (typeof snap.perimeterClampSafeZone === "boolean") perimeterClampSafeZone = snap.perimeterClampSafeZone;
       if (snap.globalPerimeterStyle) Object.assign(globalPerimeterStyle, snap.globalPerimeterStyle);
@@ -1354,7 +1354,9 @@
         });
       }
       if (snap.stagedGameId && GAME_CATALOG[snap.stagedGameId]) stagedGameId = snap.stagedGameId;
-      setActiveGame(snap.activeGameId || "", Boolean(snap.activeGameId));
+      const bootOffAir = Boolean(opts && opts.isBootHydration);
+      const nextActive = bootOffAir ? "" : (snap.activeGameId || "");
+      setActiveGame(nextActive, Boolean(nextActive));
     },
     onChange: (fn) => {
       uiListeners.add(fn);

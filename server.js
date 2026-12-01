@@ -5258,7 +5258,7 @@ const server = http.createServer((req, res) => {
     req.resume();
     if (!liveTelemetryState.shopProducts || liveTelemetryState.shopProducts.length === 0) {
       liveTelemetryState.shopProducts = [
-        { index: '1', title: 'Insulated 30oz Slate Tumbler', price: '$29.99', stock: 84, sold: 24, isPinned: true, hasFlash: true },
+        { index: '1', title: 'Insulated 30oz Slate Tumbler', price: '$29.99', stock: 84, sold: 24, isPinned: true, hasFlash: false },
         { index: '2', title: '2-Pack Family Bundle + Straw Lid', price: '$49.99', stock: 42, sold: 14, isPinned: false, hasFlash: false },
         { index: '3', title: 'Magnetic Silicone Boot Sleeve', price: '$12.99', stock: 120, sold: 9, isPinned: false, hasFlash: false }
       ];

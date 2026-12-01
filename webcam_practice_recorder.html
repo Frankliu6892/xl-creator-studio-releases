@@ -3532,9 +3532,13 @@
                 <option value="scene::s2">Pad: Scene 2 (Macro Cam)</option>
                 <option value="shop::repin">Pad: Re-Pin Active SKU</option>
                 <option value="shop::flash_active">Pad: Flash Active SKU</option>
-                <option value="game::climber_game">Pad: Like-Climber Game</option>
-                <option value="game::filler_game">Pad: Share-Filler Game</option>
-                <option value="game::tug_of_war">Pad: A/B Tug-of-War</option>
+                <option value="game::climber_game">Game Pad G1: Like-Climber</option>
+                <option value="game::filler_game">Game Pad G2: Share-Filler</option>
+                <option value="game::tug_of_war">Game Pad G3: A/B Tug-of-War</option>
+                <option value="game::ice_melt">Game Pad G4: Frost Block Reveal</option>
+                <option value="game::conveyor">Game Pad G5: 24h Conveyor</option>
+                <option value="game::vault_dial">Game Pad G6: Titanium Vault</option>
+                <option value="game::spec_sprint">Game Pad G7: Keyword Sprint</option>
                 <option value="copilot::launch">Pad: Launch Co-Pilot Fix</option>
                 <option value="transport::clip30">Pad: Clip Last 30s</option>
                 <option value="fader::prompter_speed">Knob/Fader (CC): Prompter Speed</option>
@@ -4687,19 +4691,19 @@
               <span class="midi-keycap">2</span>
               <button type="button" class="midi-pad-live-pill" data-toggle-widget="group_deal">LIVE</button>
             </div>
-            <div class="midi-pad-name">Group Deal</div>
-            <div class="midi-pad-sub" id="padSub_group_deal">18 / 25 Orders</div>
-            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="padBar_group_deal" style="width:72%;"></div></div>
-          </div>
-
-          <div class="midi-pad-btn" data-widget-card="ab_vote" data-pad-select="ab_vote" title="Click to stage settings • Click LIVE (or Shift+3) to send On Air">
-            <div class="midi-pad-top">
-              <span class="midi-keycap">3</span>
-              <button type="button" class="midi-pad-live-pill" data-toggle-widget="ab_vote">LIVE</button>
+              <div class="midi-pad-name">Group Deal</div>
+              <div class="midi-pad-sub" id="padSub_group_deal">0 / 25 Orders</div>
+              <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="padBar_group_deal" style="width:0%;"></div></div>
             </div>
-            <div class="midi-pad-name">A vs. B Vote</div>
-            <div class="midi-pad-sub" id="padSub_ab_vote">57% vs 43%</div>
-            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="padBar_ab_vote" style="width:57%;background:#25f4ee;"></div></div>
+
+            <div class="midi-pad-btn" data-widget-card="ab_vote" data-pad-select="ab_vote" title="Click to stage settings • Click LIVE (or Shift+3) to send On Air">
+              <div class="midi-pad-top">
+                <span class="midi-keycap">3</span>
+                <button type="button" class="midi-pad-live-pill" data-toggle-widget="ab_vote">LIVE</button>
+              </div>
+              <div class="midi-pad-name">A vs. B Vote</div>
+              <div class="midi-pad-sub" id="padSub_ab_vote">0 vs 0 Votes</div>
+              <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="padBar_ab_vote" style="width:50%;background:#25f4ee;"></div></div>
           </div>
 
           <div class="midi-pad-btn" data-widget-card="flash_timer" data-pad-select="flash_timer" title="Click to stage settings • Click LIVE (or Shift+4) to send On Air">
@@ -4779,7 +4783,7 @@
             <input id="wGroupLabelInput" type="text" value="Unlocks $29 Flash Price on #01" style="font-size:11px;padding:4px 7px;" />
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:3px;">
-                <input id="wGroupCountInput" type="number" min="0" max="9999" value="18" title="Current orders" style="width:48px;font-size:10.5px;padding:2px 5px;text-align:center;" />
+                <input id="wGroupCountInput" type="number" min="0" max="9999" value="0" title="Current orders" style="width:48px;font-size:10.5px;padding:2px 5px;text-align:center;" />
                 <span class="mono-readout" style="font-size:10px;color:#64748b;">/</span>
                 <input id="wGroupGoalInput" type="number" min="1" max="9999" value="25" title="Target goal to unlock deal" style="width:48px;font-size:10.5px;padding:2px 5px;text-align:center;" />
               </div>
@@ -4907,8 +4911,8 @@
             <span class="module-grip-dots" title="Drag to reorder or move between Left &amp; Right Docks">⋮⋮</span>
             <span>Interactive LIVE Games</span>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" id="v34GameToggleLiveBtn" class="live-chat-act-btn" style="padding:2px 8px;font-size:10px;">Show Game</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="activeGameCountLabel" class="mono-readout" style="font-size:9.8px;color:#94a3b8;">0 / 1 ON AIR</span>
             <div class="module-ctrl-bar">
               <button type="button" class="mod-ctrl-btn" data-mod-action="swap" title="Move between Left and Right Dock">⇄</button>
               <button type="button" class="mod-ctrl-btn" data-mod-action="float" title="Float window">❐</button>
@@ -4917,51 +4921,134 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr;gap:5px;">
-          <select id="v34GameSelect" style="font-size:11px;padding:5px 7px;font-weight:700;">
-            <option value="climber_game" selected>1. Like-Climber -&gt; Auto Flash Sale</option>
-            <option value="filler_game">2. Share-Filler -&gt; Auto Group Deal</option>
-            <option value="tug_of_war">3. A vs. B Tug-of-War -&gt; Pin Winner</option>
-            <option value="ice_melt">4. Frost Block Reveal -&gt; Pin Next Drop</option>
-            <option value="conveyor">5. 24h Dispatch Conveyor -&gt; Flash Encore</option>
-            <option value="vault_dial">6. 3-Ring Titanium Vault -&gt; Bundle Deal</option>
-            <option value="spec_sprint">7. Spec Keyword Sprint -&gt; Group Deal</option>
-          </select>
+        <!-- Hidden select synced for backward-compatible script/API helpers -->
+        <select id="v34GameSelect" style="display:none;">
+          <option value="climber_game" selected>Like-Climber</option>
+          <option value="filler_game">Share-Filler</option>
+          <option value="tug_of_war">A vs. B Tug-of-War</option>
+          <option value="ice_melt">Frost Block Reveal</option>
+          <option value="conveyor">24h Dispatch Conveyor</option>
+          <option value="vault_dial">3-Ring Titanium Vault</option>
+          <option value="spec_sprint">Spec Keyword Sprint</option>
+        </select>
+
+        <!-- Tactile 2-Column MIDI Game Launchpad (G1-G7) -->
+        <div class="midi-pad-grid" id="v34GameMidiPadGrid" role="group" aria-label="Interactive Game MIDI Pads">
+          <div class="midi-pad-btn staged-pad" data-game-pad="climber_game" title="Click to stage • Click LIVE (or Alt+1 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G1</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="climber_game">LIVE</button>
+            </div>
+            <div class="midi-pad-name">Like-Climber</div>
+            <div class="midi-pad-sub" id="gamePadSub_climber_game">0 / 300 Likes</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_climber_game" style="width:0%;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="filler_game" title="Click to stage • Click LIVE (or Alt+2 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G2</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="filler_game">LIVE</button>
+            </div>
+            <div class="midi-pad-name">Share-Filler</div>
+            <div class="midi-pad-sub" id="gamePadSub_filler_game">0 / 15 Shares</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_filler_game" style="width:0%;background:#25f4ee;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="tug_of_war" title="Click to stage • Click LIVE (or Alt+3 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G3</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="tug_of_war">LIVE</button>
+            </div>
+            <div class="midi-pad-name">A vs. B Tug</div>
+            <div class="midi-pad-sub" id="gamePadSub_tug_of_war">0 vs 0 Votes</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_tug_of_war" style="width:50%;background:#c084fc;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="ice_melt" title="Click to stage • Click LIVE (or Alt+4 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G4</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="ice_melt">LIVE</button>
+            </div>
+            <div class="midi-pad-name">Frost Reveal</div>
+            <div class="midi-pad-sub" id="gamePadSub_ice_melt">0 / 120 Heat</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_ice_melt" style="width:0%;background:#38bdf8;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="conveyor" title="Click to stage • Click LIVE (or Alt+5 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G5</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="conveyor">LIVE</button>
+            </div>
+            <div class="midi-pad-name">24h Conveyor</div>
+            <div class="midi-pad-sub" id="gamePadSub_conveyor">0 / 9 Orders</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_conveyor" style="width:0%;background:#f59e0b;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="vault_dial" title="Click to stage • Click LIVE (or Alt+6 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G6</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="vault_dial">LIVE</button>
+            </div>
+            <div class="midi-pad-name">Titanium Vault</div>
+            <div class="midi-pad-sub" id="gamePadSub_vault_dial">0 / 12 Align</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_vault_dial" style="width:0%;background:#10b981;"></div></div>
+          </div>
+
+          <div class="midi-pad-btn" data-game-pad="spec_sprint" style="grid-column:span 2;" title="Click to stage • Click LIVE (or Alt+7 / MIDI) to send On Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">G7</span>
+              <button type="button" class="midi-pad-live-pill" data-toggle-game-pad="spec_sprint">LIVE</button>
+            </div>
+            <div class="midi-pad-name">Product Spec Keyword Sprint</div>
+            <div class="midi-pad-sub" id="gamePadSub_spec_sprint">0 / 10 Quiz ('24')</div>
+            <div class="midi-pad-meter-track"><div class="midi-pad-meter-fill" id="gamePadBar_spec_sprint" style="width:0%;background:#fde047;"></div></div>
+          </div>
+        </div>
+
+        <!-- Contextual Staged Game Inspector (Matches Stream Pads Staging Box) -->
+        <div class="staging-inspector-box">
+          <div class="staging-inspector-head" style="flex-wrap:wrap;row-gap:5px;">
+            <div style="display:flex;flex-direction:column;min-width:120px;flex:1;">
+              <span style="font-size:9px;font-weight:700;color:#25f4ee;letter-spacing:0.05em;white-space:nowrap;">STAGED GAME • MIDI PAD</span>
+              <span id="v34StagedGameTitle" style="font-size:11.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">G1. Like-Climber</span>
+            </div>
+            <button type="button" class="staging-take-btn" id="v34GameToggleLiveBtn">Send LIVE</button>
+          </div>
 
           <div id="v34SkinSelectWrap" style="display:flex;align-items:center;gap:5px;">
-            <span style="font-size:10px;color:#94a3b8;flex-shrink:0;">Visual Skin</span>
+            <span style="font-size:10px;color:#94a3b8;flex-shrink:0;">Skin</span>
             <select id="v34GameSkinSelect" style="font-size:10.5px;padding:4px 6px;flex:1;"></select>
           </div>
+
+          <div style="display:grid;grid-template-columns:1fr;gap:4px;">
+            <input id="v34GameHeadlineInput" type="text" value="ROOM ENERGY • FLASH DROP" placeholder="On-screen game headline..." style="font-size:10.8px;padding:4px 7px;" />
+
+            <div id="v34GameAbOptionsRow" style="display:none;grid-template-columns:1fr 1fr;gap:4px;">
+              <input id="v34GameOptAInput" type="text" value="A: #01 Matte Black" placeholder="Option A / Header..." style="font-size:10.5px;padding:4px 6px;" />
+              <input id="v34GameOptBInput" type="text" value="B: #02 Desert Sage" placeholder="Option B / Item..." style="font-size:10.5px;padding:4px 6px;" />
+            </div>
+
+            <div id="v34GameSprintRow" style="display:none;grid-template-columns:86px 1fr;gap:4px;">
+              <input id="v34GameSpecKwInput" type="text" value="24" title="Keyword viewers type in chat" placeholder="Chat key" style="font-size:10.5px;padding:4px 6px;text-align:center;" />
+              <input id="v34GameSpecDispInput" type="text" value="24 HOURS" placeholder="Center display text..." style="font-size:10.5px;padding:4px 6px;" />
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="font-size:10px;color:#adadb8;">Goal</span>
+              <input id="v34GameGoalInput" type="number" min="1" max="99999" value="300" style="width:52px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              <span style="font-size:10px;color:#adadb8;">SKU#</span>
+              <input id="v34GameSkuInput" type="text" value="1" style="width:28px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+            </div>
+            <div style="display:inline-flex;gap:3px;flex-shrink:0;">
+              <button type="button" id="v34GameBurstBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee;" title="Add +25% progress to test animations &amp; unlock">+25%</button>
+              <button type="button" id="v34GameResetBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;">Reset</button>
+            </div>
+          </div>
+
+          <div id="v34GameStatusReadout" class="mono-readout" style="font-size:9.8px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Staged • 0 / 300 Likes (0%)</div>
         </div>
-
-        <div style="display:grid;grid-template-columns:1fr;gap:4px;">
-          <input id="v34GameHeadlineInput" type="text" value="ROOM ENERGY • FLASH DROP" placeholder="On-screen game headline..." style="font-size:10.8px;padding:4px 7px;" />
-
-          <div id="v34GameAbOptionsRow" style="display:none;grid-template-columns:1fr 1fr;gap:4px;">
-            <input id="v34GameOptAInput" type="text" value="A: #01 Matte Black" placeholder="Option A / Header..." style="font-size:10.5px;padding:4px 6px;" />
-            <input id="v34GameOptBInput" type="text" value="B: #02 Desert Sage" placeholder="Option B / Item..." style="font-size:10.5px;padding:4px 6px;" />
-          </div>
-
-          <div id="v34GameSprintRow" style="display:none;grid-template-columns:86px 1fr;gap:4px;">
-            <input id="v34GameSpecKwInput" type="text" value="24" title="Keyword viewers type in chat" placeholder="Chat key" style="font-size:10.5px;padding:4px 6px;text-align:center;" />
-            <input id="v34GameSpecDispInput" type="text" value="24 HOURS" placeholder="Center display text..." style="font-size:10.5px;padding:4px 6px;" />
-          </div>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
-          <div style="display:inline-flex;align-items:center;gap:4px;">
-            <span style="font-size:10px;color:#adadb8;">Goal</span>
-            <input id="v34GameGoalInput" type="number" min="1" max="99999" value="300" style="width:52px;font-size:10.5px;padding:2px 4px;text-align:center;" />
-            <span style="font-size:10px;color:#adadb8;">SKU#</span>
-            <input id="v34GameSkuInput" type="text" value="1" style="width:28px;font-size:10.5px;padding:2px 4px;text-align:center;" />
-          </div>
-          <div style="display:inline-flex;gap:3px;flex-shrink:0;">
-            <button type="button" id="v34GameBurstBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee;" title="Add +25% progress to test animations &amp; unlock">+25%</button>
-            <button type="button" id="v34GameResetBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;">Reset</button>
-          </div>
-        </div>
-
-        <div id="v34GameStatusReadout" class="mono-readout" style="font-size:9.8px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Staged • 0 / 300 Likes (0%)</div>
         <div id="v34ComplianceGuardToast" style="display:none;font-size:9.5px;color:#fcd34d;line-height:1.25;">Sanitized label to stay 100% TikTok Shop compliant.</div>
 
         <details class="adv-drawer" style="margin-top:2px;">
@@ -8322,11 +8409,17 @@
 
       const audioOutputs = (devices || []).filter((d) => d.kind === "audiooutput");
       const sinkEl = document.getElementById("audioSinkSelect");
-      if (sinkEl && audioOutputs.length > 0) {
-        const curSink = sinkEl.value || localStorage.getItem("xl_preferred_sink_id") || "";
-        sinkEl.innerHTML = audioOutputs
-          .map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === curSink ? "selected" : ""}>${d.label || "Output " + (i + 1)}</option>`)
+      if (sinkEl) {
+        const savedSink = localStorage.getItem("xl_preferred_sink_id") || "";
+        const curSink = sinkEl.value || savedSink;
+        const optsHtml = [`<option value="" ${!curSink ? "selected" : ""}>Off (No Virtual Cable Loopback)</option>`]
+          .concat(
+            audioOutputs.map(
+              (d, i) => `<option value="${d.deviceId}" ${curSink && d.deviceId === curSink ? "selected" : ""}>${d.label || "Output " + (i + 1)}</option>`
+            )
+          )
           .join("");
+        sinkEl.innerHTML = optsHtml;
       }
       try {
         window.dispatchEvent(new Event("xl-devices-updated"));
@@ -8413,7 +8506,8 @@
               const savedVid = localStorage.getItem("xl_preferred_video_id");
               const explicitUserVid = localStorage.getItem("xl_user_explicit_cam");
               if (savedVid === "__none__") {
-                preferredVideoId = "__none__";
+                // Never trap startup on session-only Camera Off mode
+                try { localStorage.removeItem("xl_preferred_video_id"); } catch (e) {}
               } else if (savedVid) {
                 const matchedSaved = initialDevices.find((d) => d.kind === "videoinput" && d.deviceId === savedVid);
                 const hasRealPhysicalAlternative = initialDevices.some(
@@ -8449,7 +8543,6 @@
 
           if (visualFormat === "illustration" || preferredVideoId === "__none__") {
             if (preferredVideoId === "__none__") {
-              try { localStorage.setItem("xl_preferred_video_id", "__none__"); } catch (e) {}
               if (camSelect) camSelect.value = "__none__";
               if (quickCamSelect) quickCamSelect.value = "__none__";
               if (enableCamOverlay) enableCamOverlay.style.display = "none";
@@ -8719,7 +8812,7 @@
           const resolvedVidId = currentVSettings.deviceId || preferredVideoId || "";
           const resolvedAudId = currentASettings.deviceId || preferredAudioId || "";
 
-          if (resolvedVidId) {
+          if (resolvedVidId && resolvedVidId !== "__none__") {
             try {
               localStorage.setItem("xl_preferred_video_id", resolvedVidId);
               if (isExplicitUserChoice) {
@@ -8802,9 +8895,23 @@
       return runPromise;
     }
 
+    let activeVoiceGraphNodes = [];
+    function teardownPreviousVoiceGraphNodes() {
+      if (Array.isArray(activeVoiceGraphNodes) && activeVoiceGraphNodes.length > 0) {
+        activeVoiceGraphNodes.forEach((n) => {
+          if (n && typeof n.disconnect === "function") {
+            try { n.disconnect(); } catch (e) {}
+          }
+        });
+      }
+      activeVoiceGraphNodes = [];
+    }
+
     function setupStudioAudioChain(mediaStream) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // CRITICAL: Disconnect all previous microphone/monitor nodes before building new chain so old monitorGainNodes NEVER stay live in headphones!
+        teardownPreviousVoiceGraphNodes();
         const src = audioCtx.createMediaStreamSource(mediaStream);
 
         rawAnalyser = audioCtx.createAnalyser();
@@ -8879,8 +8986,28 @@
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 512;
         masteredDest = audioCtx.createMediaStreamDestination();
-        window.xlLiveBroadcastDest = audioCtx.createMediaStreamDestination();
+        if (!window.xlLiveBroadcastDest || window.xlLiveBroadcastDest.context !== audioCtx) {
+          window.xlLiveBroadcastDest = audioCtx.createMediaStreamDestination();
+        }
         window.xlAudioCtx = audioCtx;
+        activeVoiceGraphNodes = [
+          src,
+          rawAnalyser,
+          hpFilter,
+          mudFilter,
+          echoFilter,
+          honkFilter,
+          presenceFilter,
+          deEssFilter,
+          airFilter,
+          gainNode,
+          compressor,
+          safetyLimiter,
+          recSafetyLimiter,
+          recordGainNode,
+          monitorGainNode,
+          analyser
+        ];
         window.__xlStudioAudioNodes = {
           hpFilter,
           mudFilter,
@@ -8890,7 +9017,8 @@
           deEssFilter,
           airFilter,
           compressor,
-          masteredDest
+          masteredDest,
+          monitorGainNode
         };
 
         // 1. Clean high-headroom path to MediaRecorder (prevents double-EQ when FFmpeg masters the take)
@@ -8906,6 +9034,7 @@
             .createStudioNoiseGateNode(audioCtx)
             .then((gateWrap) => {
               if (gateWrap && gateWrap.inputNode && gateWrap.outputNode) {
+                activeVoiceGraphNodes.push(gateWrap.inputNode, gateWrap.outputNode);
                 try { src.disconnect(hpFilter); } catch (e) {}
                 src.connect(gateWrap.inputNode);
                 gateWrap.outputNode.connect(hpFilter);
@@ -8927,7 +9056,9 @@
         safetyLimiter.connect(analyser);
         safetyLimiter.connect(window.xlLiveBroadcastDest);
         safetyLimiter.connect(monitorGainNode);
-        monitorGainNode.connect(audioCtx.destination);
+        if (isMonitoringAudio) {
+          monitorGainNode.connect(audioCtx.destination);
+        }
 
         if (typeof window.attachMusicBusToAudioContext === "function") {
           window.attachMusicBusToAudioContext(audioCtx, window.xlLiveBroadcastDest);
@@ -9275,15 +9406,50 @@
       applyAudioMasteringParams();
     });
 
-    monitorAudioBtn.addEventListener("click", async () => {
-      if (!stream) await connectCameraAndMic();
-      if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
-      isMonitoringAudio = !isMonitoringAudio;
-      if (monitorGainNode) {
-        monitorGainNode.gain.value = isMonitoringAudio ? 1.0 : 0.0;
+    window.getStudioHeadphoneMonitor = () => Boolean(isMonitoringAudio);
+    window.setStudioHeadphoneMonitor = async function (nextOn) {
+      const targetOn = typeof nextOn === "boolean" ? nextOn : !isMonitoringAudio;
+      if (targetOn && !stream) {
+        await connectCameraAndMic().catch(() => {});
       }
-      monitorAudioBtn.classList.toggle("active-monitor", isMonitoringAudio);
-      monitorAudioBtn.textContent = isMonitoringAudio ? "Monitoring ON" : "Headphone Monitor";
+      if (targetOn && audioCtx && audioCtx.state === "suspended") {
+        await audioCtx.resume().catch(() => {});
+      }
+      isMonitoringAudio = targetOn;
+      if (monitorGainNode && audioCtx) {
+        monitorGainNode.gain.value = isMonitoringAudio ? 1.0 : 0.0;
+        try { monitorGainNode.disconnect(); } catch (e) {}
+        if (isMonitoringAudio) {
+          try { monitorGainNode.connect(audioCtx.destination); } catch (e) {}
+        }
+      }
+      // If turning monitor OFF, also silence any non-VB-Cable speaker/headphone loopback on sinkRoutingAudioEl!
+      if (!isMonitoringAudio && window.__xlSinkRoutingAudioEl) {
+        const sinkSel = document.getElementById("audioSinkSelect");
+        const selOpt = sinkSel && sinkSel.selectedOptions && sinkSel.selectedOptions[0];
+        const selLabel = (selOpt && selOpt.textContent) || "";
+        if (!/vb-audio|cable input|virtual audio/i.test(selLabel)) {
+          try {
+            window.__xlSinkRoutingAudioEl.pause();
+            window.__xlSinkRoutingAudioEl.muted = true;
+            window.__xlSinkRoutingAudioEl.srcObject = null;
+          } catch (e) {}
+          if (sinkSel) sinkSel.value = "";
+          try { localStorage.removeItem("xl_preferred_sink_id"); } catch (e) {}
+        }
+      }
+      if (monitorAudioBtn) {
+        monitorAudioBtn.classList.toggle("active-monitor", isMonitoringAudio);
+        monitorAudioBtn.textContent = isMonitoringAudio ? "Monitoring ON (Click to Mute)" : "Headphone Monitor: OFF";
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("xl-monitor-changed", { detail: { enabled: isMonitoringAudio } }));
+      } catch (e) {}
+      return isMonitoringAudio;
+    };
+
+    monitorAudioBtn.addEventListener("click", () => {
+      window.setStudioHeadphoneMonitor();
     });
 
     // ============================================================================
@@ -11580,18 +11746,30 @@
         });
       }
 
-      // Virtual Audio Output Routing (setSinkId for VB-Cable / Headphones)
+      // Virtual Audio Output Routing (setSinkId for VB-Cable / Virtual Broadcast Cables)
       const sinkRoutingAudioEl = new Audio();
-      sinkRoutingAudioEl.autoplay = true;
+      sinkRoutingAudioEl.autoplay = false;
+      sinkRoutingAudioEl.muted = true;
+      window.__xlSinkRoutingAudioEl = sinkRoutingAudioEl;
       if (audioSinkSelect) {
         audioSinkSelect.addEventListener("change", async () => {
           const sinkId = audioSinkSelect.value || "";
+          if (!sinkId) {
+            try { localStorage.removeItem("xl_preferred_sink_id"); } catch (e) {}
+            try {
+              sinkRoutingAudioEl.pause();
+              sinkRoutingAudioEl.muted = true;
+              sinkRoutingAudioEl.srcObject = null;
+            } catch (e) {}
+            return;
+          }
           try { localStorage.setItem("xl_preferred_sink_id", sinkId); } catch (e) {}
           if (typeof sinkRoutingAudioEl.setSinkId === "function" && window.xlLiveBroadcastDest) {
             try {
               sinkRoutingAudioEl.srcObject = window.xlLiveBroadcastDest.stream;
               await sinkRoutingAudioEl.setSinkId(sinkId);
-              if (sinkId) await sinkRoutingAudioEl.play().catch(() => {});
+              sinkRoutingAudioEl.muted = false;
+              await sinkRoutingAudioEl.play().catch(() => {});
             } catch (e) {}
           }
         });
@@ -12042,7 +12220,7 @@
       let activeWidgets = [];
       let widgetAutoHideTimers = {};
       let flashDealEndsAtMs = performance.now() + 180000;
-      let groupDealCount = 18;
+      let groupDealCount = 0;
       let groupDealGoal = 25;
       let groupDealStepSize = 25;
       let groupDealUnlocked = false;
@@ -12052,8 +12230,8 @@
       let groupDealBonusArrowEndsAtMs = 0;
       let groupDealNextTierTimer = null;
       let hostUnlockCueTimer = null;
-      let voteACount = 12;
-      let voteBCount = 9;
+      let voteACount = 0;
+      let voteBCount = 0;
 
       const activeWidgetCountLabel = document.getElementById("activeWidgetCountLabel");
       const wGroupCountInput = document.getElementById("wGroupCountInput");
@@ -12343,6 +12521,15 @@
             activeWidgets.shift();
           }
           activeWidgets.push(id);
+          if (id === "group_deal") {
+            groupRoundBaselineOrders = lastSeenLiveOrdersTotal;
+            if (!groupOffsetTouchedByUser) {
+              groupManualOffset = 0;
+              groupDealCount = 0;
+              groupDealUnlocked = false;
+              groupDealClaimActive = false;
+            }
+          }
         }
         if (id === "flash_timer") {
           flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
@@ -12973,6 +13160,8 @@
 
       function processIncomingLiveChatVote(chatItem) {
         if (!chatItem || !chatItem.comment) return;
+        // Only tally live chat votes into Stream Pad 3 when A vs. B Vote pad is actually ON AIR
+        if (!activeWidgets.includes("ab_vote")) return;
         const voterId = String(chatItem.uniqueId || chatItem.nickname || "").toLowerCase();
         if (voterId && votedUsersRoundSet.has(voterId)) return;
 
@@ -13084,32 +13273,29 @@
             return;
           }
 
-          // 1. Live Orders -> Group Deal Unlock Auto-Sync
+          // 1. Live Orders -> Group Deal Unlock Auto-Sync (ONLY while Group Deal pad is actively ON AIR!)
           if (tel.connected && typeof tel.ordersTotal === "number") {
-            if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupRoundBaselineOrders === 0 && !groupOffsetTouchedByUser) {
-              // First live sync snapshot (only when user hasn't manually set a custom starting count)
-              if (tel.ordersTotal < groupDealGoal) {
-                groupRoundBaselineOrders = 0;
-                groupManualOffset = 0;
-              } else {
+            if (!activeWidgets.includes("group_deal")) {
+              // Keep baseline synced quietly so Group Deal & Flash Timer NEVER auto-activate while Off Air
+              lastSeenLiveOrdersTotal = tel.ordersTotal;
+              if (!groupOffsetTouchedByUser) {
                 groupRoundBaselineOrders = tel.ordersTotal;
-                groupManualOffset = 0;
               }
-            } else if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupOffsetTouchedByUser) {
-              // Preserve user's custom count as baseline so only NEW orders increment from here
-              groupRoundBaselineOrders = tel.ordersTotal;
-              groupManualOffset = groupDealCount;
-            }
-            lastSeenLiveOrdersTotal = tel.ordersTotal;
-            const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
-            const nextCount = Math.max(0, liveDelta + groupManualOffset);
-            if (nextCount !== groupDealCount) {
-              const wasUnlocked = groupDealUnlocked;
-              groupDealCount = Math.min(groupDealGoal, nextCount);
-              if (groupDealCount >= groupDealGoal && !wasUnlocked) {
-                triggerGroupDealCompleted();
-              } else {
-                syncWidgetButtonsUI();
+            } else {
+              if (lastSeenLiveOrdersTotal === 0 && tel.ordersTotal > 0 && groupRoundBaselineOrders === 0) {
+                groupRoundBaselineOrders = tel.ordersTotal;
+              }
+              lastSeenLiveOrdersTotal = tel.ordersTotal;
+              const liveDelta = Math.max(0, lastSeenLiveOrdersTotal - groupRoundBaselineOrders);
+              const nextCount = Math.max(0, liveDelta + groupManualOffset);
+              if (nextCount !== groupDealCount) {
+                const wasUnlocked = groupDealUnlocked;
+                groupDealCount = Math.min(groupDealGoal, nextCount);
+                if (groupDealCount >= groupDealGoal && !wasUnlocked) {
+                  triggerGroupDealCompleted();
+                } else {
+                  syncWidgetButtonsUI();
+                }
               }
             }
           }

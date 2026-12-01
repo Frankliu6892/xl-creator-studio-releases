@@ -420,14 +420,17 @@ async function createWindow() {
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadURL(STUDIO_URL);
 
-  // Automatically connect camera & studio audio on startup (respecting saved Camera-Off OBS mode)
+  // Automatically connect physical camera & studio audio on startup (clear stale session-only __none__ Camera-Off flag)
   mainWindow.webContents.on("did-finish-load", () => {
     mainWindow.webContents
       .executeJavaScript(
         `if (typeof connectCameraAndMic === "function") {
-          var _savedVid = "";
-          try { _savedVid = localStorage.getItem("xl_preferred_video_id") || ""; } catch (e) {}
-          connectCameraAndMic(undefined, _savedVid === "__none__" ? "__none__" : undefined, false).catch(function() {});
+          try {
+            if (localStorage.getItem("xl_preferred_video_id") === "__none__") {
+              localStorage.removeItem("xl_preferred_video_id");
+            }
+          } catch (e) {}
+          connectCameraAndMic(undefined, undefined, false).catch(function() {});
         }`
       )
       .catch(() => {});

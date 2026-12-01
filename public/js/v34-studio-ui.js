@@ -65,6 +65,19 @@
     }, 4500);
   };
 
+  const GAME_PAD_ORDER = [
+    { id: "climber_game", keycap: "G1", shortTitle: "Like-Climber" },
+    { id: "filler_game", keycap: "G2", shortTitle: "Share-Filler" },
+    { id: "tug_of_war", keycap: "G3", shortTitle: "A vs. B Tug" },
+    { id: "ice_melt", keycap: "G4", shortTitle: "Frost Reveal" },
+    { id: "conveyor", keycap: "G5", shortTitle: "24h Conveyor" },
+    { id: "vault_dial", keycap: "G6", shortTitle: "Titanium Vault" },
+    { id: "spec_sprint", keycap: "G7", shortTitle: "Spec Keyword Sprint" }
+  ];
+
+  const activeGameCountLabel = document.getElementById("activeGameCountLabel");
+  const stagedGameTitleEl = document.getElementById("v34StagedGameTitle");
+
   function syncGameInspectorUI() {
     const gid = games.getStagedGameId();
     const activeId = games.getActiveGameId();
@@ -73,6 +86,60 @@
     if (!spec || !st) return;
 
     if (gameSelectEl && gameSelectEl.value !== gid) gameSelectEl.value = gid;
+
+    // Update header ON AIR counter + all 7 Tactile MIDI Game Pads (G1-G7)
+    if (activeGameCountLabel) {
+      activeGameCountLabel.textContent = activeId ? "1 / 1 ON AIR" : "0 / 1 ON AIR";
+      activeGameCountLabel.style.color = activeId ? "#fe2c55" : "#94a3b8";
+    }
+    const stagedMeta = GAME_PAD_ORDER.find((m) => m.id === gid) || GAME_PAD_ORDER[0];
+    if (stagedGameTitleEl) {
+      stagedGameTitleEl.textContent = `${stagedMeta.keycap}. ${spec.name}`;
+    }
+
+    GAME_PAD_ORDER.forEach((meta) => {
+      const padEl = document.querySelector(`[data-game-pad="${meta.id}"]`);
+      const pillEl = document.querySelector(`[data-toggle-game-pad="${meta.id}"]`);
+      const subEl = document.getElementById(`gamePadSub_${meta.id}`);
+      const barEl = document.getElementById(`gamePadBar_${meta.id}`);
+      const gSpec = games.catalog[meta.id];
+      const gState = games.getGameState(meta.id);
+      const padIsLive = activeId === meta.id;
+      const padIsStaged = gid === meta.id;
+
+      if (padEl) {
+        padEl.classList.toggle("staged-pad", padIsStaged);
+        padEl.classList.toggle("live-pad", padIsLive);
+      }
+      if (pillEl) {
+        pillEl.textContent = padIsLive ? "ON AIR" : "LIVE";
+        pillEl.style.background = padIsLive ? "#fe2c55" : "";
+        pillEl.style.borderColor = padIsLive ? "#ff6b8b" : "";
+        pillEl.style.color = padIsLive ? "#ffffff" : "";
+      }
+      if (gSpec && gState && gState.params) {
+        const gp = gState.params;
+        if (meta.id === "tug_of_war") {
+          const va = Number(gp.votesA) || 0;
+          const vb = Number(gp.votesB) || 0;
+          const goal = Math.max(1, Number(gp.targetGoal) || 12);
+          const pct = Math.max(5, Math.min(95, Math.round((0.5 + (vb - va) / (goal * 2)) * 100)));
+          if (subEl) subEl.textContent = `A: ${va} vs B: ${vb}`;
+          if (barEl) barEl.style.width = `${pct}%`;
+        } else {
+          const cur = Math.round(Number(gp.currentVal) || 0);
+          const goal = Math.max(1, Number(gp.targetGoal) || 10);
+          const pct = Math.max(0, Math.min(100, Math.round((cur / goal) * 100)));
+          if (subEl) {
+            subEl.textContent =
+              meta.id === "spec_sprint"
+                ? `${cur} / ${goal} Quiz ('${gp.specKeyword || "24"}')`
+                : `${cur} / ${goal} ${gSpec.metricLabel}`;
+          }
+          if (barEl) barEl.style.width = `${pct}%`;
+        }
+      }
+    });
 
     // Populate visual skins if > 1 skin
     if (skinWrapEl && skinSelectEl) {
@@ -93,8 +160,11 @@
 
     const isLive = activeId === gid;
     if (toggleLiveBtn) {
-      toggleLiveBtn.textContent = isLive ? "On Air" : "Show Game";
-      toggleLiveBtn.classList.toggle("on-air-q", isLive);
+      toggleLiveBtn.textContent = isLive ? "Take Off Air" : "Send LIVE";
+      toggleLiveBtn.classList.toggle("is-on-air", isLive);
+      toggleLiveBtn.style.background = isLive ? "rgba(254, 44, 85, 0.22)" : "";
+      toggleLiveBtn.style.borderColor = isLive ? "#fe2c55" : "";
+      toggleLiveBtn.style.color = isLive ? "#ffffff" : "";
     }
 
     const p = st.params || {};
@@ -142,13 +212,54 @@
     gameSelectEl.addEventListener("change", () => {
       const next = gameSelectEl.value;
       games.setStagedGameId(next);
-      if (games.getActiveGameId()) {
-        games.setActiveGame(next, true);
-      }
       syncGameInspectorUI();
       if (typeof window.xlPersistGamesToProfile === "function") window.xlPersistGamesToProfile();
     });
   }
+
+  // Tactile MIDI Game Pads: Click body = Stage | Click LIVE pill / Double-click / Alt+1..7 = Toggle On Air
+  document.querySelectorAll("[data-game-pad]").forEach((pad) => {
+    pad.addEventListener("click", (e) => {
+      if (e.target.closest("[data-toggle-game-pad]")) return;
+      const gid = pad.getAttribute("data-game-pad");
+      games.setStagedGameId(gid);
+      syncGameInspectorUI();
+      if (typeof window.xlPersistGamesToProfile === "function") window.xlPersistGamesToProfile();
+    });
+    pad.addEventListener("dblclick", (e) => {
+      if (e.target.closest("[data-toggle-game-pad]")) return;
+      const gid = pad.getAttribute("data-game-pad");
+      games.setStagedGameId(gid);
+      games.toggleGame(gid);
+      syncGameInspectorUI();
+      if (typeof window.xlPersistGamesToProfile === "function") window.xlPersistGamesToProfile();
+    });
+  });
+
+  document.querySelectorAll("[data-toggle-game-pad]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const gid = btn.getAttribute("data-toggle-game-pad");
+      games.setStagedGameId(gid);
+      games.toggleGame(gid);
+      syncGameInspectorUI();
+      if (typeof window.xlPersistGamesToProfile === "function") window.xlPersistGamesToProfile();
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)) return;
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    const m = String(e.code || "").match(/^(?:Digit|Numpad)([1-7])$/);
+    if (!m) return;
+    const entry = GAME_PAD_ORDER[parseInt(m[1], 10) - 1];
+    if (!entry) return;
+    e.preventDefault();
+    games.setStagedGameId(entry.id);
+    games.toggleGame(entry.id);
+    syncGameInspectorUI();
+  });
 
   if (skinSelectEl) {
     skinSelectEl.addEventListener("change", () => {
