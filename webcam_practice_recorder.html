@@ -3238,7 +3238,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.1</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.2</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -7909,7 +7909,7 @@
       } catch (e) {}
     }
 
-    const VIRTUAL_OR_PHONE_CAM_RE = /windows virtual camera|virtual|obs|vcam|phone link|pixel|iphone|galaxy|android|continuity|droidcam|iriun|camo|epoccam|ndi|snap camera|manycam|xsplit/i;
+    const VIRTUAL_OR_PHONE_CAM_RE = /windows virtual camera|virtual|lsvcam|bytecast|tiktok|obs|vcam|phone link|pixel|iphone|galaxy|android|continuity|droidcam|iriun|camo|epoccam|ndi|snap camera|manycam|xsplit/i;
     const DSLR_CAPTURE_CAM_RE = /canon|eos|sony|nikon|fuji|panasonic|lumix|cam link|elgato|capture|hdmi|blackmagic/i;
 
     function sortPhysicalCamerasFirst(videoInputs) {
@@ -7981,6 +7981,41 @@
     }
 
     let cameraConnectInFlight = null;
+    let latestCameraReqSeq = 0;
+
+    function getUserMediaWithTimeout(constraints, timeoutMs = 3800) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const tErr = new Error("Camera hardware or security prompt timed out");
+          tErr.name = "TimeoutError";
+          reject(tErr);
+        }, timeoutMs);
+
+        navigator.mediaDevices
+          .getUserMedia(constraints)
+          .then((mediaStream) => {
+            clearTimeout(timer);
+            if (settled) {
+              // Timed out or superseded earlier — release tracks immediately so hardware never stays locked
+              try {
+                mediaStream.getTracks().forEach((t) => t.stop());
+              } catch (e) {}
+              return;
+            }
+            settled = true;
+            resolve(mediaStream);
+          })
+          .catch((err) => {
+            clearTimeout(timer);
+            if (settled) return;
+            settled = true;
+            reject(err);
+          });
+      });
+    }
 
     function populateDeviceDropdowns(devices, activeVideoLabel, activeVideoId, activeAudioLabel, activeAudioId) {
       const rawVideoInputs = (devices || []).filter((d) => d.kind === "videoinput");
@@ -8057,14 +8092,23 @@
       });
     }
 
+    let autoRecoveryRetryTimer = null;
+
     async function connectCameraAndMic(preferredAudioId, preferredVideoId, isExplicitUserChoice = false) {
-      if (cameraConnectInFlight) {
-        if (!preferredAudioId && !preferredVideoId && !isExplicitUserChoice) {
-          return cameraConnectInFlight;
-        }
-        await cameraConnectInFlight.catch(() => {});
+      // Deduplicate identical automatic boot calls, NEVER block an explicit user camera/mic selection behind a hung background scan!
+      if (cameraConnectInFlight && !preferredAudioId && !preferredVideoId && !isExplicitUserChoice) {
+        return cameraConnectInFlight;
       }
-      cameraConnectInFlight = (async () => {
+
+      if (autoRecoveryRetryTimer) {
+        clearTimeout(autoRecoveryRetryTimer);
+        autoRecoveryRetryTimer = null;
+      }
+
+      const reqSeq = ++latestCameraReqSeq;
+      const isSuperseded = () => reqSeq !== latestCameraReqSeq;
+
+      const runPromise = (async () => {
         try {
           // If no specific device switch was requested and we already have a live stream, just ensure playback & hide overlay
           const hasLiveVideo = stream && stream.getVideoTracks().some((t) => t.readyState === "live");
@@ -8089,20 +8133,22 @@
             statusPrompt.textContent = "CONNECTING • Initializing webcam & studio microphone...";
           }
 
-          // Release existing stream and wait 180ms so Windows USB UVC driver releases the hardware handle cleanly
+          // Release existing stream and wait 160ms so Windows USB UVC driver releases the hardware handle cleanly
           if (stream) {
             try {
               if (rawVideo) rawVideo.srcObject = null;
               stream.getTracks().forEach((t) => t.stop());
             } catch (e) {}
             stream = null;
-            await new Promise((r) => setTimeout(r, 180));
+            await new Promise((r) => setTimeout(r, 160));
           }
+          if (isSuperseded()) return;
 
-          // Enumerate devices BEFORE getUserMedia so dropdowns are always populated and physical cameras are prioritized
+          // Enumerate devices BEFORE getUserMedia so dropdowns are populated and physical cameras are prioritized
           let initialDevices = [];
           try {
             initialDevices = await navigator.mediaDevices.enumerateDevices();
+            if (isSuperseded()) return;
             if (!preferredVideoId) {
               const savedVid = localStorage.getItem("xl_preferred_video_id");
               const explicitUserVid = localStorage.getItem("xl_user_explicit_cam");
@@ -8125,7 +8171,9 @@
                 preferredAudioId = savedAud;
               }
             }
-            populateDeviceDropdowns(initialDevices, "", preferredVideoId || "", "", preferredAudioId || "");
+            if (!isExplicitUserChoice) {
+              populateDeviceDropdowns(initialDevices, "", preferredVideoId || "", "", preferredAudioId || "");
+            }
           } catch (e) {}
 
           const audioConstraints = preferredAudioId
@@ -8141,10 +8189,14 @@
               if (statusPrompt && !isRunning) statusPrompt.textContent = "Camera Off • Mic & Prompter Ready";
             }
             try {
-              stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints });
+              const audS = await getUserMediaWithTimeout({ video: false, audio: audioConstraints }, 3500);
+              if (isSuperseded()) { audS.getTracks().forEach((t) => t.stop()); return; }
+              stream = audS;
             } catch (audErr) {
               try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+                const audS2 = await getUserMediaWithTimeout({ video: false, audio: true }, 3500);
+                if (isSuperseded()) { audS2.getTracks().forEach((t) => t.stop()); return; }
+                stream = audS2;
               } catch (audErr2) {}
             }
           } else {
@@ -8152,51 +8204,78 @@
 
             const videoInputs = initialDevices.filter((d) => d.kind === "videoinput" && d.deviceId);
             const sortedInputs = sortPhysicalCamerasFirst(videoInputs);
+            const physicalOnlyInputs = sortedInputs.filter((d) => !VIRTUAL_OR_PHONE_CAM_RE.test(d.label || ""));
 
+            // CRITICAL:
+            // 1) When the user explicitly selects a camera, try ONLY that camera (never hijack their dropdown to OBS/ByteCast!).
+            // 2) On automatic boot, try ONLY physical hardware cameras if any exist so inactive DirectShow virtual cameras
+            //    (LSVCam, ByteCast VirtualCamera1-4, OBS Virtual Camera) never hang Chromium while Norton SafeCam / UVC initializes!
             const candidateVideoIds = [];
-            if (preferredVideoId) candidateVideoIds.push(preferredVideoId);
-            for (const c of sortedInputs) {
-              if (!candidateVideoIds.includes(c.deviceId)) candidateVideoIds.push(c.deviceId);
+            if (isExplicitUserChoice && preferredVideoId) {
+              candidateVideoIds.push(preferredVideoId);
+            } else {
+              if (preferredVideoId) {
+                const prefObj = videoInputs.find((d) => d.deviceId === preferredVideoId);
+                const prefIsVirt = prefObj && VIRTUAL_OR_PHONE_CAM_RE.test(prefObj.label || "");
+                if (!prefIsVirt || physicalOnlyInputs.length === 0) {
+                  candidateVideoIds.push(preferredVideoId);
+                }
+              }
+              const autoPool = physicalOnlyInputs.length > 0 ? physicalOnlyInputs : sortedInputs.slice(0, 2);
+              for (const c of autoPool) {
+                if (!candidateVideoIds.includes(c.deviceId)) candidateVideoIds.push(c.deviceId);
+              }
             }
 
             let videoStream = null;
             let lastVideoError = null;
+            const gumTimeoutMs = isExplicitUserChoice ? 4500 : 3200;
 
-            // Try up to 2 passes (handles brief USB webcam warm-up / release timing)
             for (let pass = 0; pass < 2 && !videoStream; pass++) {
+              if (isSuperseded()) return;
               if (pass > 0) {
-                await new Promise((r) => setTimeout(r, 350));
+                await new Promise((r) => setTimeout(r, 260));
               }
               for (const vidId of candidateVideoIds) {
-                try {
-                  videoStream = await navigator.mediaDevices.getUserMedia({
-                    video: { deviceId: { exact: vidId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                    audio: false
-                  });
-                  break;
-                } catch (e1) {
-                  lastVideoError = e1;
+                if (isSuperseded()) return;
+                const constraintVariants = [
+                  { deviceId: { exact: vidId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                  { deviceId: { exact: vidId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                  { deviceId: { exact: vidId } }
+                ];
+                for (const vConstraint of constraintVariants) {
+                  if (isSuperseded()) return;
                   try {
-                    videoStream = await navigator.mediaDevices.getUserMedia({
-                      video: { deviceId: { exact: vidId } },
-                      audio: false
-                    });
+                    const vs = await getUserMediaWithTimeout({ video: vConstraint, audio: false }, gumTimeoutMs);
+                    if (isSuperseded()) {
+                      vs.getTracks().forEach((t) => t.stop());
+                      return;
+                    }
+                    videoStream = vs;
                     break;
-                  } catch (e2) {
-                    lastVideoError = e2;
+                  } catch (vErr) {
+                    lastVideoError = vErr;
+                    // If permission/antivirus blocked or device timed out, don't repeat 3 resolution variants on the same pass
+                    if (/NotAllowedError|PermissionDeniedError|TimeoutError|NotReadableError|TrackStartError/i.test(String(vErr && vErr.name))) {
+                      break;
+                    }
                   }
                 }
+                if (videoStream) break;
               }
-              if (!videoStream) {
+
+              // Generic fallback ONLY on auto-boot when enumerateDevices had empty deviceIds before first permission grant
+              if (!videoStream && !isExplicitUserChoice && candidateVideoIds.length === 0) {
                 try {
-                  videoStream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" },
-                    audio: false
-                  });
+                  const vsGen = await getUserMediaWithTimeout({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" }, audio: false }, gumTimeoutMs);
+                  if (isSuperseded()) { vsGen.getTracks().forEach((t) => t.stop()); return; }
+                  videoStream = vsGen;
                 } catch (e3) {
                   lastVideoError = e3;
                   try {
-                    videoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    const vsAny = await getUserMediaWithTimeout({ video: true, audio: false }, gumTimeoutMs);
+                    if (isSuperseded()) { vsAny.getTracks().forEach((t) => t.stop()); return; }
+                    videoStream = vsAny;
                   } catch (e4) {
                     lastVideoError = e4;
                   }
@@ -8206,29 +8285,39 @@
 
             let audioStream = null;
             try {
-              audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints });
+              const as1 = await getUserMediaWithTimeout({ video: false, audio: audioConstraints }, 3000);
+              if (isSuperseded()) {
+                if (videoStream) videoStream.getTracks().forEach((t) => t.stop());
+                as1.getTracks().forEach((t) => t.stop());
+                return;
+              }
+              audioStream = as1;
             } catch (aErr1) {
               try {
-                audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+                const as2 = await getUserMediaWithTimeout({ video: false, audio: true }, 3000);
+                if (isSuperseded()) {
+                  if (videoStream) videoStream.getTracks().forEach((t) => t.stop());
+                  as2.getTracks().forEach((t) => t.stop());
+                  return;
+                }
+                audioStream = as2;
               } catch (aErr2) {}
             }
 
             if (!videoStream) {
-              // Graceful OBS Camera-Lock Fallback: keep Mic-Only Teleprompter & -14 LUFS active instead of failing!
+              // Keep audio active if mic succeeded, preserve the user's chosen camera in dropdown, AND keep Click-to-Retry visible!
               if (audioStream) {
                 stream = audioStream;
-                if (enableCamOverlay) enableCamOverlay.style.display = "none";
-                if (statusPrompt && !isRunning) statusPrompt.textContent = "Camera Busy • Mic & Prompter Ready";
-                setupAudioMastering(stream);
-                return;
+                setupStudioAudioChain(stream);
+              }
+              const targetKeepId = preferredVideoId || (physicalOnlyInputs[0] && physicalOnlyInputs[0].deviceId) || "";
+              if (targetKeepId && initialDevices.length > 0) {
+                populateDeviceDropdowns(initialDevices, "", targetKeepId, "", preferredAudioId || "");
               }
               throw lastVideoError || new Error("No available webcam stream");
             }
 
-            // Post-Permission Real-Label & Standby-Screen Guard:
-            // On first boot (before getUserMedia), Chromium hides device labels so Windows 11 may hand back
-            // "Pixel 7 Pro (Windows Virtual Camera)" (device[0], showing a black phone+i standby screen) instead of the real webcam.
-            // Now that getUserMedia unlocked real labels, automatically switch to a live physical webcam unless the user explicitly chose this device!
+            // Post-Permission Real-Label & Standby-Screen Guard (Auto-boot only)
             if (!isExplicitUserChoice) {
               try {
                 const unlockedDevs = await navigator.mediaDevices.enumerateDevices();
@@ -8249,23 +8338,26 @@
                   }
                 }
 
-                if (shouldSwitchToPhysical) {
+                if (shouldSwitchToPhysical && !isSuperseded()) {
                   for (const physCam of physicalAlternatives) {
                     let altStream = null;
                     try {
-                      altStream = await navigator.mediaDevices.getUserMedia({
-                        video: { deviceId: { exact: physCam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                        audio: false
-                      });
+                      altStream = await getUserMediaWithTimeout(
+                        { video: { deviceId: { exact: physCam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+                        3200
+                      );
                     } catch (eAlt1) {
                       try {
-                        altStream = await navigator.mediaDevices.getUserMedia({
-                          video: { deviceId: { exact: physCam.deviceId } },
-                          audio: false
-                        });
+                        altStream = await getUserMediaWithTimeout({ video: { deviceId: { exact: physCam.deviceId } }, audio: false }, 3200);
                       } catch (eAlt2) {}
                     }
                     if (altStream) {
+                      if (isSuperseded()) {
+                        altStream.getTracks().forEach((t) => t.stop());
+                        videoStream.getTracks().forEach((t) => t.stop());
+                        if (audioStream) audioStream.getTracks().forEach((t) => t.stop());
+                        return;
+                      }
                       const altHasPic = physicalAlternatives.length > 1 ? await probeVideoStreamHasLivePicture(altStream) : true;
                       try { videoStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
                       videoStream = altStream;
@@ -8277,9 +8369,8 @@
               } catch (eGuard) {}
             }
 
-            // Hardware-agnostic silent-dongle check: if no explicit mic was selected and the system default mic is outputting 0.0 digital silence,
-            // scan all available audio input devices and switch to the first microphone with a live non-zero signal floor.
-            if (audioStream && !preferredAudioId) {
+            // Hardware-agnostic silent-dongle check on default mic
+            if (audioStream && !preferredAudioId && !isSuperseded()) {
               try {
                 const probeStreamPeak = async (testStream) => {
                   const pCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -8309,11 +8400,12 @@
                     (d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications" && d.deviceId !== curDevId
                   );
                   for (const cand of audioInputs) {
+                    if (isSuperseded()) break;
                     try {
-                      const candStream = await navigator.mediaDevices.getUserMedia({
-                        video: false,
-                        audio: { deviceId: { exact: cand.deviceId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 }
-                      });
+                      const candStream = await getUserMediaWithTimeout(
+                        { video: false, audio: { deviceId: { exact: cand.deviceId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 } },
+                        2500
+                      );
                       const candPeak = await probeStreamPeak(candStream);
                       if (candPeak >= 0.0004) {
                         audioStream.getTracks().forEach((t) => t.stop());
@@ -8328,11 +8420,19 @@
               } catch (e) {}
             }
 
+            if (isSuperseded()) {
+              videoStream.getTracks().forEach((t) => t.stop());
+              if (audioStream) audioStream.getTracks().forEach((t) => t.stop());
+              return;
+            }
+
             const combinedTracks = [
               ...videoStream.getVideoTracks(),
               ...(audioStream ? audioStream.getAudioTracks() : [])
             ];
             stream = new MediaStream(combinedTracks);
+            rawVideo.muted = true;
+            rawVideo.playsInline = true;
             rawVideo.srcObject = stream;
             await rawVideo.play().catch(() => {});
           }
@@ -8341,6 +8441,7 @@
           remotePreviewImg.style.display = "none";
 
           const devices = await navigator.mediaDevices.enumerateDevices();
+          if (isSuperseded()) return;
           const currentVTrack = stream ? stream.getVideoTracks()[0] : null;
           const currentATrack = stream ? stream.getAudioTracks()[0] : null;
           const currentVSettings = currentVTrack && currentVTrack.getSettings ? currentVTrack.getSettings() : {};
@@ -8383,29 +8484,44 @@
             statusPrompt.textContent = `STANDBY • ${camName} & Studio Audio Connected`;
           }
         } catch (err) {
+          if (isSuperseded()) return;
           enableCamOverlay.style.display = "flex";
-          const errName = (err && err.name) || "CameraError";
-          const isBusy = /NotReadableError|TrackStartError/i.test(errName);
+          const errName = String((err && err.name) || "CameraError");
+          const isBlockedOrBusy = /NotReadableError|TrackStartError|NotAllowedError|PermissionDeniedError|TimeoutError/i.test(errName);
           if (enableOverlayTitle) {
-            enableOverlayTitle.textContent = isBusy
-              ? "Camera Busy — Click to Retry"
+            enableOverlayTitle.textContent = isBlockedOrBusy
+              ? "Camera Blocked or Busy — Click to Retry"
               : "Enable Camera & Studio Audio";
           }
           if (enableOverlaySub) {
-            enableOverlaySub.textContent = isBusy
-              ? "Close any other app using your webcam, then click here to connect"
+            enableOverlaySub.textContent = isBlockedOrBusy
+              ? "Click 'Allow' in Norton SafeCam / Windows Camera Privacy, or close other camera apps"
               : "Click to connect Webcam & Microphone";
           }
           if (statusPrompt) {
-            statusPrompt.textContent = isBusy
-              ? "CAMERA BUSY • Another app is holding the webcam. Close it and click 'Camera Busy — Click to Retry'."
+            statusPrompt.textContent = isBlockedOrBusy
+              ? "CAMERA BLOCKED / BUSY • Allow XL Creator Studio in Norton SafeCam / Windows Privacy, then click Retry"
               : "Click 'Enable Camera & Studio Audio' on the preview screen to connect.";
           }
+          // Auto-recover 3.2s later if the user just clicked "Allow" on Norton SafeCam / Windows privacy prompt!
+          if (isBlockedOrBusy && (!camSelect || camSelect.value !== "__none__")) {
+            autoRecoveryRetryTimer = setTimeout(() => {
+              const hasVidNow = stream && stream.getVideoTracks().some((t) => t.readyState === "live");
+              if (!hasVidNow && (!camSelect || camSelect.value !== "__none__")) {
+                const retryCamId = (camSelect && camSelect.value && camSelect.value !== "__none__") ? camSelect.value : preferredVideoId;
+                connectCameraAndMic(micSelect && micSelect.value ? micSelect.value : undefined, retryCamId || undefined, Boolean(retryCamId));
+              }
+            }, 3200);
+          }
         } finally {
-          cameraConnectInFlight = null;
+          if (cameraConnectInFlight === runPromise) {
+            cameraConnectInFlight = null;
+          }
         }
       })();
-      return cameraConnectInFlight;
+
+      cameraConnectInFlight = runPromise;
+      return runPromise;
     }
 
     function setupStudioAudioChain(mediaStream) {
@@ -8836,9 +8952,11 @@
       if (audioCtx && audioCtx.state === "suspended") {
         audioCtx.resume().catch(() => {});
       }
+      const chosenCam = (camSelect && camSelect.value) || (quickCamSelect && quickCamSelect.value) || undefined;
       await connectCameraAndMic(
         micSelect && micSelect.value ? micSelect.value : undefined,
-        (camSelect && camSelect.value) || (quickCamSelect && quickCamSelect.value) || undefined
+        chosenCam,
+        Boolean(chosenCam && chosenCam !== "__none__")
       );
     });
     micSelect.addEventListener("change", () =>
