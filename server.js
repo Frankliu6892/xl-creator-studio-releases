@@ -78,6 +78,8 @@ const { renderIllustrationMp4 } = require('./render_illustration_video.js');
 const { runPreLiveNetworkProbe, buildAdaptiveStreamEncoderArgs } = require('./lib/network-shield.js');
 const { DEFAULT_AUTO_REPLY_RULES, evaluateAutoReplyRules } = require('./lib/tiktok-dom-bridge.js');
 const { LiveSessionScorecardTracker } = require('./lib/live-ring-buffer.js');
+const { auditLiveOverlayCompliance, sanitizeLiveOverlayText, validateScarcityClaim } = require('./lib/live-compliance-guard.js');
+const { createDeckHub, synthesizeEarbudSpeechWav } = require('./lib/deck-and-tts-hub.js');
 
 fs.mkdirSync(scratchDir, { recursive: true });
 const scratchFontsDir = path.join(scratchDir, 'fonts');
@@ -285,6 +287,7 @@ let liveStreamSession = {
 };
 
 const scorecardTracker = new LiveSessionScorecardTracker(scratchDir);
+const deckHub = createDeckHub(scratchDir);
 const sseClients = new Set();
 let latestMobileCamJpeg = null;
 let latestMobileCamTs = 0;
@@ -4090,7 +4093,31 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 404, { ok: false, error: 'Layer not found' });
   }
 
-  // Serve modular v3 frontend assets (/public/js/*, /public/mobile-cam.html)
+  // Serve bundled 3D RGBA game skin sprites (/assets/game-skins/*)
+  if (req.method === 'GET' && cleanUrl.startsWith('/assets/game-skins/')) {
+    req.resume();
+    const file = path.basename(cleanUrl);
+    const full = path.join(bundledAssetsDir, 'game-skins', file);
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      const ext = path.extname(full).toLowerCase();
+      const mime = ext === '.png' ? 'image/png'
+        : ext === '.svg' ? 'image/svg+xml; charset=utf-8'
+        : ext === '.webp' ? 'image/webp'
+        : 'image/jpeg';
+      const data = fs.readFileSync(full);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': data.length,
+        'Cache-Control': 'public, max-age=86400',
+        'Connection': 'close'
+      });
+      res.end(data);
+      return;
+    }
+    return sendJson(res, 404, { ok: false, error: 'Skin asset not found' });
+  }
+
+  // Serve modular v3/v3.4 frontend assets (/public/js/*, /public/*.html, /public/*)
   if (req.method === 'GET' && cleanUrl.startsWith('/public/')) {
     req.resume();
     const rel = cleanUrl.replace(/^\/public\//, '').replace(/\.\./g, '');
@@ -4100,6 +4127,10 @@ const server = http.createServer((req, res) => {
       const mime = ext === '.js' ? 'application/javascript; charset=utf-8'
         : ext === '.css' ? 'text/css; charset=utf-8'
         : ext === '.html' ? 'text/html; charset=utf-8'
+        : ext === '.png' ? 'image/png'
+        : ext === '.svg' ? 'image/svg+xml; charset=utf-8'
+        : ext === '.webp' ? 'image/webp'
+        : ext === '.wav' ? 'audio/wav'
         : 'application/octet-stream';
       const data = fs.readFileSync(full);
       res.writeHead(200, {
@@ -4702,7 +4733,7 @@ const server = http.createServer((req, res) => {
     }
   }
 
-  // In-App Shop Bag Action (Pin / Unpin / Flash) -> Background LIVE Manager Bridge
+  // In-App Shop Bag Action (Pin / Re-Pin / Unpin / Flash / Coupon / Native Giveaway / Pin Chat) -> LIVE Manager Bridge
   if (req.method === 'POST' && cleanUrl === '/live-telemetry/shop-action') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -4713,32 +4744,43 @@ const server = http.createServer((req, res) => {
         const idx = String(body.index || '').trim();
         const title = String(body.title || '').trim();
         const price = String(body.price || '').trim();
+        const commentText = String(body.commentText || '').trim();
 
         // Update local Studio Shop Bag state immediately for instant UI responsiveness
         if (Array.isArray(liveTelemetryState.shopProducts) && liveTelemetryState.shopProducts.length > 0) {
           liveTelemetryState.shopProducts.forEach((p) => {
             const match = (idx && String(p.index) === idx) || (title && p.title === title);
-            if (action === 'pin') {
-              p.isPinned = Boolean(match);
-              if (match) {
+            if (action === 'pin' || action === 'repin') {
+              if (idx || title) {
+                p.isPinned = Boolean(match);
+              }
+              if (match || (!idx && !title && p.isPinned)) {
+                p.isPinned = true;
                 liveTelemetryState.pinnedProduct = { index: p.index, title: p.title, price: p.price || price };
+                liveTelemetryState.lastPinnedAtMs = Date.now();
               }
             } else if (action === 'unpin' && match) {
               p.isPinned = false;
-            } else if (action === 'flash' && match) {
+            } else if (action === 'flash' && (match || (!idx && !title && p.isPinned))) {
               p.hasFlash = true;
               const durSec = Math.max(1, Math.min(3600, Number(body.durationSec) || 180));
               liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + durSec * 1000;
             }
           });
-        } else if (action === 'pin' && title) {
+        } else if ((action === 'pin' || action === 'repin') && title) {
           liveTelemetryState.pinnedProduct = { index: idx || '1', title, price };
+          liveTelemetryState.lastPinnedAtMs = Date.now();
+        } else if (action === 'repin') {
+          liveTelemetryState.lastPinnedAtMs = Date.now();
         }
 
         let relay = { relayed: false, note: 'Updated in Studio' };
         if (global.xlLiveManagerController && typeof global.xlLiveManagerController.triggerShopAction === 'function') {
-          relay = await global.xlLiveManagerController.triggerShopAction({ action, index: idx, title });
+          const targetIdx = idx || (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.index) || '1';
+          const targetTitle = title || (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.title) || '';
+          relay = await global.xlLiveManagerController.triggerShopAction({ action, index: targetIdx, title: targetTitle, commentText });
         }
+        deckHub.updateTally({ pinnedSkuIndex: (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.index) || idx || '1' });
         broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
         return sendJson(res, 200, {
           ok: true,
@@ -4749,6 +4791,220 @@ const server = http.createServer((req, res) => {
       } catch (e) {
         return sendJson(res, 400, { ok: false, error: 'Invalid shop action' });
       }
+    });
+    return;
+  }
+
+  // Auto Re-Pin Keep-Alive & Hero Rotation Mode ('off' | 'keepalive_3m' | 'rotate_4m')
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/auto-repin') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const nextMode = ['off', 'keepalive_3m', 'rotate_4m'].includes(body.mode) ? body.mode : 'off';
+        liveTelemetryState.autoRepinMode = nextMode;
+        broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+        return sendJson(res, 200, { ok: true, mode: nextMode });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // Isolated Host-Only Earbud TTS Synthesizer (Returns WAV PCM played exclusively on <audio>.setSinkId(earbudDeviceId))
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/earbud-tts') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const text = String(body.text || '').trim();
+        if (!text) return sendJson(res, 400, { ok: false, error: 'Empty text' });
+        synthesizeEarbudSpeechWav(text, scratchDir, ffmpegBin, (err, wavBuf) => {
+          if (err || !wavBuf) {
+            return sendJson(res, 500, { ok: false, error: 'TTS unavailable' });
+          }
+          res.writeHead(200, {
+            'Content-Type': 'audio/wav',
+            'Content-Length': wavBuf.length,
+            'Cache-Control': 'no-store',
+            'X-Broadcast-Isolated': 'true',
+            'Connection': 'close'
+          });
+          res.end(wavBuf);
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // TikTok LIVE & Shop Zero-Violation Compliance Audit Endpoint
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/compliance-check') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const report = auditLiveOverlayCompliance(body.text || '');
+        const scarcity = body.stock !== undefined ? validateScarcityClaim(Number(body.stock)) : null;
+        return sendJson(res, 200, Object.assign({ ok: true, scarcity }, report));
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // Wireless Phone / Tablet Customizable Touch MIDI Controller (/deck) & Elgato Stream Deck Webhook API (/api/deck/*)
+  if (req.method === 'GET' && cleanUrl === '/deck') {
+    req.resume();
+    const deckHtmlPath = path.join(__dirname, 'public', 'touch_deck.html');
+    if (fs.existsSync(deckHtmlPath)) {
+      const buf = fs.readFileSync(deckHtmlPath);
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': buf.length,
+        'Cache-Control': 'no-store',
+        'Connection': 'close'
+      });
+      return res.end(buf);
+    }
+    return sendJson(res, 404, { ok: false, error: 'Touch Deck UI not found' });
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/api/deck/qr') {
+    req.resume();
+    if (!deckHub.isLoopbackRequest(req)) {
+      return sendJson(res, 403, { ok: false, error: 'QR pairing only visible on Studio host' });
+    }
+    const pin = deckHub.getPin();
+    const lanIp = getLanIp();
+    const lanUrl = `http://${lanIp}:${STUDIO_LISTEN_PORT}/deck?pin=${pin}`;
+    const localApiBase = `http://127.0.0.1:${STUDIO_LISTEN_PORT}/api/deck/action`;
+    const hkState = global.xlDeckGlobalShortcutsController
+      ? global.xlDeckGlobalShortcutsController.getState()
+      : { enabled: false, mappings: [] };
+    return sendJson(res, 200, {
+      ok: true,
+      url: lanUrl,
+      pin,
+      localApiBase,
+      qrSvg: generateQrSvg(lanUrl),
+      globalHotkeys: hkState,
+      deck: deckHub.getPublicState()
+    });
+  }
+
+  if (cleanUrl === '/api/deck/global-hotkeys' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const st = global.xlDeckGlobalShortcutsController
+          ? global.xlDeckGlobalShortcutsController.setEnabled(Boolean(body.enabled))
+          : { enabled: false, mappings: [] };
+        return sendJson(res, 200, Object.assign({ ok: true }, st));
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  if (cleanUrl === '/api/deck/state' && req.method === 'GET') {
+    req.resume();
+    const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
+    if (!deckHub.isAuthorized(req, u)) {
+      return sendJson(res, 401, { ok: false, error: 'Enter valid 4-digit Studio Deck PIN' });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      deck: deckHub.getPublicState(),
+      telemetry: liveTelemetryState
+    });
+  }
+
+  if (cleanUrl === '/api/deck/layout' && req.method === 'POST') {
+    const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
+    if (!deckHub.isAuthorized(req, u)) {
+      req.resume();
+      return sendJson(res, 401, { ok: false, error: 'Unauthorized Deck PIN' });
+    }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const nextDeck = deckHub.updateConfigPatch(body);
+        broadcastSseEvent('deck_state', { deck: nextDeck });
+        return sendJson(res, 200, { ok: true, deck: nextDeck });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  if (cleanUrl === '/api/deck/tally' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const tally = deckHub.updateTally(body);
+        broadcastSseEvent('deck_tally', { tally });
+        return sendJson(res, 200, { ok: true, tally });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  if (cleanUrl.startsWith('/api/deck/action/') || (cleanUrl === '/api/deck/trigger' && req.method === 'POST')) {
+    const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
+    if (!deckHub.isAuthorized(req, u)) {
+      req.resume();
+      return sendJson(res, 401, { ok: false, error: 'Unauthorized Deck PIN' });
+    }
+    const handleDeckDispatch = (cmdObj) => {
+      const result = dispatchStudioDeckCommand(cmdObj);
+      return sendJson(res, 200, Object.assign({ ok: true }, result));
+    };
+    if (req.method === 'GET') {
+      req.resume();
+      const segs = cleanUrl.replace(/^\/api\/deck\/action\//, '').split('/').filter(Boolean);
+      const category = segs[0] || 'scene';
+      const target = segs.slice(1).join('/') || 's1';
+      const valParam = u.searchParams.get('value');
+      return handleDeckDispatch({
+        category,
+        target,
+        value: valParam !== null ? Number(valParam) : undefined,
+        source: deckHub.isLoopbackRequest(req) ? 'stream_deck' : 'touch_deck'
+      });
+    }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      const segs = cleanUrl.startsWith('/api/deck/action/')
+        ? cleanUrl.replace(/^\/api\/deck\/action\//, '').split('/').filter(Boolean)
+        : [];
+      const category = String(body.category || segs[0] || 'scene');
+      const target = String(body.target || segs.slice(1).join('/') || 's1');
+      return handleDeckDispatch({
+        category,
+        target,
+        value: body.value !== undefined ? Number(body.value) : undefined,
+        source: body.source || (deckHub.isLoopbackRequest(req) ? 'stream_deck' : 'touch_deck')
+      });
     });
     return;
   }
@@ -4833,9 +5089,18 @@ const server = http.createServer((req, res) => {
     liveTelemetryState.handle = liveTelemetryState.handle || '@practice_rehearsal';
     liveTelemetryState.statusText = 'Practice Sim Active';
     liveTelemetryState.viewers = Math.max(145, (liveTelemetryState.viewers || 140) + Math.floor(Math.random() * 18) - 4);
+    const likeBurst = 18 + Math.floor(Math.random() * 28);
+    liveTelemetryState.likes = (liveTelemetryState.likes || 0) + likeBurst;
+    liveTelemetryState.shares = (liveTelemetryState.shares || 0) + (Math.random() > 0.35 ? 2 : 1);
+    liveTelemetryState.follows = (liveTelemetryState.follows || 0) + (Math.random() > 0.5 ? 1 : 0);
     liveTelemetryState.ordersTotal = (liveTelemetryState.ordersTotal || 0) + 1;
+    liveTelemetryState.productCtrPct = liveTelemetryState.productCtrPct || 9.4;
+    liveTelemetryState.ctorPct = liveTelemetryState.ctorPct || 5.8;
+    liveTelemetryState.avgWatchSec = liveTelemetryState.avgWatchSec || 46;
     const estGmv = liveTelemetryState.ordersTotal * 32;
     liveTelemetryState.gmvText = `$${estGmv.toLocaleString()}`;
+    liveTelemetryState.gpmText = '$48.50';
+    if (!liveTelemetryState.lastPinnedAtMs) liveTelemetryState.lastPinnedAtMs = Date.now();
 
     const simSamples = [
       { u: 'kaitlyn_m', c: 'Does #1 fit in a standard Honda cupholder?' },
@@ -4843,10 +5108,18 @@ const server = http.createServer((req, res) => {
       { u: 'ashley_home', c: 'How fast does shipping take to California?' },
       { u: 'tyler_99', c: 'placed a TikTok Shop order', k: 'order' },
       { u: 'brooke_styles', c: 'B' },
+      { u: 'marco_fit', c: '24' },
       { u: 'jenna_gift', c: 'Is the straw lid leakproof if tipped over?' }
     ];
     const pick = simSamples[Math.floor(Math.random() * simSamples.length)];
     pushTelemetryChat(pick.u, pick.u, pick.c, pick.k);
+    broadcastSseEvent('game_delta', {
+      likesDelta: likeBurst,
+      sharesDelta: 1,
+      followsDelta: 1,
+      ordersDelta: 1,
+      comment: pick.c
+    });
     scorecardTracker.recordSample(liveTelemetryState);
     broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
     return sendJson(res, 200, { ok: true, telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
@@ -5035,9 +5308,15 @@ const liveTelemetryState = {
   statusText: 'Not connected',
   viewers: 0,
   likes: 0,
+  shares: 0,
+  follows: 0,
   ordersTotal: 0,
   buyersTotal: 0,
   gmvText: '',
+  gpmText: '',
+  productCtrPct: null,
+  ctorPct: null,
+  avgWatchSec: null,
   bagProductCount: 0,
   shopProducts: [],
   pinnedProduct: {
@@ -5047,6 +5326,9 @@ const liveTelemetryState = {
     originalPrice: '',
     discount: ''
   },
+  pinnedQuestion: null,
+  lastPinnedAtMs: 0,
+  autoRepinMode: 'off',
   flashSaleEndsAtEpochMs: 0,
   detectedRtmpsUrl: '',
   detectedStreamKey: '',
@@ -5141,19 +5423,69 @@ function ingestExternalLiveTelemetry(patch) {
     liveTelemetryState.viewers = Math.round(patch.viewers);
   }
   if (typeof patch.likes === 'number' && Number.isFinite(patch.likes) && patch.likes >= 0) {
-    liveTelemetryState.likes = Math.round(patch.likes);
+    const nextLikes = Math.round(patch.likes);
+    const diffLikes = Math.max(0, nextLikes - (liveTelemetryState.likes || 0));
+    liveTelemetryState.likes = nextLikes;
+    if (diffLikes > 0) broadcastSseEvent('game_delta', { likesDelta: diffLikes });
+  }
+  if (typeof patch.likesIncrement === 'number' && patch.likesIncrement > 0) {
+    const incL = Math.round(patch.likesIncrement);
+    liveTelemetryState.likes = (liveTelemetryState.likes || 0) + incL;
+    broadcastSseEvent('game_delta', { likesDelta: incL });
+  }
+  if (typeof patch.shares === 'number' && Number.isFinite(patch.shares) && patch.shares >= 0) {
+    const nextSh = Math.round(patch.shares);
+    const diffSh = Math.max(0, nextSh - (liveTelemetryState.shares || 0));
+    liveTelemetryState.shares = nextSh;
+    if (diffSh > 0) broadcastSseEvent('game_delta', { sharesDelta: diffSh });
+  }
+  if (typeof patch.sharesIncrement === 'number' && patch.sharesIncrement > 0) {
+    const incS = Math.round(patch.sharesIncrement);
+    liveTelemetryState.shares = (liveTelemetryState.shares || 0) + incS;
+    broadcastSseEvent('game_delta', { sharesDelta: incS });
+  }
+  if (typeof patch.follows === 'number' && Number.isFinite(patch.follows) && patch.follows >= 0) {
+    const nextFl = Math.round(patch.follows);
+    const diffFl = Math.max(0, nextFl - (liveTelemetryState.follows || 0));
+    liveTelemetryState.follows = nextFl;
+    if (diffFl > 0) broadcastSseEvent('game_delta', { followsDelta: diffFl });
+  }
+  if (typeof patch.followsIncrement === 'number' && patch.followsIncrement > 0) {
+    const incF = Math.round(patch.followsIncrement);
+    liveTelemetryState.follows = (liveTelemetryState.follows || 0) + incF;
+    broadcastSseEvent('game_delta', { followsDelta: incF });
   }
   if (typeof patch.ordersTotal === 'number' && Number.isFinite(patch.ordersTotal) && patch.ordersTotal >= 0) {
-    liveTelemetryState.ordersTotal = Math.max(liveTelemetryState.ordersTotal, Math.round(patch.ordersTotal));
+    const nextOrd = Math.round(patch.ordersTotal);
+    const diffOrd = Math.max(0, nextOrd - (liveTelemetryState.ordersTotal || 0));
+    liveTelemetryState.ordersTotal = Math.max(liveTelemetryState.ordersTotal, nextOrd);
+    if (diffOrd > 0) broadcastSseEvent('game_delta', { ordersDelta: diffOrd });
   }
   if (typeof patch.ordersIncrement === 'number' && patch.ordersIncrement > 0) {
-    liveTelemetryState.ordersTotal += Math.round(patch.ordersIncrement);
+    const incO = Math.round(patch.ordersIncrement);
+    liveTelemetryState.ordersTotal += incO;
+    broadcastSseEvent('game_delta', { ordersDelta: incO });
   }
   if (typeof patch.buyersTotal === 'number' && Number.isFinite(patch.buyersTotal) && patch.buyersTotal >= 0) {
     liveTelemetryState.buyersTotal = Math.round(patch.buyersTotal);
   }
   if (typeof patch.gmvText === 'string' && patch.gmvText.trim()) {
     liveTelemetryState.gmvText = patch.gmvText.trim();
+  }
+  if (typeof patch.gpmText === 'string' && patch.gpmText.trim()) {
+    liveTelemetryState.gpmText = patch.gpmText.trim();
+  }
+  if (typeof patch.productCtrPct === 'number' && Number.isFinite(patch.productCtrPct)) {
+    liveTelemetryState.productCtrPct = Number(patch.productCtrPct.toFixed(2));
+  }
+  if (typeof patch.ctorPct === 'number' && Number.isFinite(patch.ctorPct)) {
+    liveTelemetryState.ctorPct = Number(patch.ctorPct.toFixed(2));
+  }
+  if (typeof patch.avgWatchSec === 'number' && Number.isFinite(patch.avgWatchSec)) {
+    liveTelemetryState.avgWatchSec = Math.round(patch.avgWatchSec);
+  }
+  if (typeof patch.lastPinnedAtMs === 'number' && patch.lastPinnedAtMs > 0) {
+    liveTelemetryState.lastPinnedAtMs = patch.lastPinnedAtMs;
   }
   if (typeof patch.bagProductCount === 'number' && patch.bagProductCount > 0) {
     liveTelemetryState.bagProductCount = Math.round(patch.bagProductCount);
@@ -5248,18 +5580,72 @@ async function connectTikTokWebcastHandle(cleanHandle) {
     });
 
     conn.on(WebcastEvent.LIKE || 'like', (data) => {
-      if (data && typeof data.totalLikeCount === 'number') {
-        liveTelemetryState.likes = data.totalLikeCount;
-        liveTelemetryState.lastUpdatedAt = Date.now();
+      if (!data) return;
+      const inc = Math.max(1, Number(data.likeCount) || 1);
+      if (typeof data.totalLikeCount === 'number') {
+        const diff = Math.max(inc, data.totalLikeCount - (liveTelemetryState.likes || 0));
+        liveTelemetryState.likes = Math.max(liveTelemetryState.likes || 0, data.totalLikeCount);
+        broadcastSseEvent('game_delta', { likesDelta: diff });
+      } else {
+        liveTelemetryState.likes = (liveTelemetryState.likes || 0) + inc;
+        broadcastSseEvent('game_delta', { likesDelta: inc });
       }
+      liveTelemetryState.lastUpdatedAt = Date.now();
     });
 
     conn.on(WebcastEvent.CHAT || 'chat', (data) => {
       if (!data) return;
       const uid = (data.user && (data.user.uniqueId || data.user.userId)) || '';
       const nick = (data.user && data.user.nickname) || uid || 'viewer';
-      pushTelemetryChat(uid, nick, data.comment || '');
+      const comment = String(data.comment || '').trim();
+      pushTelemetryChat(uid, nick, comment);
+      if (comment) broadcastSseEvent('game_delta', { comment, user: nick });
       liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.SHARE || 'share', (data) => {
+      liveTelemetryState.shares = (liveTelemetryState.shares || 0) + 1;
+      const uid = (data && data.user && (data.user.uniqueId || data.user.userId)) || 'viewer';
+      const nick = (data && data.user && data.user.nickname) || uid;
+      pushTelemetryChat(uid, nick, 'shared the LIVE stream', 'share');
+      broadcastSseEvent('game_delta', { sharesDelta: 1, user: nick });
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.FOLLOW || 'follow', (data) => {
+      liveTelemetryState.follows = (liveTelemetryState.follows || 0) + 1;
+      const uid = (data && data.user && (data.user.uniqueId || data.user.userId)) || 'viewer';
+      const nick = (data && data.user && data.user.nickname) || uid;
+      pushTelemetryChat(uid, nick, 'followed the shop', 'follow');
+      broadcastSseEvent('game_delta', { followsDelta: 1, user: nick });
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.QUESTION_NEW || 'questionNew', (data) => {
+      if (!data) return;
+      const qTxt = String((data.details && data.details.questionText) || data.questionText || data.content || '').trim();
+      if (!qTxt) return;
+      const uid = (data.user && (data.user.uniqueId || data.user.userId)) || 'buyer';
+      const nick = (data.user && data.user.nickname) || uid;
+      pushTelemetryChat(uid, nick, qTxt, 'question');
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    conn.on(WebcastEvent.ROOM_PIN || 'roomPin', (data) => {
+      if (!data) return;
+      const pinTxt = String(data.comment || (data.pinMessage && data.pinMessage.content) || '').trim();
+      if (pinTxt) {
+        const nick = (data.user && (data.user.nickname || data.user.uniqueId)) || '@viewer';
+        liveTelemetryState.pinnedQuestion = { seq: Date.now(), handle: nick, comment: pinTxt };
+        broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+      }
+    });
+
+    conn.on(WebcastEvent.SUPER_FAN || 'superFan', (data) => {
+      const uid = (data && data.user && (data.user.uniqueId || data.user.userId)) || 'supporter';
+      const nick = (data && data.user && data.user.nickname) || uid;
+      pushTelemetryChat(uid, nick, 'became a Super Fan', 'follow');
+      broadcastSseEvent('game_delta', { followsDelta: 1, user: nick });
     });
 
     conn.on(WebcastEvent.GIFT || 'gift', (data) => {
@@ -5318,6 +5704,7 @@ async function connectTikTokWebcastHandle(cleanHandle) {
         liveTelemetryState.ordersTotal += 1;
         const buyerNick = (data.user && (data.user.nickname || data.user.uniqueId)) || 'Shopper';
         pushTelemetryChat(buyerNick, buyerNick, 'placed a TikTok Shop order', 'order');
+        broadcastSseEvent('game_delta', { ordersDelta: 1, user: buyerNick });
         liveTelemetryState.lastUpdatedAt = Date.now();
       }
     });
@@ -5356,12 +5743,79 @@ async function connectTikTokWebcastHandle(cleanHandle) {
   }
 }
 
+// Unified Hardware Stream Deck, Global Hotkey & Mobile Touch Deck Dispatcher
+function dispatchStudioDeckCommand(cmd = {}) {
+  const category = String(cmd.category || 'scene').toLowerCase();
+  const target = String(cmd.target || 's1').trim();
+  const value = cmd.value !== undefined && Number.isFinite(Number(cmd.value)) ? Number(cmd.value) : undefined;
+  const source = String(cmd.source || 'deck');
+
+  // Execute server-side Shop Bag relays immediately so even unfocused Studio windows sync LIVE Manager
+  if (category === 'shop') {
+    let act = 'pin';
+    let idx = '';
+    if (target === 'repin') {
+      act = 'repin';
+      idx = (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.index) || '1';
+    } else if (target === 'flash_active' || target.startsWith('flash')) {
+      act = 'flash';
+      idx = target.replace(/^flash[_:/]?/i, '') || (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.index) || '1';
+      if (idx === 'active') idx = (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.index) || '1';
+      liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + 180000;
+    } else if (target === 'coupon' || target === 'giveaway') {
+      act = target;
+    } else if (target.startsWith('pin')) {
+      act = 'pin';
+      idx = target.replace(/^pin[_:/]?/i, '') || '1';
+    }
+    if (Array.isArray(liveTelemetryState.shopProducts) && idx && (act === 'pin' || act === 'repin')) {
+      liveTelemetryState.shopProducts.forEach((p) => {
+        const m = String(p.index) === String(idx);
+        p.isPinned = m;
+        if (m) liveTelemetryState.pinnedProduct = { index: p.index, title: p.title, price: p.price };
+      });
+      liveTelemetryState.lastPinnedAtMs = Date.now();
+      deckHub.updateTally({ pinnedSkuIndex: String(idx) });
+    }
+    if (global.xlLiveManagerController && typeof global.xlLiveManagerController.triggerShopAction === 'function') {
+      global.xlLiveManagerController.triggerShopAction({
+        action: act,
+        index: idx,
+        title: (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.title) || ''
+      }).catch(() => {});
+    }
+    broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+  }
+
+  const eventPayload = { category, target, value, source, ts: Date.now() };
+  broadcastSseEvent('deck_command', eventPayload);
+  return { dispatched: eventPayload, deck: deckHub.getPublicState() };
+}
+
+global.xlDispatchDeckCommand = dispatchStudioDeckCommand;
+
+// Background Auto Re-Pin Keep-Alive (3m) & Hero<->Bundle Rotation (4m) Loop
+let autoRepinToggleBit = false;
+const autoRepinInterval = setInterval(() => {
+  const mode = liveTelemetryState.autoRepinMode || 'off';
+  if (mode === 'off') return;
+  const elapsedMs = Date.now() - (liveTelemetryState.lastPinnedAtMs || 0);
+  if (mode === 'keepalive_3m' && elapsedMs >= 180000) {
+    dispatchStudioDeckCommand({ category: 'shop', target: 'repin', source: 'auto_repin' });
+  } else if (mode === 'rotate_4m' && elapsedMs >= 240000) {
+    autoRepinToggleBit = !autoRepinToggleBit;
+    const nextIdx = autoRepinToggleBit && liveTelemetryState.shopProducts.length >= 2 ? '2' : '1';
+    dispatchStudioDeckCommand({ category: 'shop', target: `pin_${nextIdx}`, source: 'auto_rotate' });
+  }
+}, 15000);
+
 const STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
 server.listen(STUDIO_LISTEN_PORT, '0.0.0.0', () => {
   console.log(`Creator Academy 2D Illustration & Teleprompter Studio listening on http://localhost:${STUDIO_LISTEN_PORT} (LAN: http://${getLanIp()}:${STUDIO_LISTEN_PORT})`);
 });
 
 function shutdownStudioServer() {
+  if (autoRepinInterval) clearInterval(autoRepinInterval);
   disconnectTikTokWebcastHandle();
   stopLiveStreamInternal();
   stopNativeLiveSpeechWorker();

@@ -357,28 +357,32 @@
       `;
       return;
     }
+    const searchQ = String(document.getElementById("shopBagSearchInput")?.value || "").trim().toLowerCase();
     shopBagListEl.innerHTML = currentShopProducts
       .map((p, i) => {
         const idx = p.index || String(i + 1);
         const pinned = Boolean(p.isPinned);
+        const lowStock = typeof p.stock === "number" && p.stock > 0 && p.stock <= 10;
         const subMeta = [
           p.price || "$29.99",
           typeof p.sold === "number" ? `${p.sold} sold` : null,
           typeof p.stock === "number" ? `${p.stock} left` : null
         ].filter(Boolean).join(" • ");
+        const matchesSearch = !searchQ || `${idx} ${p.title || ""} ${subMeta}`.toLowerCase().includes(searchQ);
         return `
-          <div class="shop-sku-row${pinned ? " sku-pinned" : ""}" data-sku-idx="${esc(idx)}">
+          <div class="shop-sku-row${pinned ? " sku-pinned" : ""}" data-sku-idx="${esc(idx)}" style="${matchesSearch ? "" : "display:none;"}${lowStock ? "border-color:rgba(245,158,11,0.55);" : ""}">
             <div style="min-width:0;flex:1;">
               <div style="display:flex;align-items:center;gap:5px;">
                 <span class="midi-keycap">#${esc(String(idx).padStart(2, "0"))}</span>
                 <span style="font-size:11.2px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
               </div>
-              <div style="font-size:10px;color:#94a3b8;font-family:var(--font-mono);margin-top:2px;">${esc(subMeta)}</div>
+              <div style="font-size:10px;color:${lowStock ? "#fcd34d" : "#94a3b8"};font-family:var(--font-mono);margin-top:2px;">${esc(subMeta)}</div>
             </div>
-            <div style="display:flex;gap:4px;flex-shrink:0;">
+            <div style="display:flex;gap:3px;flex-shrink:0;">
               <button type="button" class="live-chat-act-btn${pinned ? " on-air-q" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" data-bag-price="${esc(p.price || "")}">
                 ${pinned ? "Pinned" : "Pin"}
               </button>
+              ${pinned ? `<button type="button" class="live-chat-act-btn" data-bag-act="repin" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" data-bag-price="${esc(p.price || "")}" title="Re-push pinned product card to viewers">Re-Pin</button>` : ""}
               <button type="button" class="live-chat-act-btn" data-bag-act="flash" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" style="color:#fdba74;border-color:rgba(251,146,60,0.4);">
                 Flash
               </button>
@@ -404,7 +408,7 @@
         currentShopProducts = d.telemetry.shopProducts;
         renderShopBagList();
       }
-      if (action === "pin" && title && !skipWidgetToggle) {
+      if ((action === "pin" || action === "repin") && title && !skipWidgetToggle) {
         const bIn = document.getElementById("wSpotlightBadgeInput");
         const tIn = document.getElementById("wSpotlightInput");
         const padIdx = String(idx || "1").padStart(2, "0");
@@ -1682,6 +1686,12 @@
       const rawL = localStorage.getItem(lKey);
       if (rawL) savedModuleLayout = JSON.parse(rawL);
     } catch (e) {}
+    const gamesSnap = window.xlLiveGames && typeof window.xlLiveGames.exportSnapshot === "function"
+      ? window.xlLiveGames.exportSnapshot()
+      : null;
+    const sfxSnap = window.xlCelebrationSfx && typeof window.xlCelebrationSfx.getStats === "function"
+      ? window.xlCelebrationSfx.getStats()
+      : null;
     return {
       id: existingId || "default",
       name: existingName || "Default Studio",
@@ -1689,6 +1699,8 @@
       widgetSettings: settings,
       activeWidgets: curActive,
       moduleLayout: savedModuleLayout,
+      gamesSnapshot: gamesSnap,
+      sfxSettings: sfxSnap,
       studioPrefs: {
         uiLevel,
         camTilt: camTiltEl ? camTiltEl.value : "0",
@@ -1699,11 +1711,23 @@
     };
   }
 
+  window.xlPersistGamesToProfile = function () {
+    scheduleSaveActiveProfile();
+  };
+
   function applyProfileSnapshotToUI(prof) {
     if (!prof) return;
     isApplyingProfile = true;
     try {
       widgetTransforms = JSON.parse(JSON.stringify(prof.widgetTransforms || {}));
+      if (prof.gamesSnapshot && window.xlLiveGames && typeof window.xlLiveGames.importSnapshot === "function") {
+        window.xlLiveGames.importSnapshot(prof.gamesSnapshot);
+      }
+      if (prof.sfxSettings && window.xlCelebrationSfx) {
+        if (prof.sfxSettings.sfxVolumePct !== undefined) window.xlCelebrationSfx.setVolume(prof.sfxSettings.sfxVolumePct);
+        if (prof.sfxSettings.defaultPreset) window.xlCelebrationSfx.setPreset(prof.sfxSettings.defaultPreset);
+        if (prof.sfxSettings.milestoneTicksEnabled !== undefined) window.xlCelebrationSfx.setMilestoneTicks(prof.sfxSettings.milestoneTicksEnabled);
+      }
       const ws = prof.widgetSettings || {};
       WIDGET_FIELD_IDS.forEach((fid) => {
         if (ws[fid] !== undefined) {

@@ -3204,6 +3204,10 @@
         <button type="button" class="guide-seg-btn" data-guide="off" title="Hide TikTok UI overlay">Clean</button>
       </div>
 
+      <button type="button" id="openDeckControllerModalBtn" class="btn-popout" title="Connect Phone/Tablet Touch Deck (QR), Elgato Stream Deck URLs &amp; USB/Bluetooth MIDI Learn">
+        Deck / MIDI
+      </button>
+
       <button type="button" id="pinStripBtn" class="btn-popout" title="Shrink into an Always-On-Top Eye-Line Teleprompter Strip above TikTok LIVE Manager or OBS">
         Pin Prompter
       </button>
@@ -3478,6 +3482,67 @@
       <div id="mobileCamUrlText" class="mono-readout" style="font-size:10.5px;color:#7dd3fc;"></div>
       <div style="font-size:11px;color:#94a3b8;line-height:1.4;">Scan on the same Wi-Fi (or plug in Camo / DroidCam USB) to stream close-up product shots into Camera 2.</div>
       <button id="closeMobileCamBtn" type="button" class="btn-secondary" style="padding:6px 14px;">Close</button>
+    </div>
+  </div>
+
+  <!-- HARDWARE CONTROLLERS (ELGATO STREAM DECK / WEB MIDI LEARN) & WIRELESS PHONE/TABLET TOUCH DECK MODAL -->
+  <div id="deckControllerModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:139;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#121319;border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;width:min(760px,96vw);max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Hardware Stream Deck, USB MIDI &amp; Phone/Tablet Touch Deck</h3>
+        <button id="closeDeckModalBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Close</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:215px 1fr;gap:14px;align-items:start;">
+        <!-- Left: Phone / Tablet QR Touch MIDI Controller -->
+        <div style="background:#181922;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;">
+          <div style="font-size:12px;font-weight:800;color:#f8fafc;">Phone / Tablet Touch Deck</div>
+          <div id="deckTouchQrWrap" style="background:#ffffff;padding:7px;border-radius:8px;min-width:146px;min-height:146px;display:flex;align-items:center;justify-content:center;"></div>
+          <div id="deckTouchPinVal" class="mono-readout" style="font-size:12px;font-weight:800;color:#25f4ee;">PIN: ----</div>
+          <a id="deckTouchUrlLink" href="/deck" target="_blank" rel="noopener" style="font-size:10px;color:#93c5fd;font-family:var(--font-mono);word-break:break-all;text-decoration:underline;">http://127.0.0.1:3100/deck</a>
+          <div style="font-size:10.5px;color:#94a3b8;line-height:1.35;">Scan on same Wi-Fi for live tally pads, custom 2×3 / 3×4 / 4×5 layouts, and touch faders.</div>
+        </div>
+
+        <!-- Right: Elgato Stream Deck Webhooks + Global Hotkeys + USB/BT Web MIDI Learn -->
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+          <div style="background:#181922;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:800;color:#f8fafc;">Elgato Stream Deck / Companion / Loupedeck</span>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#cbd5e1;cursor:pointer;" title="Registers Ctrl+Alt+Shift+1..0 background hotkeys so macro pads fire even when TikTok LIVE Manager is focused">
+                <input type="checkbox" id="deckGlobalHotkeysCheck" style="margin:0;accent-color:#fe2c55;" />
+                <span>Background Hotkeys (Ctrl+Alt+Shift+1..0)</span>
+              </label>
+            </div>
+            <div style="font-size:10.5px;color:#94a3b8;">In Stream Deck, drag <b>System -&gt; Website</b>, paste any URL below, and check <b>Access in background</b>:</div>
+            <div id="streamDeckUrlTable" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:175px;overflow-y:auto;"></div>
+          </div>
+
+          <div style="background:#181922;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-size:12px;font-weight:800;color:#f8fafc;">USB / Bluetooth Hardware MIDI (MIDI Learn)</span>
+              <button type="button" id="midiClearMappingsBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;">Clear MIDI</button>
+            </div>
+            <div id="midiDevicesStatusText" style="font-size:10.5px;color:#94a3b8;font-family:var(--font-mono);">Ready for USB/Bluetooth MIDI</div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:6px;">
+              <select id="midiLearnTargetSelect" style="font-size:11px;padding:5px 7px;">
+                <option value="scene::s1">Pad: Scene 1 (Host Cam)</option>
+                <option value="scene::s2">Pad: Scene 2 (Macro Cam)</option>
+                <option value="shop::repin">Pad: Re-Pin Active SKU</option>
+                <option value="shop::flash_active">Pad: Flash Active SKU</option>
+                <option value="game::climber_game">Pad: Like-Climber Game</option>
+                <option value="game::filler_game">Pad: Share-Filler Game</option>
+                <option value="game::tug_of_war">Pad: A/B Tug-of-War</option>
+                <option value="copilot::launch">Pad: Launch Co-Pilot Fix</option>
+                <option value="transport::clip30">Pad: Clip Last 30s</option>
+                <option value="fader::prompter_speed">Knob/Fader (CC): Prompter Speed</option>
+                <option value="fader::music_level">Knob/Fader (CC): Music Level</option>
+                <option value="fader::game_scale">Knob/Fader (CC): Game/Widget Size</option>
+              </select>
+              <button type="button" id="midiLearnArmBtn" class="btn-primary-rec" style="flex:0 0 auto;min-height:29px;padding:0 12px !important;font-size:11px !important;">MIDI Learn</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3973,10 +4038,38 @@
             <button type="button" class="commerce-tab-btn" data-commerce-tab="script">Script</button>
           </div>
           <div style="display:flex;align-items:center;gap:4px;padding-bottom:5px;">
+            <button type="button" id="copilotMasterToggleBtn" class="seg-mini-btn active" style="padding:2px 6px;font-size:9.5px;" title="Toggle Real-Time LIVE Growth Co-Pilot Suggested Events">Co-Pilot</button>
+            <button type="button" id="earbudTtsToggleBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;" title="Host-Only Earbud TTS (Whispers pinned buyer Q&amp;A strictly into your headphones, never on stream)">Earbud</button>
             <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 6px;font-size:9.5px;background:#fe2c55 !important;border-color:#ff6b8b !important;color:#ffffff !important;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
             <button type="button" id="popoutLiveChatBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee !important;border-color:rgba(37,244,238,0.4) !important;" title="Pop out LIVE Chat &amp; Shop Bag to a secondary screen so host can read without distraction">Pop Out ↗</button>
             <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="display:none;" title="Expand Commerce Hub">Expand</button>
           </div>
+        </div>
+
+        <!-- Real-Time LIVE Growth Co-Pilot Suggested Event Card (Hidden When Idle) -->
+        <div id="copilotSuggestCard" style="display:none;flex-direction:column;gap:5px;padding:7px 9px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.42);border-radius:8px;flex-shrink:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span id="copilotMetricTag" class="mono-readout" style="font-size:9.5px;font-weight:800;color:#6ee7b7;">Suggested Event</span>
+            <button type="button" id="copilotDismissBtn" class="seg-mini-btn" style="padding:1px 6px;font-size:9.2px;">Dismiss</button>
+          </div>
+          <div id="copilotSuggestTitle" style="font-size:11.5px;font-weight:800;color:#ffffff;line-height:1.25;">Launch Balloon Climber</div>
+          <div id="copilotSuggestReason" style="font-size:10px;color:#cbd5e1;line-height:1.3;">Warms up silent viewers toward the next Flash Sale.</div>
+          <button type="button" id="copilotLaunchBtn" class="btn-primary-rec" style="min-height:26px;padding:2px 10px !important;font-size:10.5px !important;background:#10b981 !important;color:#052e16 !important;font-weight:800 !important;">Launch Suggested Event</button>
+        </div>
+
+        <!-- Isolated Host-Only Earbud TTS Drawer (Zero Broadcast Bleed) -->
+        <div id="earbudTtsDrawer" style="display:none;flex-direction:column;gap:5px;padding:7px 8px;background:#1e1f26;border:1px solid rgba(37,244,238,0.3);border-radius:7px;flex-shrink:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#f8fafc;cursor:pointer;">
+              <input type="checkbox" id="earbudTtsEnableCheck" style="margin:0;accent-color:#25f4ee;" />
+              <span>Host-Only Earbud TTS (Pinned Q&amp;A)</span>
+            </label>
+            <button type="button" id="earbudTtsTestBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;">Test</button>
+          </div>
+          <select id="earbudDeviceSelect" style="font-size:10.5px;padding:4px 6px;">
+            <option value="default">Default Headphones / Output</option>
+          </select>
+          <div style="font-size:9.5px;color:#94a3b8;">Isolated monitor sink — never enters your -14 LUFS broadcast stream.</div>
         </div>
 
         <!-- Secondary-Screen Pop-Out Active Notice (Zero Distraction on Main Screen) -->
@@ -4025,12 +4118,25 @@
           <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#adadb8;line-height:1.2;"></div>
         </div>
 
-        <!-- Tab 2: In-App TikTok Shopping Bag (1-Click Pin / Unpin / Flash) -->
-        <div id="commerceShopBagPane" style="display:none;flex-direction:column;gap:6px;flex:1 1 0;min-height:0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:10px;color:#94a3b8;">Click Pin to highlight item on stream &amp; LIVE Manager</span>
+        <!-- Tab 2: In-App TikTok Shopping Bag (SKU Search + Re-Pin + Auto Re-Pin + Flash + Coupon + Giveaway) -->
+        <div id="commerceShopBagPane" style="display:none;flex-direction:column;gap:5px;flex:1 1 0;min-height:0;">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:4px;flex-shrink:0;">
+            <input id="shopBagSearchInput" type="text" placeholder="Search #SKU or product..." style="font-size:10.5px;padding:4px 7px;" />
             <button type="button" id="loadDemoBagBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;">Demo Bag</button>
           </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;flex-shrink:0;">
+            <div style="display:inline-flex;gap:3px;">
+              <button type="button" id="shopQuickRepinBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;color:#25f4ee;" title="Re-pin active product card so newly joined viewers see it">Re-Pin</button>
+              <button type="button" id="shopQuickCouponBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;" title="Trigger Seller Center LIVE Coupon Drop">Coupon</button>
+              <button type="button" id="shopQuickGiveawayBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;" title="Open Official TikTok Native LIVE Giveaway Tool">Giveaway</button>
+            </div>
+            <select id="shopAutoRepinSelect" title="Prevent silent TikTok product pin expiry" style="width:auto;font-size:9.8px;padding:2px 5px;height:22px;">
+              <option value="off" selected>Auto-Pin: Off</option>
+              <option value="keepalive_3m">Keep-Alive (3m)</option>
+              <option value="rotate_4m">Rotate #1/#2 (4m)</option>
+            </select>
+          </div>
+          <div id="shopQolStatusNote" style="display:none;font-size:9.8px;color:#6ee7b7;font-family:var(--font-mono);"></div>
           <div id="shopBagList" class="live-chat-feed-list" style="background:#070a12;border:1px solid rgba(148,163,184,0.16);border-radius:8px;">
             <div class="live-chat-empty">Open LIVE Manager to sync your Shopping Bag, or add products below.</div>
           </div>
@@ -4644,13 +4750,13 @@
 
         <!-- Option B Single Contextual Staging Inspector (Configure Staged Pad Before Sending LIVE) -->
         <div class="staging-inspector-box" id="stagingInspectorBox">
-          <div class="staging-inspector-head">
-            <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
-              <span style="font-size:9.2px;font-weight:700;color:#25f4ee;letter-spacing:0.05em;">STAGED PAD • DRAG ON STAGE TO MOVE</span>
+          <div class="staging-inspector-head" style="flex-wrap:wrap;row-gap:5px;">
+            <div style="display:flex;flex-direction:column;min-width:130px;flex:1 1 100%;">
+              <span style="font-size:9.2px;font-weight:700;color:#25f4ee;letter-spacing:0.05em;white-space:nowrap;">STAGED PAD • DRAG ON STAGE TO MOVE</span>
               <span id="stagingPadTitle" style="font-size:11.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1. Active Item Pill</span>
             </div>
-            <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="Widget Size (or drag corners / scroll wheel on 9:16 stage)">
-              <input id="advWidgetScaleRange" type="range" min="55" max="160" step="5" value="100" style="width:48px;padding:0;" />
+            <div style="display:inline-flex;align-items:center;gap:4px;flex:1;" title="Widget Size (or drag corners / scroll wheel on 9:16 stage)">
+              <input id="advWidgetScaleRange" type="range" min="55" max="160" step="5" value="100" style="flex:1;min-width:54px;padding:0;" />
               <span id="advWidgetScaleVal" class="mono-readout" style="font-size:9.8px;min-width:28px;text-align:right;">100%</span>
               <button type="button" id="advResetWidgetPosBtn" class="seg-mini-btn" style="padding:2px 5px;font-size:9.5px;" title="Reset staged widget position &amp; size">Reset</button>
             </div>
@@ -4789,6 +4895,147 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- INTERACTIVE 3D LIVE GAMES, 8-HANDLE PERIMETER & CELEBRATORY SFX MODULE (Visible in EZ & Pro LIVE Mode) -->
+      <div class="deck-card" id="module-live-games" data-module-id="module-live-games">
+        <div class="card-title">
+          <div class="module-header-left">
+            <span class="module-grip-dots" title="Drag to reorder or move between Left &amp; Right Docks">⋮⋮</span>
+            <span>Interactive LIVE Games</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" id="v34GameToggleLiveBtn" class="live-chat-act-btn" style="padding:2px 8px;font-size:10px;">Show Game</button>
+            <div class="module-ctrl-bar">
+              <button type="button" class="mod-ctrl-btn" data-mod-action="swap" title="Move between Left and Right Dock">⇄</button>
+              <button type="button" class="mod-ctrl-btn" data-mod-action="float" title="Float window">❐</button>
+              <button type="button" class="mod-ctrl-btn" data-mod-action="collapse" title="Collapse or expand">−</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr;gap:5px;">
+          <select id="v34GameSelect" style="font-size:11px;padding:5px 7px;font-weight:700;">
+            <option value="climber_game" selected>1. Like-Climber -&gt; Auto Flash Sale</option>
+            <option value="filler_game">2. Share-Filler -&gt; Auto Group Deal</option>
+            <option value="tug_of_war">3. A vs. B Tug-of-War -&gt; Pin Winner</option>
+            <option value="ice_melt">4. Frost Block Reveal -&gt; Pin Next Drop</option>
+            <option value="conveyor">5. 24h Dispatch Conveyor -&gt; Flash Encore</option>
+            <option value="vault_dial">6. 3-Ring Titanium Vault -&gt; Bundle Deal</option>
+            <option value="spec_sprint">7. Spec Keyword Sprint -&gt; Group Deal</option>
+          </select>
+
+          <div id="v34SkinSelectWrap" style="display:flex;align-items:center;gap:5px;">
+            <span style="font-size:10px;color:#94a3b8;flex-shrink:0;">Visual Skin</span>
+            <select id="v34GameSkinSelect" style="font-size:10.5px;padding:4px 6px;flex:1;"></select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr;gap:4px;">
+          <input id="v34GameHeadlineInput" type="text" value="ROOM ENERGY • FLASH DROP" placeholder="On-screen game headline..." style="font-size:10.8px;padding:4px 7px;" />
+
+          <div id="v34GameAbOptionsRow" style="display:none;grid-template-columns:1fr 1fr;gap:4px;">
+            <input id="v34GameOptAInput" type="text" value="A: #01 Matte Black" placeholder="Option A / Header..." style="font-size:10.5px;padding:4px 6px;" />
+            <input id="v34GameOptBInput" type="text" value="B: #02 Desert Sage" placeholder="Option B / Item..." style="font-size:10.5px;padding:4px 6px;" />
+          </div>
+
+          <div id="v34GameSprintRow" style="display:none;grid-template-columns:86px 1fr;gap:4px;">
+            <input id="v34GameSpecKwInput" type="text" value="24" title="Keyword viewers type in chat" placeholder="Chat key" style="font-size:10.5px;padding:4px 6px;text-align:center;" />
+            <input id="v34GameSpecDispInput" type="text" value="24 HOURS" placeholder="Center display text..." style="font-size:10.5px;padding:4px 6px;" />
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
+          <div style="display:inline-flex;align-items:center;gap:4px;">
+            <span style="font-size:10px;color:#adadb8;">Goal</span>
+            <input id="v34GameGoalInput" type="number" min="1" max="99999" value="300" style="width:52px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+            <span style="font-size:10px;color:#adadb8;">SKU#</span>
+            <input id="v34GameSkuInput" type="text" value="1" style="width:28px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+          </div>
+          <div style="display:inline-flex;gap:3px;flex-shrink:0;">
+            <button type="button" id="v34GameBurstBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee;" title="Add +25% progress to test animations &amp; unlock">+25%</button>
+            <button type="button" id="v34GameResetBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;">Reset</button>
+          </div>
+        </div>
+
+        <div id="v34GameStatusReadout" class="mono-readout" style="font-size:9.8px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Staged • 0 / 300 Likes (0%)</div>
+        <div id="v34ComplianceGuardToast" style="display:none;font-size:9.5px;color:#fcd34d;line-height:1.25;">Sanitized label to stay 100% TikTok Shop compliant.</div>
+
+        <details class="adv-drawer" style="margin-top:2px;">
+          <summary style="font-size:10.2px;">Perimeter Bounds &amp; Celebration SFX</summary>
+          <div class="adv-drawer-body" style="gap:6px;padding-top:6px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:9.8px;color:#94a3b8;"><span>Width</span><span id="v34PerimWidthVal" class="mono-readout">152px</span></div>
+                <input id="v34PerimWidthRange" type="range" min="128" max="438" step="2" value="152" />
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:9.8px;color:#94a3b8;"><span>Height</span><span id="v34PerimHeightVal" class="mono-readout">356px</span></div>
+                <input id="v34PerimHeightRange" type="range" min="112" max="560" step="2" value="356" />
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:center;">
+              <select id="v34PerimFrameSelect" style="font-size:10px;padding:3px 5px;" title="Game Perimeter Border Style">
+                <option value="glass" selected>Frame: Frosted Glass</option>
+                <option value="glow">Frame: Accent Glow</option>
+                <option value="hairline">Frame: Hairline</option>
+                <option value="none">Frame: Borderless</option>
+              </select>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span style="font-size:9.5px;color:#94a3b8;">BG</span>
+                <input id="v34PerimOpacityRange" type="range" min="0" max="95" step="5" value="78" style="flex:1;" />
+                <span id="v34PerimOpacityVal" class="mono-readout" style="font-size:9.5px;">78%</span>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:9.8px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="v34PerimSafeClampCheck" checked style="margin:0;accent-color:#25f4ee;" />
+                <span>Lock Safe Zone</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:9.8px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="v34GameGravityCheck" style="margin:0;accent-color:#fe2c55;" />
+                <span>Gentle Drift</span>
+              </label>
+              <button type="button" id="v34PerimResetBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;">Reset Box</button>
+            </div>
+
+            <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:grid;grid-template-columns:1fr auto;gap:4px;">
+                <select id="v34GameCompleteActionSelect" style="font-size:10px;padding:3px 5px;" title="Action triggered automatically at 100%">
+                  <option value="auto_default" selected>At 100%: Default Smart Action</option>
+                  <option value="flash_pinned">At 100%: Trigger Shop Flash Sale</option>
+                  <option value="group_deal">At 100%: Launch Group Order Goal</option>
+                  <option value="bundle_promo">At 100%: Show 2-Pack Bundle Promo</option>
+                  <option value="pin_target_sku">At 100%: Pin Target SKU</option>
+                  <option value="celebrate_only">At 100%: Celebration Only</option>
+                </select>
+                <button type="button" id="v34SfxTestBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;color:#6ee7b7;">Test SFX</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 82px;gap:5px;align-items:center;">
+                <select id="v34SfxPresetSelect" style="font-size:10px;padding:3px 5px;" title="100% Completion Celebration Sound">
+                  <option value="warm_fanfare" selected>SFX: Warm Fanfare</option>
+                  <option value="crystal_cascade">SFX: Crystal Cascade</option>
+                  <option value="ice_fizz">SFX: Ice &amp; Fizz Pop</option>
+                  <option value="summit_ignite">SFX: Summit Ignite</option>
+                  <option value="dispatch_bell">SFX: Dispatch Bell</option>
+                  <option value="mute">SFX: Mute</option>
+                </select>
+                <div style="display:flex;align-items:center;gap:3px;" title="Celebration SFX Volume">
+                  <input id="v34SfxVolRange" type="range" min="0" max="100" step="5" value="80" style="width:50px;" />
+                  <span id="v34SfxVolVal" class="mono-readout" style="font-size:9.2px;">80%</span>
+                </div>
+              </div>
+
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:9.8px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="v34SfxTicksCheck" checked style="margin:0;accent-color:#10b981;" />
+                <span>Play 25% / 50% / 75% Milestone Chimes</span>
+              </label>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="deck-card ws-hidden" id="module-takes" data-module-id="module-takes">
@@ -9902,6 +10149,7 @@
       "module-ez-boosters": "left",
       "module-live-loop": "left",
       "module-live-widgets": "left",
+      "module-live-games": "left",
       "module-studio-profiles": "right",
       "module-live-sync": "right",
       "module-live-chat": "right",
@@ -10952,6 +11200,7 @@
       const modLiveLoop = document.getElementById("module-live-loop");
       const modEzBoosters = document.getElementById("module-ez-boosters");
       const modLiveWidgets = document.getElementById("module-live-widgets");
+      const modLiveGames = document.getElementById("module-live-games");
       const modTakes = document.getElementById("module-takes");
       const modScript = document.getElementById("module-script");
 
@@ -10992,6 +11241,7 @@
         if (modLiveLoop) modLiveLoop.classList.toggle("ws-hidden", !isLive);
         if (modEzBoosters) modEzBoosters.classList.toggle("ws-hidden", !isLive);
         if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
+        if (modLiveGames) modLiveGames.classList.toggle("ws-hidden", !isLive);
         if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
         if (modScript) {
           modScript.classList.remove("ws-hidden");
@@ -12514,7 +12764,7 @@
       function matchesChatFilter(item) {
         const k = item.kind || "chat";
         if (activeChatFilter === "question") return k === "question";
-        if (activeChatFilter === "activity") return k === "order" || k === "gift" || k === "join";
+        if (activeChatFilter === "activity") return k === "order" || k === "gift" || k === "join" || k === "share" || k === "follow";
         return true;
       }
 
@@ -13888,5 +14138,9 @@
     connectCameraAndMic().catch(() => {});
   </script>
   <script src="/public/js/v3-studio-upgrade.js"></script>
+  <script src="/public/js/v34-live-games-engine.js"></script>
+  <script src="/public/js/v34-celebration-and-copilot.js"></script>
+  <script src="/public/js/v34-hardware-deck.js"></script>
+  <script src="/public/js/v34-studio-ui.js"></script>
 </body>
 </html>

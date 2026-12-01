@@ -259,6 +259,7 @@
       <button type="button" class="pop-tab-btn" data-tab="bag">Shop Bag (<span id="bagCnt">0</span>)</button>
     </div>
     <div class="hdr-tools">
+      <button type="button" class="tool-btn" id="earbudPopBtn" title="Whisper pinned buyer Q&amp;A into your earbuds only">Earbud TTS</button>
       <button type="button" class="tool-btn" id="fontDownBtn" title="Smaller host text">A-</button>
       <button type="button" class="tool-btn" id="fontUpBtn" title="Larger host text (Confidence Monitor)">A+</button>
       <button type="button" class="tool-btn" id="pinTopBtn" title="Keep window Always On Top">Pin Top</button>
@@ -269,6 +270,30 @@
   <div class="stats-strip">
     <span id="roomStatusText">Waiting for LIVE connection...</span>
     <button type="button" class="act-pill" id="clearPinnedQBtn" style="display:none;background:#fe2c55;border-color:#fe2c55;color:#fff;">Clear Pinned Q</button>
+  </div>
+
+  <!-- 1-Tap LIVE Growth Co-Pilot Suggestion Strip (Mirrored on 2nd Screen) -->
+  <div id="popCopilotBar" style="display:none;background:rgba(16,185,129,0.14);border-bottom:1px solid rgba(16,185,129,0.45);padding:8px 12px;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;">
+    <div style="min-width:0;flex:1;">
+      <div id="popCpTitle" style="font-size:12.5px;font-weight:800;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Suggested Event</div>
+      <div id="popCpReason" style="font-size:11px;color:rgba(255,255,255,0.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <button type="button" class="act-pill" id="popCpLaunchBtn" style="background:#10b981;border-color:#10b981;color:#052e16;padding:4px 10px;">Launch</button>
+      <button type="button" class="act-pill" id="popCpDismissBtn" style="padding:4px 8px;">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Isolated Earbud Output Device Bar -->
+  <div id="popEarbudBar" style="display:none;background:#1b1b22;border-bottom:1px solid rgba(37,244,238,0.3);padding:7px 12px;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;">
+      <input type="checkbox" id="popEarbudCheck" style="accent-color:#25f4ee;" />
+      <span>Whisper Pinned Qs</span>
+    </label>
+    <select id="popEarbudDeviceSelect" style="flex:1;max-width:210px;background:#272730;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:5px;padding:3px 6px;font-size:11px;">
+      <option value="default">Default Headphones</option>
+    </select>
+    <button type="button" class="act-pill" id="popEarbudTestBtn">Test</button>
   </div>
 
   <div id="chatPane" class="pane">
@@ -287,6 +312,14 @@
   </div>
 
   <div id="bagPane" class="pane" style="display:none;">
+    <div style="padding:10px 12px 0;display:flex;flex-direction:column;gap:7px;flex-shrink:0;">
+      <input id="popBagSearchInput" type="text" placeholder="Search #SKU or product..." style="background:#202026;border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:#fff;padding:7px 11px;font-size:12.5px;outline:none;" />
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="act-pill" data-console-act="repin" style="color:#25f4ee;">Re-Pin Active</button>
+        <button type="button" class="act-pill" data-console-act="coupon">Drop Coupon</button>
+        <button type="button" class="act-pill" data-console-act="giveaway">Native Giveaway</button>
+      </div>
+    </div>
     <div id="bagList" class="feed-list">
       <div class="empty-msg">Synced TikTok Shop Bag items appear here for 1-click Pin and Flash.</div>
     </div>
@@ -399,7 +432,7 @@
         const filtered = chats.filter((c) => {
           const k = c.kind || "chat";
           if (activeFilter === "question") return k === "question";
-          if (activeFilter === "activity") return k === "order" || k === "gift" || k === "join";
+          if (activeFilter === "activity") return k === "order" || k === "gift" || k === "join" || k === "share" || k === "follow";
           return true;
         });
 
@@ -474,18 +507,27 @@
           bagList.innerHTML = `<div class="empty-msg">Synced TikTok Shop Bag items appear here for 1-click Pin and Flash.</div>`;
           return;
         }
+        const q = String(document.getElementById("popBagSearchInput")?.value || "").trim().toLowerCase();
         bagList.innerHTML = shopProducts
           .map((p, i) => {
             const idx = p.index || String(i + 1);
             const pinned = Boolean(p.isPinned);
+            const lowStock = typeof p.stock === "number" && p.stock > 0 && p.stock <= 10;
+            const metaParts = [
+              p.price || "",
+              typeof p.sold === "number" ? `${p.sold} sold` : "",
+              typeof p.stock === "number" ? `${p.stock} left` : ""
+            ].filter(Boolean).join(" • ");
+            const show = !q || `${idx} ${p.title || ""} ${metaParts}`.toLowerCase().includes(q);
             return `
-              <div class="sku-card${pinned ? " pinned" : ""}">
+              <div class="sku-card${pinned ? " pinned" : ""}" style="${show ? "" : "display:none;"}${lowStock ? "border-color:rgba(245,158,11,0.55);" : ""}">
                 <div style="min-width:0;">
                   <div style="font-size:13.5px;font-weight:700;color:#fff;">#${esc(String(idx).padStart(2, "0"))} ${esc(p.title || "Product")}</div>
-                  <div style="font-size:11.5px;color:rgba(255,255,255,0.6);margin-top:2px;">${esc(p.price || "")}</div>
+                  <div style="font-size:11.5px;color:${lowStock ? "#fcd34d" : "rgba(255,255,255,0.6)"};margin-top:2px;">${esc(metaParts)}</div>
                 </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
+                <div style="display:flex;gap:5px;flex-shrink:0;">
                   <button type="button" class="act-pill${pinned ? " on-air" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">${pinned ? "Pinned" : "Pin"}</button>
+                  ${pinned ? `<button type="button" class="act-pill" data-bag-act="repin" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">Re-Pin</button>` : ""}
                   <button type="button" class="act-pill" style="border-color:rgba(255,100,40,0.55);color:#fdba74;" data-bag-act="flash" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">Flash</button>
                 </div>
               </div>
@@ -493,6 +535,108 @@
           })
           .join("");
       }
+
+      const popBagSearchInput = document.getElementById("popBagSearchInput");
+      if (popBagSearchInput) popBagSearchInput.addEventListener("input", renderBag);
+      document.querySelectorAll("[data-console-act]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          fetch("/live-telemetry/shop-action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: btn.getAttribute("data-console-act") })
+          }).catch(() => {});
+        });
+      });
+
+      // 2nd-Screen Isolated Earbud TTS & Co-Pilot Sync
+      const popIsoAudio = new Audio();
+      let popEarbudOn = false;
+      let popLastSpokenSeq = 0;
+      const earbudPopBtn = document.getElementById("earbudPopBtn");
+      const popEarbudBar = document.getElementById("popEarbudBar");
+      const popEarbudCheck = document.getElementById("popEarbudCheck");
+      const popEarbudDeviceSelect = document.getElementById("popEarbudDeviceSelect");
+      const popEarbudTestBtn = document.getElementById("popEarbudTestBtn");
+
+      async function speakPopEarbud(txt, force) {
+        if (!popEarbudOn && !force) return;
+        try {
+          if (typeof popIsoAudio.setSinkId === "function" && popEarbudDeviceSelect.value !== "default") {
+            await popIsoAudio.setSinkId(popEarbudDeviceSelect.value).catch(() => {});
+          }
+          const r = await fetch("/live-telemetry/earbud-tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: txt })
+          });
+          if (r.ok) {
+            const blob = await r.blob();
+            const u = URL.createObjectURL(blob);
+            popIsoAudio.src = u;
+            popIsoAudio.onended = () => URL.revokeObjectURL(u);
+            await popIsoAudio.play().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      earbudPopBtn.addEventListener("click", async () => {
+        const open = popEarbudBar.style.display === "flex";
+        popEarbudBar.style.display = open ? "none" : "flex";
+        if (!open && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const devs = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+          popEarbudDeviceSelect.innerHTML =
+            `<option value="default">Default Headphones</option>` +
+            devs.filter((d) => d.kind === "audiooutput" && d.deviceId !== "default")
+              .map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Output " + (i + 1))}</option>`)
+              .join("");
+        }
+      });
+      popEarbudCheck.addEventListener("change", () => {
+        popEarbudOn = popEarbudCheck.checked;
+        earbudPopBtn.classList.toggle("active", popEarbudOn);
+      });
+      popEarbudTestBtn.addEventListener("click", () => speakPopEarbud("Secondary monitor earbud whisper active.", true));
+
+      const popCopilotBar = document.getElementById("popCopilotBar");
+      const popCpTitle = document.getElementById("popCpTitle");
+      const popCpReason = document.getElementById("popCpReason");
+      function renderPopCopilot(sug) {
+        if (sug && sug.title) {
+          popCopilotBar.style.display = "flex";
+          popCpTitle.textContent = `${sug.metricTag || "Co-Pilot"}: ${sug.title}`;
+          popCpReason.textContent = sug.reason || "";
+        } else {
+          popCopilotBar.style.display = "none";
+        }
+      }
+      document.getElementById("popCpLaunchBtn").addEventListener("click", () => {
+        fetch("/api/deck/trigger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: "copilot", target: "launch", source: "popout" })
+        }).catch(() => {});
+      });
+      document.getElementById("popCpDismissBtn").addEventListener("click", () => {
+        fetch("/api/deck/trigger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: "copilot", target: "dismiss", source: "popout" })
+        }).catch(() => {});
+      });
+
+      try {
+        const es = new EventSource("/events/stream");
+        es.addEventListener("deck_tally", (ev) => {
+          try {
+            const d = JSON.parse(ev.data || "{}");
+            if (d.tally && "copilotSuggestion" in d.tally) renderPopCopilot(d.tally.copilotSuggestion);
+          } catch (e) {}
+        });
+      } catch (e) {}
+      fetch("/api/deck/state")
+        .then((r) => r.json())
+        .then((d) => { if (d && d.deck && d.deck.liveTally) renderPopCopilot(d.deck.liveTally.copilotSuggestion); })
+        .catch(() => {});
 
       bagList.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-bag-act]");
@@ -545,6 +689,12 @@
 
           const prevPinSig = JSON.stringify(pinnedQuestion);
           pinnedQuestion = tel.pinnedQuestion || null;
+          if (pinnedQuestion && pinnedQuestion.seq && pinnedQuestion.seq !== popLastSpokenSeq) {
+            popLastSpokenSeq = pinnedQuestion.seq;
+            if (popEarbudOn && pinnedQuestion.comment) {
+              speakPopEarbud(`Buyer question: ${pinnedQuestion.comment}`, false);
+            }
+          }
           let shouldRender = JSON.stringify(pinnedQuestion) !== prevPinSig;
 
           if (Array.isArray(d.newChats) && d.newChats.length > 0) {

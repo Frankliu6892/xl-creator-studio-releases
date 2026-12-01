@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>XL Studio Touch Deck — Wireless Broadcast &amp; MIDI Controller</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d0d10;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+    .deck-top {
+      height: 48px;
+      background: #16161b;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-Cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .telem-pill {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: #25f4ee;
+      background: rgba(37,244,238,0.1);
+      border: 1px solid rgba(37,244,238,0.28);
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ctrl-btn, .ctrl-select {
+      background: #23232b;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ctrl-btn.active {
+      background: #fe2c55;
+      border-color: #fe2c55;
+      color: #ffffff;
+    }
+    .copilot-strip {
+      display: none;
+      background: linear-gradient(90deg, rgba(16,185,129,0.18), rgba(37,244,238,0.12));
+      border-bottom: 1px solid rgba(16,185,129,0.45);
+      padding: 7px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .copilot-strip.visible { display: flex; }
+    .deck-main {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      gap: 10px;
+    }
+    .pad-grid {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .pad-grid.grid-2x3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+    .pad-grid.grid-3x4 { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
+    .pad-grid.grid-4x5 { grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(4, 1fr); }
+
+    .touch-pad {
+      position: relative;
+      background: linear-gradient(180deg, #1f2028 0%, #16171d 100%);
+      border: 1.5px solid rgba(255,255,255,0.11);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.06s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      overflow: hidden;
+    }
+    .touch-pad:active { transform: scale(0.96); }
+    .touch-pad[data-color="crimson"] { border-top: 3px solid #fe2c55; }
+    .touch-pad[data-color="cyan"] { border-top: 3px solid #25f4ee; }
+    .touch-pad[data-color="emerald"] { border-top: 3px solid #10b981; }
+    .touch-pad[data-color="amber"] { border-top: 3px solid #f59e0b; }
+    .touch-pad[data-color="violet"] { border-top: 3px solid #a855f7; }
+    .touch-pad[data-color="slate"] { border-top: 3px solid #64748b; }
+
+    .touch-pad.tally-live {
+      background: linear-gradient(180deg, rgba(254,44,85,0.28) 0%, rgba(159,18,57,0.24) 100%);
+      border-color: #fe2c55;
+      box-shadow: 0 0 18px rgba(254,44,85,0.32);
+    }
+    .touch-pad.edit-mode {
+      border-style: dashed;
+      border-color: #25f4ee;
+    }
+    .pad-cat {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+    .touch-pad.tally-live .pad-cat { color: #fecdd3; }
+    .pad-lbl {
+      font-size: clamp(11.5px, 2.1vw, 15px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    .pad-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+    .fader-dock {
+      background: #16161b;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .fader-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .fader-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .fader-col input[type="range"] {
+      width: 100%;
+      accent-color: #25f4ee;
+      height: 20px;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.76);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #18181f;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-card label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .modal-card input, .modal-card select {
+      background: #24242e;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 7px;
+      color: #ffffff;
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-top">
+    <div class="brand-Cluster">
+      <span class="brand-title">XL Touch Deck</span>
+      <span id="telemReadout" class="telem-pill">Syncing...</span>
+    </div>
+    <div class="top-actions">
+      <select id="gridSelect" class="ctrl-select" title="Pad Grid Size">
+        <option value="2x3">2×3 Phone</option>
+        <option value="3x4" selected>3×4 Deck</option>
+        <option value="4x5">4×5 Tablet XL</option>
+      </select>
+      <button type="button" id="editPadsBtn" class="ctrl-btn">Edit Pads</button>
+    </div>
+  </header>
+
+  <div id="copilotStrip" class="copilot-strip">
+    <div style="min-width:0;flex:1;">
+      <div id="cpTitle" style="font-size:12px;font-weight:800;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Co-Pilot Suggestion</div>
+      <div id="cpReason" style="font-size:10.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <button type="button" id="cpLaunchBtn" class="ctrl-btn" style="background:#10b981;border-color:#10b981;color:#052e16;">Launch</button>
+      <button type="button" id="cpDismissBtn" class="ctrl-btn">Dismiss</button>
+    </div>
+  </div>
+
+  <main class="deck-main">
+    <div id="padGrid" class="pad-grid grid-3x4"></div>
+
+    <div class="fader-dock" id="faderDock"></div>
+  </main>
+
+  <!-- Edit Pad Assignment Modal -->
+  <div id="editModal" class="modal-backdrop">
+    <form id="editPadForm" class="modal-card">
+      <div style="font-size:14px;font-weight:800;">Customize Pad</div>
+      <label>
+        <span>Action Type</span>
+        <select id="epActionPreset">
+          <optgroup label="Scenes &amp; Transport">
+            <option value="scene::s1">Scene 1: Host Camera</option>
+            <option value="scene::s2">Scene 2: Macro Close-Up</option>
+            <option value="scene::s3">Scene 3: Split Screen</option>
+            <option value="scene::s4">Scene 4: BRB Slate</option>
+            <option value="transport::clip30">Clip Last 30s -> Short Video</option>
+            <option value="transport::loop_toggle">Start / Stop 4-Min Loop</option>
+          </optgroup>
+          <optgroup label="TikTok Shop Bag">
+            <option value="shop::repin">Re-Pin Active Product</option>
+            <option value="shop::flash_active">Trigger Flash Sale on Pinned</option>
+            <option value="shop::pin_1">Pin SKU #01</option>
+            <option value="shop::pin_2">Pin SKU #02</option>
+            <option value="shop::pin_3">Pin SKU #03</option>
+            <option value="shop::coupon">Drop Seller Center Coupon</option>
+            <option value="shop::giveaway">Open Official LIVE Giveaway</option>
+          </optgroup>
+          <optgroup label="Interactive LIVE Games">
+            <option value="game::climber_game">Game: Like-Climber (Balloon/Therm)</option>
+            <option value="game::filler_game">Game: Share-Filler (Cup/Basket)</option>
+            <option value="game::tug_of_war">Game: A/B Tug-of-War</option>
+            <option value="game::ice_melt">Game: Frost Block Reveal</option>
+            <option value="game::conveyor">Game: 24h Dispatch Conveyor</option>
+            <option value="game::vault_dial">Game: 3-Ring Titanium Vault</option>
+            <option value="game::spec_sprint">Game: Spec Keyword Sprint</option>
+            <option value="game::burst">Game: +25% Test Burst</option>
+            <option value="game::reset">Game: Reset Progress</option>
+          </optgroup>
+          <optgroup label="Stream Overlays &amp; Co-Pilot">
+            <option value="copilot::launch">Co-Pilot: Launch Suggested Fix</option>
+            <option value="widget::spotlight">Widget: Active Item Pill</option>
+            <option value="widget::group_deal">Widget: Group Order Goal</option>
+            <option value="widget::flash_timer">Widget: Flash Countdown</option>
+            <option value="widget::bundle_math">Widget: Bundle Promo</option>
+            <option value="widget::cta_arrow">Widget: 5s Shop Bag Pointer</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>
+        <span>Button Label</span>
+        <input id="epLabel" type="text" maxlength="24" required />
+      </label>
+      <label>
+        <span>Subtitle</span>
+        <input id="epSub" type="text" maxlength="28" />
+      </label>
+      <label>
+        <span>Color Accent</span>
+        <select id="epColor">
+          <option value="crimson">Crimson</option>
+          <option value="cyan">Cyan</option>
+          <option value="emerald">Emerald</option>
+          <option value="amber">Amber</option>
+          <option value="violet">Violet</option>
+          <option value="slate">Slate</option>
+        </select>
+      </label>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;">
+        <button type="button" id="epResetAllBtn" class="ctrl-btn" style="color:#fda4af;">Reset Deck</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="epCancelBtn" class="ctrl-btn">Cancel</button>
+          <button type="submit" class="ctrl-btn active">Save Pad</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- PIN Prompt Modal for LAN Devices -->
+  <div id="pinModal" class="modal-backdrop">
+    <form id="pinForm" class="modal-card">
+      <div style="font-size:14px;font-weight:800;">Enter 4-Digit Studio Deck PIN</div>
+      <div style="font-size:12px;color:#94a3b8;">Shown inside XL Creator Studio -> Hardware &amp; Phone Deck.</div>
+      <input id="pinInput" type="tel" maxlength="6" placeholder="e.g. 4829" required />
+      <button type="submit" class="ctrl-btn active">Connect Touch Deck</button>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      let pin = params.get("pin") || localStorage.getItem("xl_touch_deck_pin") || "";
+      if (pin) localStorage.setItem("xl_touch_deck_pin", pin);
+
+      const padGrid = document.getElementById("padGrid");
+      const faderDock = document.getElementById("faderDock");
+      const gridSelect = document.getElementById("gridSelect");
+      const editPadsBtn = document.getElementById("editPadsBtn");
+      const telemReadout = document.getElementById("telemReadout");
+      const copilotStrip = document.getElementById("copilotStrip");
+      const cpTitle = document.getElementById("cpTitle");
+      const cpReason = document.getElementById("cpReason");
+      const cpLaunchBtn = document.getElementById("cpLaunchBtn");
+      const cpDismissBtn = document.getElementById("cpDismissBtn");
+
+      const editModal = document.getElementById("editModal");
+      const editPadForm = document.getElementById("editPadForm");
+      const epActionPreset = document.getElementById("epActionPreset");
+      const epLabel = document.getElementById("epLabel");
+      const epSub = document.getElementById("epSub");
+      const epColor = document.getElementById("epColor");
+      const epCancelBtn = document.getElementById("epCancelBtn");
+      const epResetAllBtn = document.getElementById("epResetAllBtn");
+      const pinModal = document.getElementById("pinModal");
+      const pinForm = document.getElementById("pinForm");
+      const pinInput = document.getElementById("pinInput");
+
+      let deckState = {
+        gridPreset: "3x4",
+        pads: [],
+        faders: [],
+        liveTally: { activeScene: "s1", activeWidgets: [], activeGame: "", copilotSuggestion: null }
+      };
+      let editMode = false;
+      let editingPadIndex = -1;
+
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").catch(() => {});
+      }
+
+      function headers() {
+        const h = { "Content-Type": "application/json" };
+        if (pin) h["x-deck-pin"] = pin;
+        return h;
+      }
+
+      function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function isPadLive(pad) {
+        const t = deckState.liveTally || {};
+        if (pad.category === "scene") return t.activeScene === pad.target;
+        if (pad.category === "game") return Boolean(t.activeGame && t.activeGame === pad.target);
+        if (pad.category === "widget") return Array.isArray(t.activeWidgets) && t.activeWidgets.includes(pad.target);
+        if (pad.category === "shop" && pad.target.startsWith("pin_")) {
+          return String(t.pinnedSkuIndex || "") === pad.target.replace("pin_", "");
+        }
+        return false;
+      }
+
+      function renderDeck() {
+        const preset = deckState.gridPreset || "3x4";
+        gridSelect.value = preset;
+        padGrid.className = `pad-grid grid-${preset}`;
+        const count = preset === "2x3" ? 6 : preset === "4x5" ? 20 : 12;
+        const visiblePads = (deckState.pads || []).slice(0, count);
+
+        padGrid.innerHTML = visiblePads
+          .map((p, idx) => {
+            const live = isPadLive(p);
+            return `
+              <button type="button" class="touch-pad${live ? " tally-live" : ""}${editMode ? " edit-mode" : ""}" data-pad-idx="${idx}" data-color="${esc(p.color || "slate")}">
+                <span class="pad-cat">${esc(live ? "ON AIR • " + p.category : p.category)}</span>
+                <span class="pad-lbl">${esc(p.label)}</span>
+                <span class="pad-sub">${esc(editMode ? "Tap to customize" : p.sub || "")}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        faderDock.innerHTML = (deckState.faders || [])
+          .slice(0, 3)
+          .map(
+            (f, idx) => `
+              <div class="fader-col">
+                <div class="fader-head">
+                  <span>${esc(f.label)}</span>
+                  <span id="fVal_${idx}">${Math.round(f.value)}</span>
+                </div>
+                <input type="range" min="${f.min ?? 0}" max="${f.max ?? 100}" value="${f.value}" data-fader-idx="${idx}" data-fader-id="${esc(f.id)}" />
+              </div>
+            `
+          )
+          .join("");
+
+        const sug = deckState.liveTally && deckState.liveTally.copilotSuggestion;
+        if (sug && sug.title) {
+          copilotStrip.classList.add("visible");
+          cpTitle.textContent = `${sug.metricTag || "Co-Pilot"}: ${sug.title}`;
+          cpReason.textContent = sug.reason || "";
+        } else {
+          copilotStrip.classList.remove("visible");
+        }
+      }
+
+      async function loadState() {
+        try {
+          const r = await fetch(`/api/deck/state?pin=${encodeURIComponent(pin)}`, { headers: headers() });
+          if (r.status === 401) {
+            pinModal.style.display = "flex";
+            return;
+          }
+          pinModal.style.display = "none";
+          const d = await r.json();
+          if (d && d.ok && d.deck) {
+            deckState = d.deck;
+            renderDeck();
+          }
+          if (d && d.telemetry) {
+            updateTelemetryPill(d.telemetry);
+          }
+        } catch (e) {}
+      }
+
+      function updateTelemetryPill(tel) {
+        if (!tel) return;
+        const parts = [];
+        parts.push(`${tel.viewers || 0} Viewers`);
+        parts.push(`${tel.ordersTotal || 0} Orders`);
+        if (tel.pinnedProduct && tel.pinnedProduct.index) {
+          parts.push(`#${String(tel.pinnedProduct.index).padStart(2, "0")} Pinned`);
+        }
+        telemReadout.textContent = parts.join(" • ");
+      }
+
+      async function sendTrigger(category, target, value) {
+        if (navigator.vibrate) navigator.vibrate(15);
+        await fetch(`/api/deck/trigger?pin=${encodeURIComponent(pin)}`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ category, target, value, source: "touch_deck" })
+        }).catch(() => {});
+      }
+
+      padGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pad-idx]");
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute("data-pad-idx"), 10);
+        const pad = deckState.pads[idx];
+        if (!pad) return;
+
+        if (editMode) {
+          editingPadIndex = idx;
+          const combo = `${pad.category}::${pad.target}`;
+          if (epActionPreset.querySelector(`option[value="${combo}"]`)) {
+            epActionPreset.value = combo;
+          }
+          epLabel.value = pad.label || "";
+          epSub.value = pad.sub || "";
+          epColor.value = pad.color || "slate";
+          editModal.style.display = "flex";
+          return;
+        }
+        sendTrigger(pad.category, pad.target);
+      });
+
+      faderDock.addEventListener("input", (e) => {
+        const rng = e.target.closest("[data-fader-id]");
+        if (!rng) return;
+        const idx = parseInt(rng.getAttribute("data-fader-idx"), 10);
+        const fId = rng.getAttribute("data-fader-id");
+        const val = Number(rng.value);
+        const lbl = document.getElementById(`fVal_${idx}`);
+        if (lbl) lbl.textContent = String(Math.round(val));
+        if (deckState.faders[idx]) deckState.faders[idx].value = val;
+        sendTrigger("fader", fId, val);
+      });
+
+      gridSelect.addEventListener("change", async () => {
+        deckState.gridPreset = gridSelect.value;
+        renderDeck();
+        await fetch(`/api/deck/layout?pin=${encodeURIComponent(pin)}`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ gridPreset: deckState.gridPreset })
+        }).catch(() => {});
+      });
+
+      editPadsBtn.addEventListener("click", () => {
+        editMode = !editMode;
+        editPadsBtn.classList.toggle("active", editMode);
+        editPadsBtn.textContent = editMode ? "Done" : "Edit Pads";
+        renderDeck();
+      });
+
+      epActionPreset.addEventListener("change", () => {
+        const opt = epActionPreset.options[epActionPreset.selectedIndex];
+        if (opt) {
+          epLabel.value = opt.textContent.replace(/^(Scene \d+: |Game: |Widget: |Co-Pilot: )/, "").slice(0, 22);
+        }
+      });
+
+      editPadForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (editingPadIndex < 0 || !deckState.pads[editingPadIndex]) return;
+        const [category, target] = epActionPreset.value.split("::");
+        deckState.pads[editingPadIndex] = {
+          ...deckState.pads[editingPadIndex],
+          category,
+          target,
+          label: epLabel.value.trim() || "Pad",
+          sub: epSub.value.trim(),
+          color: epColor.value
+        };
+        editModal.style.display = "none";
+        renderDeck();
+        await fetch(`/api/deck/layout?pin=${encodeURIComponent(pin)}`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ pads: deckState.pads })
+        }).catch(() => {});
+      });
+
+      epCancelBtn.addEventListener("click", () => { editModal.style.display = "none"; });
+      epResetAllBtn.addEventListener("click", async () => {
+        editModal.style.display = "none";
+        const r = await fetch(`/api/deck/layout?pin=${encodeURIComponent(pin)}`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ resetDefault: true })
+        });
+        const d = await r.json();
+        if (d && d.deck) { deckState = d.deck; renderDeck(); }
+      });
+
+      cpLaunchBtn.addEventListener("click", () => sendTrigger("copilot", "launch"));
+      cpDismissBtn.addEventListener("click", () => sendTrigger("copilot", "dismiss"));
+
+      pinForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        pin = pinInput.value.trim();
+        localStorage.setItem("xl_touch_deck_pin", pin);
+        loadState();
+      });
+
+      try {
+        const es = new EventSource("/events/stream");
+        es.addEventListener("deck_tally", (ev) => {
+          try {
+            const d = JSON.parse(ev.data || "{}");
+            if (d.tally) {
+              deckState.liveTally = Object.assign(deckState.liveTally || {}, d.tally);
+              renderDeck();
+            }
+          } catch (e) {}
+        });
+        es.addEventListener("deck_state", (ev) => {
+          try {
+            const d = JSON.parse(ev.data || "{}");
+            if (d.deck) { deckState = d.deck; renderDeck(); }
+          } catch (e) {}
+        });
+        es.addEventListener("telemetry", (ev) => {
+          try {
+            const d = JSON.parse(ev.data || "{}");
+            if (d.telemetry) updateTelemetryPill(d.telemetry);
+          } catch (e) {}
+        });
+      } catch (e) {}
+
+      loadState();
+    })();
+  </script>
+</body>
+</html>

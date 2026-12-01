@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell, screen, desktopCapturer, ipcMain } = require("electron");
+const { app, BrowserWindow, session, shell, screen, desktopCapturer, ipcMain, globalShortcut } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -626,13 +626,13 @@ async function createWindow() {
         return false;
       }
     },
-    triggerShopAction: async ({ action, index, title }) => {
+    triggerShopAction: async ({ action, index, title, commentText }) => {
       if (!liveManagerWindow || liveManagerWindow.isDestroyed()) {
         return { ok: true, relayed: false, note: "Pinned in Studio • Open LIVE Manager to sync TikTok Shop bag" };
       }
       try {
         const res = await liveManagerWindow.webContents.executeJavaScript(
-          buildShopBagDomActionScript({ action, index, title })
+          buildShopBagDomActionScript({ action, index, title, commentText })
         );
         return Object.assign({ ok: true }, res || { relayed: false });
       } catch (e) {
@@ -736,6 +736,43 @@ async function createWindow() {
     }
   };
 
+  // System-Wide Background Global Hotkeys for Elgato Stream Deck & Macro Keyboards
+  let globalDeckHotkeysEnabled = false;
+  const GLOBAL_DECK_SHORTCUT_MAP = [
+    { accel: "CommandOrControl+Alt+Shift+1", cat: "scene", target: "s1" },
+    { accel: "CommandOrControl+Alt+Shift+2", cat: "scene", target: "s2" },
+    { accel: "CommandOrControl+Alt+Shift+3", cat: "scene", target: "s3" },
+    { accel: "CommandOrControl+Alt+Shift+4", cat: "scene", target: "s4" },
+    { accel: "CommandOrControl+Alt+Shift+5", cat: "shop", target: "repin" },
+    { accel: "CommandOrControl+Alt+Shift+6", cat: "shop", target: "flash_active" },
+    { accel: "CommandOrControl+Alt+Shift+7", cat: "game", target: "climber_game" },
+    { accel: "CommandOrControl+Alt+Shift+8", cat: "game", target: "filler_game" },
+    { accel: "CommandOrControl+Alt+Shift+9", cat: "copilot", target: "launch" },
+    { accel: "CommandOrControl+Alt+Shift+0", cat: "transport", target: "clip30" }
+  ];
+
+  global.xlDeckGlobalShortcutsController = {
+    getState: () => ({ enabled: globalDeckHotkeysEnabled, mappings: GLOBAL_DECK_SHORTCUT_MAP }),
+    setEnabled: (enable) => {
+      try {
+        globalShortcut.unregisterAll();
+      } catch (e) {}
+      globalDeckHotkeysEnabled = Boolean(enable);
+      if (globalDeckHotkeysEnabled) {
+        GLOBAL_DECK_SHORTCUT_MAP.forEach((m) => {
+          try {
+            globalShortcut.register(m.accel, () => {
+              if (typeof global.xlDispatchDeckCommand === "function") {
+                global.xlDispatchDeckCommand({ category: m.cat, target: m.target, source: "global_hotkey" });
+              }
+            });
+          } catch (e) {}
+        });
+      }
+      return { enabled: globalDeckHotkeysEnabled, mappings: GLOBAL_DECK_SHORTCUT_MAP };
+    }
+  };
+
   setupAutoUpdater();
 }
 
@@ -751,6 +788,10 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(createWindow);
+
+  app.on("will-quit", () => {
+    try { globalShortcut.unregisterAll(); } catch (e) {}
+  });
 
   app.on("before-quit", () => {
     if (updatePollInterval) {
