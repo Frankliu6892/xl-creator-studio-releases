@@ -1,7 +1,7 @@
 {
   "name": "xl-creator-studio",
   "productName": "XL Creator Studio",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "XL Creator Studio — 9:16 TikTok LIVE Broadcaster, Teleprompter, -14 LUFS Audio Mastering & Short-Form Video Suite",
   "main": "main.js",
   "author": "XL Exhibit Production LLC",
@@ -62,7 +62,7 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "menuCategory": "XL Creator Studio",
@@ -71,6 +71,9 @@
       "deleteAppDataOnUninstall": true,
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
       "include": "build/installer.nsh"
     },
     "publish": [

@@ -3238,7 +3238,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.1</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -4511,21 +4511,21 @@
         <div class="ez-booster-row">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span style="font-size:11.5px;font-weight:700;color:#f8fafc;white-space:nowrap;">2. Group Order Goal</span>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <span style="font-size:10px;color:#94a3b8;">Goal:</span>
-              <input id="ezGroupGoalInput" type="number" min="1" max="9999" value="25" style="width:46px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+            <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="group_deal" style="padding:2px 9px;font-size:10px;flex-shrink:0;">Show</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="font-size:10px;color:#adadb8;">Goal</span>
+              <input id="ezGroupGoalInput" type="number" min="1" max="9999" value="25" style="width:44px;font-size:10.5px;padding:2px 4px;text-align:center;" />
               <button type="button" class="seg-mini-btn" id="ezGroupPlus1Btn" title="Add 1 order (+1)" style="padding:2px 6px;font-size:10px;">+1</button>
               <button type="button" class="seg-mini-btn" id="ezGroupResetBtn" title="Reset order counter to 0" style="padding:2px 6px;font-size:10px;">Reset</button>
-              <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="group_deal" style="padding:2px 9px;font-size:10px;">Show</button>
             </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;">
-            <span id="ezGroupStatusText" class="mono-readout" style="font-size:10px;color:#94a3b8;">18 / 25 Orders • Auto 3m Claim</span>
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;" title="Automatically click Flash on the active TikTok Shop product when goal reaches 100%">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#d4d4d8;cursor:pointer;white-space:nowrap;" title="Automatically click Flash on the active TikTok Shop product when goal reaches 100%">
               <input type="checkbox" id="ezGroupAutoFlashCheck" style="margin:0;accent-color:#fe2c55;" />
-              <span>Auto-Flash Shop</span>
+              <span>Auto-Flash</span>
             </label>
           </div>
+          <div id="ezGroupStatusText" class="mono-readout" style="font-size:9.8px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">18 / 25 Orders • Auto 3m Claim</div>
         </div>
 
         <div class="ez-booster-row">
