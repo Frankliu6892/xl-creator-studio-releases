@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIVE Chat &amp; Shop Monitor — XL LIVE Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <style>
+    @font-face {
+      font-family: "TikTok Sans Display";
+      src: url("/fonts/TikTokSansDisplay-Bold.ttf") format("truetype");
+      font-weight: 700;
+    }
+    :root {
+      --chat-scale: 1.15;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: #121214;
+      color: #ffffff;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    .pop-header {
+      height: 46px;
+      background: #18181b;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .pop-tabs {
+      display: flex;
+      gap: 16px;
+      height: 46px;
+      align-items: stretch;
+    }
+    .pop-tab-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.56);
+      font-family: "TikTok Sans Display", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .pop-tab-btn:hover { color: rgba(255, 255, 255, 0.9); }
+    .pop-tab-btn.active { color: #ffffff; }
+    .pop-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2.5px;
+      background: #fe2c55;
+      border-radius: 2px 2px 0 0;
+    }
+    .hdr-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tool-btn {
+      background: #25252a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.88);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tool-btn:hover { background: #303037; color: #ffffff; }
+    .tool-btn.active {
+      background: rgba(254, 44, 85, 0.2);
+      border-color: #fe2c55;
+      color: #ffffff;
+    }
+    .stats-strip {
+      background: #161619;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.68);
+      flex-shrink: 0;
+    }
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin: 8px 12px 0;
+      background: #1c1c20;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .flt-btn {
+      background: transparent;
+      border: none;
+      border-radius: 5px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 6px;
+      cursor: pointer;
+    }
+    .flt-btn.active { background: #2d2d34; color: #ffffff; }
+    .pane {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .feed-list {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+    }
+    .empty-msg {
+      margin: auto 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.42);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .chat-row {
+      background: #1b1b20;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .chat-row.kind-question {
+      border-left-color: #25f4ee;
+      background: rgba(37, 244, 238, 0.08);
+    }
+    .chat-row.kind-order {
+      border-left-color: #ff6428;
+      background: rgba(255, 100, 40, 0.1);
+    }
+    .chat-row.kind-gift {
+      border-left-color: #fe2c55;
+      background: rgba(254, 44, 85, 0.09);
+    }
+    .chat-row.pinned-q {
+      border-color: #fe2c55;
+      box-shadow: 0 0 0 1px rgba(254, 44, 85, 0.35);
+    }
+    .chat-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-author {
+      font-size: calc(11.5px * var(--chat-scale));
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .chat-row.kind-question .chat-author { color: #25f4ee; }
+    .chat-body {
+      font-size: calc(14px * var(--chat-scale));
+      font-weight: 600;
+      line-height: 1.38;
+      color: #ffffff;
+      word-break: break-word;
+    }
+    .act-pill {
+      background: #27272d;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .act-pill:hover { background: #34343c; color: #ffffff; }
+    .act-pill.on-air {
+      background: #fe2c55;
+      border-color: #fe2c55;
+      color: #ffffff;
+    }
+    .reply-bar {
+      padding: 10px 12px;
+      background: #18181b;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .reply-bar input {
+      background: #242429;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      color: #ffffff;
+      padding: 8px 14px;
+      font-size: 13px;
+      outline: none;
+    }
+    .reply-bar input:focus { border-color: rgba(255, 255, 255, 0.34); }
+    .btn-send {
+      background: #fe2c55;
+      border: none;
+      border-radius: 999px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 0 18px;
+      cursor: pointer;
+    }
+    .btn-send:hover { background: #e62249; }
+    .sku-card {
+      background: #1b1b20;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .sku-card.pinned {
+      border-color: #fe2c55;
+      background: rgba(254, 44, 85, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <header class="pop-header">
+    <div class="pop-tabs">
+      <button type="button" class="pop-tab-btn active" data-tab="chat">LIVE Chat (<span id="chatCnt">0</span>)</button>
+      <button type="button" class="pop-tab-btn" data-tab="bag">Shop Bag (<span id="bagCnt">0</span>)</button>
+    </div>
+    <div class="hdr-tools">
+      <button type="button" class="tool-btn" id="fontDownBtn" title="Smaller host text">A-</button>
+      <button type="button" class="tool-btn" id="fontUpBtn" title="Larger host text (Confidence Monitor)">A+</button>
+      <button type="button" class="tool-btn" id="pinTopBtn" title="Keep window Always On Top">Pin Top</button>
+      <button type="button" class="tool-btn" id="dockBackBtn" title="Close secondary window and dock back into Studio">Dock Back</button>
+    </div>
+  </header>
+
+  <div class="stats-strip">
+    <span id="roomStatusText">Waiting for LIVE connection...</span>
+    <button type="button" class="act-pill" id="clearPinnedQBtn" style="display:none;background:#fe2c55;border-color:#fe2c55;color:#fff;">Clear Pinned Q</button>
+  </div>
+
+  <div id="chatPane" class="pane">
+    <div class="filter-bar">
+      <button type="button" class="flt-btn active" data-filter="all">All</button>
+      <button type="button" class="flt-btn" data-filter="question" id="qFilterBtn">Questions</button>
+      <button type="button" class="flt-btn" data-filter="activity">Activity</button>
+    </div>
+    <div id="chatList" class="feed-list">
+      <div class="empty-msg">Comments, buyer questions, orders, and gifts appear here in large host-readable text.</div>
+    </div>
+    <form id="replyForm" class="reply-bar" autocomplete="off">
+      <input id="replyInput" type="text" placeholder="Reply to LIVE chat..." />
+      <button type="submit" class="btn-send">Send</button>
+    </form>
+  </div>
+
+  <div id="bagPane" class="pane" style="display:none;">
+    <div id="bagList" class="feed-list">
+      <div class="empty-msg">Synced TikTok Shop Bag items appear here for 1-click Pin and Flash.</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let chatScale = parseFloat(localStorage.getItem("xl_popout_chat_scale") || "1.15") || 1.15;
+      document.documentElement.style.setProperty("--chat-scale", String(chatScale));
+
+      const chatList = document.getElementById("chatList");
+      const bagList = document.getElementById("bagList");
+      const chatCnt = document.getElementById("chatCnt");
+      const bagCnt = document.getElementById("bagCnt");
+      const qFilterBtn = document.getElementById("qFilterBtn");
+      const roomStatusText = document.getElementById("roomStatusText");
+      const clearPinnedQBtn = document.getElementById("clearPinnedQBtn");
+      const pinTopBtn = document.getElementById("pinTopBtn");
+
+      let activeTab = "chat";
+      let activeFilter = "all";
+      let lastSeq = 0;
+      let chats = [];
+      let shopProducts = [];
+      let pinnedQuestion = null;
+      let autoScroll = true;
+
+      function esc(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.getAttribute("data-tab");
+          document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("chatPane").style.display = activeTab === "chat" ? "flex" : "none";
+          document.getElementById("bagPane").style.display = activeTab === "bag" ? "flex" : "none";
+        });
+      });
+
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.getAttribute("data-filter");
+          document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+          autoScroll = true;
+          renderChats();
+        });
+      });
+
+      chatList.addEventListener("scroll", () => {
+        autoScroll = chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 48;
+      });
+
+      document.getElementById("fontDownBtn").addEventListener("click", () => {
+        chatScale = Math.max(0.9, Math.round((chatScale - 0.12) * 100) / 100);
+        document.documentElement.style.setProperty("--chat-scale", String(chatScale));
+        localStorage.setItem("xl_popout_chat_scale", String(chatScale));
+      });
+
+      document.getElementById("fontUpBtn").addEventListener("click", () => {
+        chatScale = Math.min(1.85, Math.round((chatScale + 0.12) * 100) / 100);
+        document.documentElement.style.setProperty("--chat-scale", String(chatScale));
+        localStorage.setItem("xl_popout_chat_scale", String(chatScale));
+      });
+
+      pinTopBtn.addEventListener("click", async () => {
+        try {
+          const r = await fetch("/window/chat-popout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "pin" })
+          });
+          const d = await r.json();
+          pinTopBtn.classList.toggle("active", Boolean(d.alwaysOnTop));
+        } catch (e) {}
+      });
+
+      document.getElementById("dockBackBtn").addEventListener("click", async () => {
+        try {
+          await fetch("/window/chat-popout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "dock" })
+          });
+        } catch (e) {}
+        window.close();
+      });
+
+      clearPinnedQBtn.addEventListener("click", async () => {
+        await fetch("/live-telemetry/pin-question", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: null })
+        }).catch(() => {});
+        pinnedQuestion = null;
+        clearPinnedQBtn.style.display = "none";
+        renderChats();
+      });
+
+      function renderChats() {
+        chatCnt.textContent = String(chats.length);
+        const qCount = chats.filter((c) => c.kind === "question").length;
+        qFilterBtn.textContent = qCount > 0 ? `Questions (${qCount})` : "Questions";
+        clearPinnedQBtn.style.display = pinnedQuestion ? "inline-block" : "none";
+
+        const filtered = chats.filter((c) => {
+          const k = c.kind || "chat";
+          if (activeFilter === "question") return k === "question";
+          if (activeFilter === "activity") return k === "order" || k === "gift" || k === "join";
+          return true;
+        });
+
+        if (!filtered.length) {
+          chatList.innerHTML = `<div class="empty-msg">${
+            activeFilter === "question"
+              ? "No buyer questions yet — ? and sizing/shipping questions appear here automatically."
+              : "Comments, buyer questions, orders, and gifts appear here in large host-readable text."
+          }</div>`;
+          return;
+        }
+
+        chatList.innerHTML = filtered
+          .slice(-120)
+          .map((c) => {
+            const k = c.kind || "chat";
+            const author = k === "host" ? "Host (You)" : `@${String(c.uniqueId || c.nickname || "viewer").replace(/^@+/, "")}`;
+            const isPinned = Boolean(pinnedQuestion && pinnedQuestion.seq === c.seq);
+            const canAct = k === "chat" || k === "question" || k === "host";
+            return `
+              <div class="chat-row kind-${esc(k)}${isPinned ? " pinned-q" : ""}">
+                <div class="chat-meta">
+                  <span class="chat-author">${esc(author)}</span>
+                  ${
+                    canAct
+                      ? `<div style="display:flex;gap:5px;">
+                          <button type="button" class="act-pill" data-reply="${esc(author)}">Reply</button>
+                          <button type="button" class="act-pill${isPinned ? " on-air" : ""}" data-pin-seq="${c.seq}">${isPinned ? "On Stream" : "Show Q"}</button>
+                        </div>`
+                      : ""
+                  }
+                </div>
+                <div class="chat-body">${esc(c.comment)}</div>
+              </div>
+            `;
+          })
+          .join("");
+
+        if (autoScroll) {
+          chatList.scrollTop = chatList.scrollHeight;
+        }
+      }
+
+      chatList.addEventListener("click", async (e) => {
+        const rep = e.target.closest("[data-reply]");
+        if (rep) {
+          const inp = document.getElementById("replyInput");
+          inp.value = `${rep.getAttribute("data-reply")} `;
+          inp.focus();
+          return;
+        }
+        const pin = e.target.closest("[data-pin-seq]");
+        if (pin) {
+          const seq = Number(pin.getAttribute("data-pin-seq"));
+          const item = chats.find((x) => x.seq === seq);
+          if (!item) return;
+          const handle = `@${String(item.uniqueId || item.nickname || "viewer").replace(/^@+/, "")}`;
+          const r = await fetch("/live-telemetry/pin-question", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: { seq: item.seq, handle, comment: item.comment }, toggle: true })
+          });
+          const d = await r.json();
+          pinnedQuestion = d.pinnedQuestion || null;
+          renderChats();
+        }
+      });
+
+      function renderBag() {
+        bagCnt.textContent = String(shopProducts.length);
+        if (!shopProducts.length) {
+          bagList.innerHTML = `<div class="empty-msg">Synced TikTok Shop Bag items appear here for 1-click Pin and Flash.</div>`;
+          return;
+        }
+        bagList.innerHTML = shopProducts
+          .map((p, i) => {
+            const idx = p.index || String(i + 1);
+            const pinned = Boolean(p.isPinned);
+            return `
+              <div class="sku-card${pinned ? " pinned" : ""}">
+                <div style="min-width:0;">
+                  <div style="font-size:13.5px;font-weight:700;color:#fff;">#${esc(String(idx).padStart(2, "0"))} ${esc(p.title || "Product")}</div>
+                  <div style="font-size:11.5px;color:rgba(255,255,255,0.6);margin-top:2px;">${esc(p.price || "")}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button type="button" class="act-pill${pinned ? " on-air" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">${pinned ? "Pinned" : "Pin"}</button>
+                  <button type="button" class="act-pill" style="border-color:rgba(255,100,40,0.55);color:#fdba74;" data-bag-act="flash" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">Flash</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      bagList.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-bag-act]");
+        if (!btn) return;
+        const r = await fetch("/live-telemetry/shop-action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: btn.getAttribute("data-bag-act"),
+            index: btn.getAttribute("data-idx"),
+            title: btn.getAttribute("data-title"),
+            price: btn.getAttribute("data-price")
+          })
+        });
+        const d = await r.json();
+        if (d && d.telemetry && Array.isArray(d.telemetry.shopProducts)) {
+          shopProducts = d.telemetry.shopProducts;
+          renderBag();
+        }
+      });
+
+      document.getElementById("replyForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("replyInput");
+        const msg = inp.value.trim();
+        if (!msg) return;
+        inp.value = "";
+        await fetch("/live-telemetry/send-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg })
+        }).catch(() => {});
+      });
+
+      async function poll() {
+        try {
+          const r = await fetch(`/live-telemetry/status?sinceSeq=${lastSeq}`);
+          const d = await r.json();
+          if (!d || !d.ok || !d.telemetry) return;
+          const tel = d.telemetry;
+
+          const parts = [];
+          if (tel.handle) parts.push(tel.handle);
+          if (tel.viewers > 0) parts.push(`${tel.viewers} Viewers`);
+          if (tel.ordersTotal > 0) parts.push(`${tel.ordersTotal} Orders`);
+          if (tel.gmvText) parts.push(tel.gmvText);
+          roomStatusText.textContent = tel.connected
+            ? `LIVE • ${parts.join(" • ") || "Connected"}`
+            : "Secondary Host Monitor Ready • Connect @handle in Studio";
+
+          const prevPinSig = JSON.stringify(pinnedQuestion);
+          pinnedQuestion = tel.pinnedQuestion || null;
+          let shouldRender = JSON.stringify(pinnedQuestion) !== prevPinSig;
+
+          if (Array.isArray(d.newChats) && d.newChats.length > 0) {
+            d.newChats.forEach((c) => {
+              if (c && c.comment && !chats.some((x) => x.seq === c.seq)) {
+                chats.push(c);
+                shouldRender = true;
+              }
+            });
+            if (chats.length > 250) chats.splice(0, chats.length - 250);
+          }
+          if (typeof d.latestSeq === "number") lastSeq = d.latestSeq;
+          if (shouldRender) renderChats();
+
+          if (Array.isArray(tel.shopProducts)) {
+            const bagSig = JSON.stringify(tel.shopProducts);
+            if (bagSig !== JSON.stringify(shopProducts)) {
+              shopProducts = tel.shopProducts;
+              renderBag();
+            }
+          }
+        } catch (e) {}
+      }
+
+      fetch("/window/chat-popout")
+        .then((r) => r.json())
+        .then((d) => pinTopBtn.classList.toggle("active", Boolean(d && d.alwaysOnTop)))
+        .catch(() => {});
+
+      poll();
+      setInterval(poll, 1000);
+    })();
+  </script>
+</body>
+</html>

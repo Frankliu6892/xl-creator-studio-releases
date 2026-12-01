@@ -352,7 +352,7 @@ async function createWindow() {
     height: initH,
     minWidth: 920,
     minHeight: 580,
-    backgroundColor: "#06090f",
+    backgroundColor: "#0d0d0f",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icon.ico"),
     webPreferences: {
@@ -439,8 +439,98 @@ async function createWindow() {
     return { action: "deny" };
   });
 
+  // Secondary-Screen LIVE Chat & Shop Monitor Window (Auto-places on Monitor 2 if connected!)
+  let chatPopoutWindow = null;
+  let chatPopoutAlwaysOnTop = false;
+
+  function notifyMainChatPopoutState() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const isOpen = Boolean(chatPopoutWindow && !chatPopoutWindow.isDestroyed());
+    mainWindow.webContents
+      .executeJavaScript(`if (typeof window.onXlChatPopoutState === "function") { window.onXlChatPopoutState(${JSON.stringify({ open: isOpen, alwaysOnTop: chatPopoutAlwaysOnTop })}); }`)
+      .catch(() => {});
+  }
+
+  global.xlChatPopoutController = {
+    getState: () => ({
+      open: Boolean(chatPopoutWindow && !chatPopoutWindow.isDestroyed()),
+      alwaysOnTop: chatPopoutAlwaysOnTop
+    }),
+    handleAction: (opts = {}) => {
+      const act = String(opts.action || "open").toLowerCase();
+      if (act === "close" || act === "dock") {
+        if (chatPopoutWindow && !chatPopoutWindow.isDestroyed()) {
+          try { chatPopoutWindow.close(); } catch (e) {}
+        }
+        chatPopoutWindow = null;
+        notifyMainChatPopoutState();
+        return { open: false, alwaysOnTop: chatPopoutAlwaysOnTop };
+      }
+      if (act === "pin") {
+        chatPopoutAlwaysOnTop = typeof opts.alwaysOnTop === "boolean" ? opts.alwaysOnTop : !chatPopoutAlwaysOnTop;
+        if (chatPopoutWindow && !chatPopoutWindow.isDestroyed()) {
+          chatPopoutWindow.setAlwaysOnTop(chatPopoutAlwaysOnTop, "floating");
+        }
+        notifyMainChatPopoutState();
+        return { open: Boolean(chatPopoutWindow && !chatPopoutWindow.isDestroyed()), alwaysOnTop: chatPopoutAlwaysOnTop };
+      }
+      // Open or Focus Secondary-Screen LIVE Chat Window
+      if (chatPopoutWindow && !chatPopoutWindow.isDestroyed()) {
+        if (chatPopoutWindow.isMinimized()) chatPopoutWindow.restore();
+        chatPopoutWindow.show();
+        chatPopoutWindow.focus();
+        notifyMainChatPopoutState();
+        return { open: true, alwaysOnTop: chatPopoutAlwaysOnTop };
+      }
+
+      const allDisplays = screen.getAllDisplays();
+      const mainDisp = (mainWindow && !mainWindow.isDestroyed())
+        ? screen.getDisplayMatching(mainWindow.getBounds())
+        : screen.getPrimaryDisplay();
+      const secondDisp = allDisplays.find((d) => d.id !== mainDisp.id) || null;
+      const targetWa = (secondDisp || mainDisp).workArea;
+      const popW = Math.min(500, Math.max(360, Math.round(targetWa.width * 0.34)));
+      const popH = Math.min(860, Math.max(540, targetWa.height - 48));
+      const popX = secondDisp
+        ? targetWa.x + Math.round((targetWa.width - popW) / 2)
+        : targetWa.x + targetWa.width - popW - 18;
+      const popY = targetWa.y + 24;
+
+      chatPopoutWindow = new BrowserWindow({
+        title: "LIVE Chat & Shop Monitor — XL LIVE Studio",
+        x: popX,
+        y: popY,
+        width: popW,
+        height: popH,
+        minWidth: 320,
+        minHeight: 420,
+        backgroundColor: "#121214",
+        autoHideMenuBar: true,
+        alwaysOnTop: chatPopoutAlwaysOnTop,
+        icon: path.join(__dirname, "assets", "icon.ico"),
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          backgroundThrottling: false
+        }
+      });
+
+      chatPopoutWindow.setMenuBarVisibility(false);
+      chatPopoutWindow.loadURL(`${STUDIO_URL}chat-popout`).catch(() => {});
+      chatPopoutWindow.on("closed", () => {
+        chatPopoutWindow = null;
+        notifyMainChatPopoutState();
+      });
+      notifyMainChatPopoutState();
+      return { open: true, alwaysOnTop: chatPopoutAlwaysOnTop };
+    }
+  };
+
   mainWindow.on("closed", () => {
     mainWindow = null;
+    if (chatPopoutWindow && !chatPopoutWindow.isDestroyed()) {
+      try { chatPopoutWindow.close(); } catch (e) {}
+    }
     if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
       try { liveManagerWindow.close(); } catch (e) {}
     }

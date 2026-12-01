@@ -42,20 +42,21 @@
       --font-caption: "Poppins", "Plus Jakarta Sans", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-      /* Surface & Border Tokens (v2.0 Obsidian Broadcast Refresh) */
-      --bg-stage: #06090f;
-      --bg-panel: #0b101b;
-      --bg-elevated: #111827;
-      --bg-input: #162032;
-      --border-hairline: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.24);
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #38bdf8;
-      --accent-rec: #f43f5e;
-      --accent-amber: #f59e0b;
-      --accent-emerald: #10b981;
+      /* Surface & Border Tokens (Authentic TikTok LIVE Studio Dark Charcoal Palette) */
+      --bg-stage: #0d0d0f;
+      --bg-panel: #161618;
+      --bg-elevated: #222226;
+      --bg-input: #2b2b30;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.68);
+      --text-muted: rgba(255, 255, 255, 0.42);
+      --accent-blue: #fe2c55;
+      --accent-rec: #fe2c55;
+      --accent-cyan: #25f4ee;
+      --accent-amber: #ff6428;
+      --accent-emerald: #00c49a;
     }
 
     * {
@@ -2508,6 +2509,630 @@
       padding: 0 !important;
       margin: 0 !important;
     }
+
+    /* =========================================================================
+       v3.3 AUTHENTIC TIKTOK LIVE STUDIO DESKTOP UI DESIGN SYSTEM
+       Neutral Charcoal (#0d0d0f / #161618 / #222226) + #FE2C55 Crimson + #25F4EE Cyan
+       Left = Scenes, Sources & Widgets | Center = 9:16 Stage | Right = LIVE Chat & Shop
+       ========================================================================= */
+    .top-bar {
+      height: 48px !important;
+      background: #161618 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      padding: 0 14px !important;
+    }
+
+    .workspace-grid {
+      --left-pane-w: clamp(268px, 23.2vw, 336px);
+      --right-pane-w: clamp(284px, 25vw, 364px);
+      height: calc(100vh - 48px) !important;
+      background: #0d0d0f !important;
+    }
+
+    /* Authentic TikTok LIVE Studio Underline Header Tabs */
+    .workspace-mode-switch {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      gap: 14px !important;
+      height: 48px;
+      align-items: stretch;
+    }
+
+    .ws-mode-btn {
+      position: relative;
+      background: transparent !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 4px !important;
+      font-family: "TikTok Sans Display", var(--font-ui) !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      color: rgba(255, 255, 255, 0.56) !important;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ws-mode-btn:hover {
+      color: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .ws-mode-btn.active {
+      color: #ffffff !important;
+    }
+
+    .ws-mode-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      border-radius: 2px 2px 0 0;
+      background: #fe2c55;
+    }
+
+    /* Compact EZ | Pro Pill Switch */
+    .ui-level-switch {
+      background: #222226 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 6px !important;
+      padding: 2px !important;
+    }
+
+    .ui-level-btn {
+      color: rgba(255, 255, 255, 0.6) !important;
+      border-radius: 4px !important;
+      padding: 3px 9px !important;
+      font-size: 11px !important;
+    }
+
+    body[data-ui-level="ez"] .ui-level-btn[data-ui-level-btn="ez"],
+    body[data-ui-level="advanced"] .ui-level-btn[data-ui-level-btn="advanced"] {
+      background: #323238 !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+    }
+
+    /* Flush Edge-to-Edge TikTok LIVE Studio Sidebars */
+    .engineering-column,
+    .operator-column {
+      background: #161618 !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent !important;
+    }
+
+    body[data-ui-level="advanced"] #rightDock {
+      gap: 0 !important;
+    }
+
+    .deck-card,
+    body[data-ui-level="advanced"] #rightDock .deck-card {
+      background: transparent !important;
+      border: none !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 0 !important;
+      padding: 10px 12px !important;
+      gap: 8px !important;
+      box-shadow: none !important;
+    }
+
+    .deck-card:last-child {
+      border-bottom: none !important;
+    }
+
+    .card-title {
+      font-family: "TikTok Sans Display", var(--font-ui);
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.01em !important;
+      color: #ffffff !important;
+      padding-bottom: 0 !important;
+      border-bottom: none !important;
+    }
+
+    /* TikTok LIVE Studio Top-Left Scenes Grid */
+    .scene-preset-module {
+      flex-shrink: 0;
+    }
+
+    .scene-preset-bar {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 6px !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+
+    .scene-slot-btn {
+      background: #202024 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 6px !important;
+      color: rgba(255, 255, 255, 0.78) !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      padding: 7px 9px !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      text-align: left !important;
+    }
+
+    .scene-slot-btn::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.24);
+      flex-shrink: 0;
+    }
+
+    .scene-slot-btn:hover {
+      background: #28282e !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
+    }
+
+    .scene-slot-btn.active {
+      background: rgba(254, 44, 85, 0.14) !important;
+      border-color: #fe2c55 !important;
+      color: #ffffff !important;
+    }
+
+    .scene-slot-btn.active::before {
+      background: #fe2c55;
+      box-shadow: 0 0 6px #fe2c55;
+    }
+
+    /* TikTok LIVE Studio Underline Dock Tabs (Left Sources & Right Chat/Shop/Script) */
+    .dock-tab-bar {
+      background: #161618 !important;
+      border: none !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 0 !important;
+      padding: 0 12px !important;
+      gap: 14px !important;
+      display: flex !important;
+    }
+
+    .dock-tab-btn {
+      position: relative;
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      padding: 9px 2px !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      color: rgba(255, 255, 255, 0.56) !important;
+    }
+
+    .dock-tab-btn:hover {
+      color: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .dock-tab-btn.active {
+      color: #ffffff !important;
+      font-weight: 700 !important;
+    }
+
+    .dock-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: #fe2c55;
+      border-radius: 2px;
+    }
+
+    .commerce-hub-tabs {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      gap: 12px !important;
+    }
+
+    .commerce-tab-btn {
+      position: relative;
+      background: transparent !important;
+      border-radius: 0 !important;
+      padding: 4px 2px 7px !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      color: rgba(255, 255, 255, 0.56) !important;
+    }
+
+    .commerce-tab-btn:hover {
+      color: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .commerce-tab-btn.active {
+      background: transparent !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+    }
+
+    .commerce-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: #fe2c55;
+      border-radius: 2px;
+    }
+
+    /* Controls, Inputs, Selects & Segmented Buttons */
+    select,
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    textarea {
+      background: #222226 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 6px !important;
+      color: #ffffff !important;
+    }
+
+    select:focus,
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus,
+    textarea:focus {
+      border-color: rgba(255, 255, 255, 0.34) !important;
+    }
+
+    input[type="range"] {
+      background: transparent !important;
+      border: none !important;
+      accent-color: #fe2c55 !important;
+    }
+
+    .btn-secondary,
+    .seg-mini-btn,
+    .btn-popout,
+    .live-chat-act-btn {
+      background: #242429 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: rgba(255, 255, 255, 0.88) !important;
+      border-radius: 6px !important;
+      white-space: nowrap !important;
+    }
+
+    .btn-secondary:hover:not(:disabled),
+    .seg-mini-btn:hover,
+    .btn-popout:hover,
+    .live-chat-act-btn:hover {
+      background: #2f2f36 !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
+    }
+
+    .seg-mini-btn.active {
+      background: rgba(254, 44, 85, 0.18) !important;
+      border-color: #fe2c55 !important;
+      color: #ffffff !important;
+    }
+
+    .live-chat-act-btn.on-air-q {
+      background: #fe2c55 !important;
+      border-color: #fe2c55 !important;
+      color: #ffffff !important;
+    }
+
+    /* Iconic TikTok LIVE Studio #FE2C55 Go LIVE / Record Pill Button */
+    .btn-primary-rec {
+      background: #fe2c55 !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 999px !important;
+      font-family: "TikTok Sans Display", var(--font-ui) !important;
+      font-weight: 700 !important;
+      font-size: 13px !important;
+      padding: 7px 20px !important;
+      box-shadow: 0 4px 14px rgba(254, 44, 85, 0.32);
+    }
+
+    .btn-primary-rec:hover {
+      background: #e62249 !important;
+    }
+
+    /* Center Stage: Recessed #0d0d0f Backdrop, Teleprompter & Bottom Control Bar */
+    .monitor-column {
+      background: #0d0d0f !important;
+      padding: 8px 14px 10px !important;
+    }
+
+    .teleprompter-card {
+      background: #18181b !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    .progress-track {
+      background: #26262b !important;
+    }
+
+    .progress-fill {
+      background: #fe2c55 !important;
+    }
+
+    .script-line.active {
+      background: #222227 !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+
+    .beat-pill-tag {
+      background: rgba(254, 44, 85, 0.18) !important;
+      border-color: rgba(254, 44, 85, 0.45) !important;
+      color: #ff8da4 !important;
+    }
+
+    .preview-frame {
+      background: #050506 !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-radius: 10px !important;
+    }
+
+    .lufs-vertical-meter {
+      background: #161618 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 8px !important;
+    }
+
+    .lufs-col-track {
+      background: #0d0d0f !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .transport-dock {
+      background: #161618 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 999px !important;
+      padding: 5px 10px !important;
+      gap: 6px !important;
+    }
+
+    .transport-dock .btn-secondary {
+      border-radius: 999px !important;
+      min-height: 32px !important;
+      padding: 5px 12px !important;
+      font-size: 11.5px !important;
+    }
+
+    /* Stream Pads, EZ Boosters, Chat Feed & Shop Bag */
+    .ez-booster-row,
+    .midi-pad-btn,
+    .staging-inspector-box,
+    .shop-sku-row,
+    .live-chat-item,
+    .op-line-item {
+      background: #202024 !important;
+      border-color: rgba(255, 255, 255, 0.09) !important;
+    }
+
+    .ez-booster-row.ez-booster-live,
+    .midi-pad-btn.live-pad,
+    .shop-sku-row.sku-pinned {
+      background: linear-gradient(180deg, rgba(254, 44, 85, 0.18) 0%, #20161a 100%) !important;
+      border-color: #fe2c55 !important;
+    }
+
+    .midi-pad-btn.staged-pad {
+      border-color: rgba(37, 244, 238, 0.8) !important;
+      background: linear-gradient(180deg, rgba(37, 244, 238, 0.1) 0%, #1c2224 100%) !important;
+    }
+
+    .live-chat-filter-row {
+      background: #202024 !important;
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .live-chat-filter-btn.active {
+      background: #303036 !important;
+      color: #ffffff !important;
+    }
+
+    .live-chat-feed-wrap,
+    #shopBagList {
+      background: #121214 !important;
+      border: 1px solid rgba(255, 255, 255, 0.07) !important;
+      border-radius: 6px !important;
+    }
+
+    .tally-status,
+    .timer-text,
+    .guide-segmented-wrap {
+      background: #222226 !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .tally-dot {
+      background: #00c49a !important;
+    }
+
+    .guide-seg-btn.active {
+      background: #323238 !important;
+      color: #ffffff !important;
+    }
+
+    /* Right Dock Full-Height Chat/Shop/Script Behavior */
+    #module-live-chat {
+      flex: 1 1 0 !important;
+      min-height: 240px !important;
+    }
+
+    #module-live-chat.script-tab-open,
+    #module-live-chat.chat-popped-out,
+    #module-live-chat.collapsed {
+      flex: 0 0 auto !important;
+      min-height: 0 !important;
+    }
+
+    #module-live-chat.script-tab-open {
+      border-bottom: none !important;
+      padding-bottom: 2px !important;
+    }
+
+    .live-script-tab-hidden {
+      display: none !important;
+    }
+
+    /* Collapsible & Rearrangeable TikTok LIVE Studio Module Controls */
+    .card-title {
+      cursor: grab !important;
+      user-select: none;
+    }
+
+    .card-title:active {
+      cursor: grabbing !important;
+    }
+
+    .module-grip-dots {
+      display: inline-flex !important;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.34) !important;
+      font-size: 12px !important;
+      line-height: 1;
+      padding: 1px 2px;
+      border-radius: 3px;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .card-title:hover .module-grip-dots {
+      color: #ffffff !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .module-ctrl-bar {
+      display: inline-flex !important;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Keep headers clean at rest (only Collapse '−'/'+' shown); reveal reorder/swap/float on card hover */
+    .mod-ctrl-btn:not([data-mod-action="collapse"]):not(.active-float) {
+      display: none !important;
+    }
+
+    .deck-card:hover .mod-ctrl-btn:not([data-mod-action="collapse"]),
+    .deck-card.is-floating-module .mod-ctrl-btn:not([data-mod-action="collapse"]) {
+      display: inline-flex !important;
+    }
+
+    #module-live-chat .mod-ctrl-btn[data-mod-action="float"] {
+      display: none !important;
+    }
+
+    .mod-ctrl-btn {
+      background: #222226 !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 4px !important;
+      color: rgba(255, 255, 255, 0.72) !important;
+      min-width: 17px !important;
+      min-height: 17px !important;
+      padding: 0 3px !important;
+      font-size: 9.5px !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+    }
+
+    .mod-ctrl-btn:hover {
+      background: #323238 !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+      color: #ffffff !important;
+    }
+
+    .mod-ctrl-btn.active-float {
+      background: rgba(254, 44, 85, 0.2) !important;
+      border-color: #fe2c55 !important;
+      color: #ffffff !important;
+    }
+
+    #module-live-chat .mod-ctrl-btn[data-mod-action="float"] {
+      display: none !important;
+    }
+
+    .deck-card.collapsed {
+      padding-top: 8px !important;
+      padding-bottom: 8px !important;
+      gap: 0 !important;
+    }
+
+    .deck-card.is-floating-module {
+      background: rgba(22, 22, 26, 0.98) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      border-radius: 10px !important;
+      padding: 10px 12px !important;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.85) !important;
+    }
+
+    .engineering-column.drag-over-dock,
+    .operator-column.drag-over-dock {
+      background: rgba(254, 44, 85, 0.05) !important;
+      outline: 1.5px dashed rgba(254, 44, 85, 0.65) !important;
+      outline-offset: -3px;
+    }
+
+    .dock-drop-indicator {
+      height: 3px !important;
+      background: #fe2c55 !important;
+      box-shadow: 0 0 8px rgba(254, 44, 85, 0.8) !important;
+      margin: 0 10px !important;
+    }
+
+    .chat-popped-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #202024;
+      border: 1px solid rgba(37, 244, 238, 0.35);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 10.8px;
+      color: #e4e4e7;
+    }
+
+    #module-live-chat.chat-popped-out .chat-popped-banner {
+      display: flex;
+    }
+
+    #module-live-chat.chat-popped-out #commerceCommentsPane,
+    #module-live-chat.chat-popped-out #commerceShopBagPane,
+    #module-live-chat.chat-popped-out #autoReplyDrawer {
+      display: none !important;
+    }
+
+    body[data-ui-level="ez"] .dock-tab-bar {
+      display: none !important;
+    }
+
+    .left-pane-resizer:hover,
+    .left-pane-resizer.dragging,
+    .right-pane-resizer:hover,
+    .right-pane-resizer.dragging {
+      background: rgba(254, 44, 85, 0.24) !important;
+    }
+
+    .left-pane-resizer:hover::after,
+    .left-pane-resizer.dragging::after,
+    .right-pane-resizer:hover::after,
+    .right-pane-resizer.dragging::after {
+      background: #fe2c55 !important;
+      box-shadow: 0 0 8px rgba(254, 44, 85, 0.7) !important;
+    }
   </style>
 </head>
 <body data-role="director" data-ui-level="ez">
@@ -2530,21 +3155,21 @@
 
   <!-- 1. CLEAN 3-ZONE STUDIO HEADER BAR (52px) -->
   <header class="top-bar">
-    <!-- Left Zone: Brand + Primary Mode Switch (LIVE Stream vs Short Video) -->
-    <div class="header-left" style="gap:10px;">
+    <!-- Left Zone: Brand + Primary Mode Switch (LIVE vs Short Video) -->
+    <div class="header-left" style="gap:14px;">
       <div style="display:inline-flex;align-items:center;gap:8px;">
-        <img src="/icon.svg" alt="XL Studio" width="24" height="24" style="display:block;border-radius:5px;" />
-        <span style="font-size:13px;font-weight:800;letter-spacing:0.01em;color:#f8fafc;white-space:nowrap;">XL Creator Studio</span>
+        <img src="/icon.svg" alt="XL Studio" width="22" height="22" style="display:block;border-radius:5px;" />
+        <span style="font-family:'TikTok Sans Display',var(--font-ui);font-size:13.5px;font-weight:800;letter-spacing:0.01em;color:#ffffff;white-space:nowrap;">LIVE Studio</span>
       </div>
 
       <div class="workspace-mode-switch" role="tablist" aria-label="Workspace Mode">
-        <button type="button" class="ws-mode-btn active" data-ws-mode="live">LIVE Stream</button>
+        <button type="button" class="ws-mode-btn active" data-ws-mode="live">LIVE</button>
         <button type="button" class="ws-mode-btn" data-ws-mode="video">Short Video</button>
       </div>
 
       <div class="ui-level-switch" id="uiLevelSwitch" role="tablist" aria-label="Interface Complexity">
-        <button type="button" class="ui-level-btn active" data-ui-level-btn="ez" title="Simple beginner view — zero jargon, automatic studio sound & 1-click controls">EZ Mode</button>
-        <button type="button" class="ui-level-btn" data-ui-level-btn="advanced" title="Full broadcast director desk — 2x4 MIDI Stream Pads, S1-S4 Scenes, 2-Camera Cuts & Free Layers">Advanced</button>
+        <button type="button" class="ui-level-btn active" data-ui-level-btn="ez" title="Simple view — automatic studio sound & 1-click controls">EZ</button>
+        <button type="button" class="ui-level-btn" data-ui-level-btn="advanced" title="Pro broadcast desk — 2x4 Stream Pads, Multi-Cam & Layers">Pro</button>
       </div>
 
       <select id="visualFormatSelect" style="display:none;">
@@ -2574,13 +3199,13 @@
       <span id="networkShieldBadge" class="mono-readout" style="display:none;font-size:10px;padding:3px 7px;border-radius:5px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.22);color:#6ee7b7;">Shield Active</span>
 
       <div class="guide-segmented-wrap" role="group" aria-label="TikTok UI Guide Mode">
-        <button type="button" class="guide-seg-btn active" data-guide="tiktok-live" title="Show authentic TikTok Shop LIVE viewer UI overlay">LIVE Guide</button>
-        <button type="button" class="guide-seg-btn" data-guide="tiktok-fyp" title="Show authentic TikTok FYP Short Video UI overlay">Video Guide</button>
-        <button type="button" class="guide-seg-btn" data-guide="off" title="Hide TikTok UI overlay">Guide Off</button>
+        <button type="button" class="guide-seg-btn active" data-guide="tiktok-live" title="Show authentic TikTok Shop LIVE viewer UI overlay">LIVE UI</button>
+        <button type="button" class="guide-seg-btn" data-guide="tiktok-fyp" title="Show authentic TikTok FYP Short Video UI overlay">Video UI</button>
+        <button type="button" class="guide-seg-btn" data-guide="off" title="Hide TikTok UI overlay">Clean</button>
       </div>
 
-      <button type="button" id="pinStripBtn" class="btn-popout" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;font-weight:700;" title="Shrink into an Always-On-Top Eye-Line Teleprompter Strip above TikTok LIVE Manager or OBS">
-        Pin Top Bar
+      <button type="button" id="pinStripBtn" class="btn-popout" title="Shrink into an Always-On-Top Eye-Line Teleprompter Strip above TikTok LIVE Manager or OBS">
+        Pin Prompter
       </button>
 
       <button type="button" id="topInstallUpdateBtn" class="btn-popout" style="display:none;background:#059669;border-color:#10b981;color:#ffffff;font-weight:700;" title="Click to restart and install downloaded update">
@@ -2613,7 +3238,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.0.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.0</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -2866,17 +3491,17 @@
     <!-- LEFT DOCKED PANE: CLEAN 3-TAB INSPECTOR (CAMERA | AUDIO | LAYERS) -->
     <aside id="leftDock" class="engineering-column director-only" data-dock="left">
 
-      <div class="dock-tab-bar" role="tablist" aria-label="Studio Input Inspector">
-        <button type="button" class="dock-tab-btn active" data-left-tab="camera">Camera</button>
-        <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio &amp; Music</button>
+      <div class="dock-tab-bar" id="leftDockTabBar" role="tablist" aria-label="Studio Input Inspector">
+        <button type="button" class="dock-tab-btn active" data-left-tab="camera">Sources</button>
+        <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio Mixer</button>
         <button type="button" class="dock-tab-btn" data-left-tab="layers" id="leftTabLayersBtn">Layers</button>
       </div>
 
-      <!-- EZ MODE QUICK SETUP CARD (Beginner-Friendly 1-Card Camera + Mic + Music) -->
-      <div class="deck-card ez-only" id="module-ez-setup">
+      <!-- EZ MODE SOURCES & MIXER CARD -->
+      <div class="deck-card ez-only" id="module-ez-setup" data-module-id="module-ez-setup">
         <div class="card-title">
-          <span>Quick Setup</span>
-          <span class="mono-readout" style="color:#6ee7b7;">Studio Sound Auto</span>
+          <span>Sources &amp; Audio</span>
+          <span class="mono-readout" style="color:#00c49a;font-size:10.5px;">-14 LUFS Auto</span>
         </div>
         <div class="grid-2" style="gap:6px;">
           <div class="control-group">
@@ -2950,18 +3575,18 @@
               Play Check
             </button>
           </div>
-          <div id="soundCheckTelemetryBox" style="background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.22);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#93c5fd;font-weight:700;">
+          <div id="soundCheckTelemetryBox" style="background:#1e1e22;border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#ffffff;font-weight:700;">
               <span id="scStatusTitle">Auto-Calibrated Voice Profile</span>
-              <span id="scLufsReadout" class="mono-readout" style="color:#6ee7b7;">-15.9 → -14.0 LUFS</span>
+              <span id="scLufsReadout" class="mono-readout" style="color:#00c49a;">-15.9 → -14.0 LUFS</span>
             </div>
-            <div id="scMetricsLine" style="font-size:10px;color:#cbd5e1;font-family:'JetBrains Mono',monospace;line-height:1.35;">
+            <div id="scMetricsLine" style="font-size:10px;color:#d4d4d8;font-family:'JetBrains Mono',monospace;line-height:1.35;">
               Floor -54dB • RMS -20.2dB • Peak -1.0dBTP
             </div>
-            <div id="scEqLine" style="font-size:9.5px;color:#94a3b8;font-family:'JetBrains Mono',monospace;line-height:1.3;">
+            <div id="scEqLine" style="font-size:9.5px;color:#a1a1aa;font-family:'JetBrains Mono',monospace;line-height:1.3;">
               NR -12dB • De-Echo Gate • 390Hz Notch • Pres +3.4dB • De-Ess -3.2dB
             </div>
-            <div id="scTipLine" style="font-size:9.5px;color:#7dd3fc;line-height:1.3;">
+            <div id="scTipLine" style="font-size:9.5px;color:#25f4ee;line-height:1.3;">
               Balanced Room • De-Reverb Expander &amp; Anti-Resonance Active
             </div>
           </div>
@@ -3339,26 +3964,35 @@
         </div>
       </div>
 
-      <!-- PERSISTENT IN-APP TIKTOK LIVE COMMENTS & SHOP BAG HUB -->
+      <!-- PERSISTENT IN-APP TIKTOK LIVE CHAT, SHOP BAG & SCRIPT HUB (DOCKED RIGHT LIKE TIKTOK LIVE STUDIO) -->
       <div class="deck-card" id="module-live-chat" data-module-id="module-live-chat">
-        <div class="card-title" style="cursor:default;">
+        <div class="card-title" style="border-bottom:1px solid rgba(255,255,255,0.08) !important;padding-bottom:0 !important;">
           <div class="commerce-hub-tabs" role="tablist" aria-label="Live Commerce Hub">
-            <button type="button" class="commerce-tab-btn active" data-commerce-tab="comments">Comments (<span id="liveChatCountBadge">0</span>)</button>
-            <button type="button" class="commerce-tab-btn" data-commerce-tab="bag">Shop Bag (<span id="shopBagCountLabel">0</span>)</button>
+            <button type="button" class="commerce-tab-btn active" data-commerce-tab="comments">Chat (<span id="liveChatCountBadge">0</span>)</button>
+            <button type="button" class="commerce-tab-btn" data-commerce-tab="bag">Shop (<span id="shopBagCountLabel">0</span>)</button>
+            <button type="button" class="commerce-tab-btn" data-commerce-tab="script">Script</button>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" id="practiceSimBtn" class="seg-mini-btn adv-only" style="padding:2px 6px;font-size:9.5px;" title="Simulate live viewer questions, votes & Shop orders for rehearsal">Sim</button>
-            <button type="button" id="autoReplyToggleBtn" class="seg-mini-btn adv-only" style="padding:2px 6px;font-size:9.5px;" title="Configure automatic keyword replies (shipping, sizing)">Bot</button>
-            <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 7px;font-size:9.8px;background:#fe2c55;border-color:#ff6b8b;color:#ffffff;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
-            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn adv-only" style="padding:2px 7px;font-size:9.8px;" title="Expand Commerce Hub to full Left Dock height">Expand</button>
+          <div style="display:flex;align-items:center;gap:4px;padding-bottom:5px;">
+            <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 6px;font-size:9.5px;background:#fe2c55 !important;border-color:#ff6b8b !important;color:#ffffff !important;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
+            <button type="button" id="popoutLiveChatBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee !important;border-color:rgba(37,244,238,0.4) !important;" title="Pop out LIVE Chat &amp; Shop Bag to a secondary screen so host can read without distraction">Pop Out ↗</button>
+            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="display:none;" title="Expand Commerce Hub">Expand</button>
+          </div>
+        </div>
+
+        <!-- Secondary-Screen Pop-Out Active Notice (Zero Distraction on Main Screen) -->
+        <div id="chatPoppedOutNotice" class="chat-popped-banner">
+          <span style="font-weight:700;color:#25f4ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chat on 2nd Screen</span>
+          <div style="display:inline-flex;gap:4px;flex-shrink:0;">
+            <button type="button" id="focusPopoutChatBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;">Focus</button>
+            <button type="button" id="dockBackPopoutChatBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;">Dock Back</button>
           </div>
         </div>
 
         <!-- Keyword Auto-Reply Bot Drawer (Advanced Mode) -->
-        <div id="autoReplyDrawer" style="display:none;flex-direction:column;gap:5px;padding:7px 8px;background:#070b14;border:1px solid rgba(56,189,248,0.32);border-radius:7px;flex-shrink:0;">
-          <label style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#7dd3fc;">
+        <div id="autoReplyDrawer" style="display:none;flex-direction:column;gap:5px;padding:7px 8px;background:#202024;border:1px solid rgba(255,255,255,0.12);border-radius:7px;flex-shrink:0;">
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#ffffff;">
             <span>Keyword Auto-Reply Bot (45s Cooldown)</span>
-            <input type="checkbox" id="autoReplyMasterCheck" style="width:14px;height:14px;accent-color:#25f4ee;" />
+            <input type="checkbox" id="autoReplyMasterCheck" style="width:14px;height:14px;accent-color:#fe2c55;" />
           </label>
           <input id="arRuleShippingInput" type="text" placeholder="Shipping keyword reply..." style="font-size:10.5px;padding:4px 6px;" />
           <input id="arRuleSizingInput" type="text" placeholder="Sizing / fit keyword reply..." style="font-size:10.5px;padding:4px 6px;" />
@@ -3367,10 +4001,14 @@
 
         <!-- Tab 1: Live Comments & Buyer Q&A -->
         <div id="commerceCommentsPane" style="display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-height:0;">
-          <div class="live-chat-filter-row" role="tablist" aria-label="Filter Live Comments">
-            <button type="button" class="live-chat-filter-btn active" data-chat-filter="all" id="chatFilterAllBtn">All</button>
-            <button type="button" class="live-chat-filter-btn" data-chat-filter="question" id="chatFilterQBtn">Questions</button>
-            <button type="button" class="live-chat-filter-btn" data-chat-filter="activity" id="chatFilterActBtn">Activity</button>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <div class="live-chat-filter-row" role="tablist" aria-label="Filter Live Comments" style="flex:1;">
+              <button type="button" class="live-chat-filter-btn active" data-chat-filter="all" id="chatFilterAllBtn">All</button>
+              <button type="button" class="live-chat-filter-btn" data-chat-filter="question" id="chatFilterQBtn">Questions</button>
+              <button type="button" class="live-chat-filter-btn" data-chat-filter="activity" id="chatFilterActBtn">Activity</button>
+            </div>
+            <button type="button" id="practiceSimBtn" class="seg-mini-btn adv-only" style="padding:4px 7px;font-size:9.8px;flex-shrink:0;" title="Simulate live viewer questions, votes &amp; Shop orders for rehearsal">Sim</button>
+            <button type="button" id="autoReplyToggleBtn" class="seg-mini-btn adv-only" style="padding:4px 7px;font-size:9.8px;flex-shrink:0;" title="Configure automatic keyword replies (shipping, sizing)">Bot</button>
           </div>
 
           <div class="live-chat-feed-wrap">
@@ -3381,10 +4019,10 @@
           </div>
 
           <form id="liveChatReplyForm" class="live-chat-reply-form" autocomplete="off">
-            <input id="liveChatReplyInput" type="text" placeholder="Reply to chat or post Shop note..." style="font-size:11.2px;padding:6px 8px;" />
-            <button id="liveChatSendBtn" type="submit" class="btn-secondary" style="padding:0 11px;min-height:31px;font-size:11px;font-weight:700;border-color:rgba(37,244,238,0.48);color:#25f4ee;">Send</button>
+            <input id="liveChatReplyInput" type="text" placeholder="Send a message to LIVE chat..." style="font-size:11.2px;padding:6px 9px;" />
+            <button id="liveChatSendBtn" type="submit" class="btn-primary-rec" style="padding:0 14px !important;min-height:31px;font-size:11.5px !important;">Send</button>
           </form>
-          <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#94a3b8;line-height:1.2;"></div>
+          <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#adadb8;line-height:1.2;"></div>
         </div>
 
         <!-- Tab 2: In-App TikTok Shopping Bag (1-Click Pin / Unpin / Flash) -->
@@ -3424,12 +4062,18 @@
         </div>
       </div>
 
-      <!-- 4-SCENE INSTANT SNAPSHOT BAR (Advanced Mode in LIVE Stream: F1-F4 Hotkeys) -->
-      <div id="scenePresetBar" class="scene-preset-bar adv-only" role="toolbar" aria-label="Broadcast Scene Presets">
-        <button type="button" class="scene-slot-btn active" data-scene-slot="s1" title="F1 • Shift+Click to save current layout">S1: Host</button>
-        <button type="button" class="scene-slot-btn" data-scene-slot="s2" title="F2 • Shift+Click to save current layout">S2: Macro</button>
-        <button type="button" class="scene-slot-btn" data-scene-slot="s3" title="F3 • Shift+Click to save current layout">S3: Split Demo</button>
-        <button type="button" class="scene-slot-btn" data-scene-slot="s4" title="F4 • Toggle Be Right Back restock slate">S4: BRB Slate</button>
+      <!-- TIKTOK LIVE STUDIO SCENES MODULE (Docked Top-Left in LIVE Mode: F1-F4 Hotkeys) -->
+      <div id="scenePresetBar" class="deck-card scene-preset-module" data-module-id="scenePresetBar" role="toolbar" aria-label="Broadcast Scene Presets">
+        <div class="card-title">
+          <span>Scenes</span>
+          <span class="mono-readout" style="font-size:10px;color:rgba(255,255,255,0.45);font-weight:600;">F1–F4</span>
+        </div>
+        <div class="scene-preset-bar">
+          <button type="button" class="scene-slot-btn active" data-scene-slot="s1" title="F1 • Shift+Click to save current layout">1. Main Host</button>
+          <button type="button" class="scene-slot-btn" data-scene-slot="s2" title="F2 • Shift+Click to save current layout">2. Macro Close-Up</button>
+          <button type="button" class="scene-slot-btn" data-scene-slot="s3" title="F3 • Shift+Click to save current layout">3. 50/50 Split</button>
+          <button type="button" class="scene-slot-btn" data-scene-slot="s4" title="F4 • Toggle Be Right Back restock slate">4. BRB Slate</button>
+        </div>
       </div>
 
       <!-- 9:16 Canvas Viewport -->
@@ -3751,17 +4395,16 @@
         </a>
       </div>
 
-      <!-- LIVE STREAM BROADCAST TRANSPORT BAR -->
+      <!-- LIVE STREAM BROADCAST TRANSPORT BAR (TIKTOK LIVE STUDIO BOTTOM CONTROL BAR) -->
       <div id="liveStreamTransportDock" class="transport-dock director-only">
-        <button id="goLiveStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;">Go LIVE</button>
+        <button type="button" class="btn-secondary" data-cam-layout="cam1" style="flex:0 0 auto;">1: Host</button>
+        <button type="button" class="btn-secondary" data-cam-layout="cam2" style="flex:0 0 auto;">2: Macro</button>
+        <button type="button" class="btn-secondary" data-cam-layout="split" style="flex:0 0 auto;">Split</button>
+        <button type="button" class="btn-secondary" data-cam-layout="pip" style="flex:0 0 auto;">PiP</button>
         <div class="dock-divider adv-divider"></div>
-        <button type="button" class="btn-secondary" data-cam-layout="cam1" style="flex:0 0 auto;padding:6px 9px;">1: Host</button>
-        <button type="button" class="btn-secondary" data-cam-layout="cam2" style="flex:0 0 auto;padding:6px 9px;">2: Macro</button>
-        <button type="button" class="btn-secondary" data-cam-layout="split" style="flex:0 0 auto;padding:6px 9px;">Split</button>
-        <button type="button" class="btn-secondary" data-cam-layout="pip" style="flex:0 0 auto;padding:6px 9px;">PiP</button>
-        <div class="dock-divider"></div>
-        <button id="clipLast30Btn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:6px 11px;border-color:rgba(56,189,248,0.52);color:#7dd3fc;font-weight:700;" title="Save last 30s as a -14 LUFS + Whisper captioned Short Video with Phone QR (Hotkey: C)">Clip Last 30s</button>
-        <button id="bottomLoopToggleBtn" type="button" class="btn-secondary" style="flex:0 0 auto;border-color:rgba(16,185,129,0.5);color:#6ee7b7;">4m Sales Guide</button>
+        <button id="clipLast30Btn" type="button" class="btn-secondary" style="flex:0 0 auto;font-weight:700;" title="Save last 30s as a -14 LUFS + Whisper captioned Short Video with Phone QR (Hotkey: C)">Clip 30s</button>
+        <button id="bottomLoopToggleBtn" type="button" class="btn-secondary" style="flex:0 0 auto;">4m Loop</button>
+        <button id="goLiveStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;">Go LIVE</button>
       </div>
 
       <!-- SHORT VIDEO TRANSPORT & EXPORT DOCK -->
@@ -3782,71 +4425,73 @@
     <!-- RIGHT DOCKED PANE: PROFILES, LIVE LOOP, 8 COMMERCE WIDGETS & SCRIPT BEATS -->
     <aside id="rightDock" class="operator-column director-only" data-dock="right">
 
-      <!-- STUDIO PROFILES BAR (Saves All Widget Locations, Sizes & Settings Automatically) -->
-      <div class="deck-card" id="module-studio-profiles" style="padding:6px 9px;gap:5px;flex-shrink:0;">
-        <div style="display:grid;grid-template-columns:auto 1fr auto auto;gap:5px;align-items:center;">
-          <span style="font-size:10.5px;font-weight:800;color:#cbd5e1;letter-spacing:0.03em;">PROFILE</span>
-          <select id="studioProfileSelect" title="Switch saved widget layout, sizes &amp; settings profile" style="font-size:11px;padding:3px 6px;height:25px;">
-            <option value="default">Default Studio</option>
-          </select>
-          <button type="button" id="newStudioProfileBtn" class="seg-mini-btn" style="padding:3px 7px;font-size:10px;color:#6ee7b7;border-color:rgba(16,185,129,0.4);" title="Save current widget layout &amp; settings as a new profile">+ New</button>
-          <button type="button" id="deleteStudioProfileBtn" class="seg-mini-btn" style="padding:3px 7px;font-size:10px;" title="Delete selected custom profile">Del</button>
+      <!-- STUDIO PROFILES BAR (Saves All Widget Locations, Sizes, Module Order & Settings Automatically) -->
+      <div class="deck-card" id="module-studio-profiles" data-module-id="module-studio-profiles" style="flex-shrink:0;">
+        <div class="card-title">
+          <span>Studio Profiles</span>
+          <div style="display:inline-flex;align-items:center;gap:4px;">
+            <button type="button" id="newStudioProfileBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;" title="Save current widget layout &amp; module arrangement as a new profile">+ New</button>
+            <button type="button" id="deleteStudioProfileBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;" title="Delete selected custom profile">Reset</button>
+          </div>
         </div>
+        <select id="studioProfileSelect" title="Switch saved widget layout, sizes &amp; module arrangement" style="font-size:11px;padding:4px 7px;height:27px;width:100%;">
+          <option value="default">Default Studio</option>
+        </select>
         <form id="newStudioProfileForm" style="display:none;grid-template-columns:1fr auto auto;gap:4px;align-items:center;" autocomplete="off">
           <input id="newStudioProfileInput" type="text" placeholder="Profile name (e.g. Brand A LIVE)..." style="font-size:10.5px;padding:3px 7px;height:25px;" />
-          <button type="submit" class="btn-secondary" style="flex:0 0 auto;min-height:25px;padding:2px 8px;font-size:10px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;font-weight:700;">Save</button>
+          <button type="submit" class="btn-secondary" style="flex:0 0 auto;min-height:25px;padding:2px 8px;font-size:10px;font-weight:700;">Save</button>
           <button type="button" id="cancelNewProfileBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:10px;">Cancel</button>
         </form>
       </div>
 
       <!-- TIKTOK LIVE & LIVE MANAGER REAL-TIME TELEMETRY SYNC CARD -->
-      <div class="deck-card" id="module-live-sync">
+      <div class="deck-card" id="module-live-sync" data-module-id="module-live-sync">
         <div id="liveSyncCollapsedBar">
           <span id="liveSyncCollapsedText" class="mono-readout" style="color:#25f4ee;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">LIVE Connected</span>
           <button type="button" id="liveSyncExpandEditBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;flex-shrink:0;">Edit</button>
         </div>
         <div class="card-title">
-          <span>TikTok LIVE Link</span>
-          <span id="liveSyncStatusBadge" class="mono-readout" style="color:#94a3b8;">Offline</span>
+          <span>LIVE Room Link</span>
+          <span id="liveSyncStatusBadge" class="mono-readout" style="color:#adadb8;">Offline</span>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr auto;gap:4px;">
-          <input id="liveSyncHandleInput" type="text" placeholder="@tiktok_handle (live chat &amp; Shop)" style="font-size:11px;padding:4px 7px;" />
-          <button type="button" id="liveSyncConnectBtn" class="btn-secondary" style="flex:0 0 auto;min-height:26px;padding:2px 9px;font-size:10.5px;border-color:rgba(254,44,85,0.55);color:#fda4af;font-weight:700;">Connect</button>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+          <input id="liveSyncHandleInput" type="text" placeholder="@tiktok_handle (chat &amp; Shop)" style="font-size:11px;padding:5px 8px;" />
+          <button type="button" id="liveSyncConnectBtn" class="btn-primary-rec" style="flex:0 0 auto;min-height:28px;padding:3px 12px !important;font-size:11px !important;border-radius:6px !important;">Connect</button>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;">
-          <button type="button" id="openLiveManagerBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;color:#25f4ee;border-color:rgba(37,244,238,0.35);" title="Open linked TikTok LIVE Manager window (syncs Orders, Pinned Product, Flash Timer & Stream Key)">Open LIVE Manager</button>
+          <button type="button" id="openLiveManagerBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;" title="Open linked TikTok LIVE Manager window (syncs Orders, Pinned Product, Flash Timer &amp; Stream Key)">LIVE Manager</button>
           <button type="button" id="openShopConsoleBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;" title="Open linked TikTok Shop Seller Center LIVE Console">Shop Console</button>
           <button type="button" id="copyChromeSyncBtn" class="seg-mini-btn" style="padding:4px 7px;font-size:10px;" title="Copy 1-click sync snippet if TikTok LIVE Manager is open in external Chrome">Chrome</button>
         </div>
 
-        <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:#cbd5e1;cursor:pointer;">
-          <span>Auto-sync Orders, Pinned Item &amp; Chat Votes</span>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:rgba(255,255,255,0.72);cursor:pointer;">
+          <span>Auto-sync Orders, Pinned Item &amp; Votes</span>
           <input type="checkbox" id="liveAutoSyncCheck" checked style="width:14px;height:14px;accent-color:#fe2c55;" />
         </label>
       </div>
 
       <!-- 4-MINUTE TIKTOK LIVE LOOP CARD (Visible in LIVE Stream Mode) -->
-      <div class="deck-card" id="module-live-loop">
+      <div class="deck-card" id="module-live-loop" data-module-id="module-live-loop">
         <div class="card-title">
           <span>4-Minute LIVE Loop</span>
-          <button type="button" id="rightLoopToggleBtn" class="btn-secondary" style="flex:0 0 auto;min-height:22px;padding:2px 9px;font-size:10.5px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;font-weight:700;">Start Loop</button>
+          <button type="button" id="rightLoopToggleBtn" class="seg-mini-btn" style="padding:2px 9px;font-size:10.5px;">Start Loop</button>
         </div>
 
-        <div id="liveLoopBannerBox" style="background:#070b13;border-left:3.5px solid #38bdf8;border-radius:6px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div id="liveLoopBannerBox" style="background:#202024;border-left:3px solid #fe2c55;border-radius:6px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-            <span id="liveLoopPhaseLabel" style="font-size:11.5px;font-weight:800;color:#38bdf8;">0:00–1:00 Product Hook</span>
-            <span id="liveLoopActionCue" style="font-size:10px;color:#94a3b8;">Show physical proof in first 10 seconds</span>
+            <span id="liveLoopPhaseLabel" style="font-size:11.5px;font-weight:700;color:#ffffff;">0:00–1:00 Product Hook</span>
+            <span id="liveLoopActionCue" style="font-size:10px;color:#adadb8;">Show physical proof in first 10 seconds</span>
           </div>
-          <span id="liveLoopClock" class="mono-readout" style="font-size:13px;font-weight:800;color:#f8fafc;">04:00</span>
+          <span id="liveLoopClock" class="mono-readout" style="font-size:13px;font-weight:800;color:#ffffff;">04:00</span>
         </div>
       </div>
 
-      <!-- EZ MODE: 4 PLAIN-ENGLISH 1-CLICK DEAL BOOSTERS (Shown in EZ Mode Instead of 2x4 MIDI Matrix) -->
-      <div class="deck-card ez-only" id="module-ez-boosters">
+      <!-- EZ MODE: 4 PLAIN-ENGLISH 1-CLICK DEAL BOOSTERS -->
+      <div class="deck-card ez-only" id="module-ez-boosters" data-module-id="module-ez-boosters">
         <div class="card-title" style="gap:6px;flex-wrap:wrap;">
-          <span>1-Click Deal Boosters</span>
+          <span>LIVE Goals &amp; Widgets</span>
           <div style="display:inline-flex;align-items:center;gap:4px;" title="Drag any widget on video to move • Adjust size slider or click Reset">
             <span style="font-size:9.5px;color:#94a3b8;text-transform:none;letter-spacing:0;">Size</span>
             <input id="ezWidgetScaleRange" type="range" min="60" max="150" step="5" value="100" style="width:54px;padding:0;" />
@@ -3877,7 +4522,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px;">
             <span id="ezGroupStatusText" class="mono-readout" style="font-size:10px;color:#94a3b8;">18 / 25 Orders • Auto 3m Claim</span>
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;" title="Automatically click Flash on the active TikTok Shop product when goal reaches 100%">
-              <input type="checkbox" id="ezGroupAutoFlashCheck" style="margin:0;accent-color:#10b981;" />
+              <input type="checkbox" id="ezGroupAutoFlashCheck" style="margin:0;accent-color:#fe2c55;" />
               <span>Auto-Flash Shop</span>
             </label>
           </div>
@@ -3904,16 +4549,16 @@
       </div>
 
       <!-- 8 MIDI STREAM PADS + OPTION-B STAGING INSPECTOR (Visible in LIVE Stream Mode) -->
-      <div class="deck-card" id="module-live-widgets">
+      <div class="deck-card" id="module-live-widgets" data-module-id="module-live-widgets">
         <div class="card-title">
           <span>Stream Pads</span>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <select id="widgetStackPosSelect" title="Widget stack position inside Clear Demo Zone" style="width:auto;font-size:10px;padding:1px 5px;height:20px;">
-              <option value="top" selected>Pos: Top</option>
-              <option value="mid">Pos: Mid</option>
-              <option value="low">Pos: Above Chat</option>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <select id="widgetStackPosSelect" title="Widget stack position inside Clear Demo Zone" style="width:auto;font-size:10px;padding:1px 4px;height:20px;">
+              <option value="top" selected>Top</option>
+              <option value="mid">Mid</option>
+              <option value="low">Low</option>
             </select>
-            <span id="activeWidgetCountLabel" class="mono-readout">0 / 2 ON AIR</span>
+            <span id="activeWidgetCountLabel" class="mono-readout" style="font-size:10px;">0 / 2</span>
           </div>
         </div>
 
@@ -9118,7 +9763,7 @@
     const resetLayoutBtn = document.getElementById("resetLayoutBtn");
     const toggleLeftDockBtn = document.getElementById("toggleLeftDockBtn");
     const toggleRightDockBtn = document.getElementById("toggleRightDockBtn");
-    const LAYOUT_STORAGE_KEY = "xl_creator_studio_layout_v3";
+    const LAYOUT_STORAGE_KEY = "xl_tiktok_live_studio_layout_v33";
 
     // Create a top-level layer for floating modules so collapsing a sidebar never hides floating cards
     let floatingModulesLayer = document.getElementById("floatingModulesLayer");
@@ -9130,9 +9775,18 @@
     }
 
     const DEFAULT_MODULE_DOCKS = {
-      "module-audio": "left",
+      "scenePresetBar": "left",
+      "module-ez-setup": "left",
       "webcamSettingsCard": "left",
+      "module-audio": "left",
+      "module-layers": "left",
       "module-hook": "left",
+      "module-ez-boosters": "left",
+      "module-live-loop": "left",
+      "module-live-widgets": "left",
+      "module-studio-profiles": "right",
+      "module-live-sync": "right",
+      "module-live-chat": "right",
       "module-takes": "right",
       "module-script": "right"
     };
@@ -9140,6 +9794,38 @@
     const ALL_MODULE_IDS = Object.keys(DEFAULT_MODULE_DOCKS);
     let forceLeftDockCollapsed = false;
     let forceRightDockCollapsed = false;
+
+    function syncLeftDockTabBarPlacement() {
+      const tabBar = document.getElementById("leftDockTabBar");
+      if (!tabBar) return;
+      const sourceIds = ["webcamSettingsCard", "module-audio", "module-layers", "module-hook"];
+      const dockedSourceCards = sourceIds
+        .map((id) => document.getElementById(id))
+        .filter((el) => el && !el.classList.contains("is-floating-module") && (el.parentElement === leftDock || el.parentElement === rightDock));
+      const activeVisible = dockedSourceCards.find((el) => !el.classList.contains("left-tab-hidden")) || dockedSourceCards[0];
+      if (activeVisible && activeVisible.parentElement) {
+        tabBar.style.display = "";
+        if (tabBar.nextElementSibling !== activeVisible) {
+          activeVisible.parentElement.insertBefore(tabBar, activeVisible);
+        }
+      } else {
+        tabBar.style.display = "none";
+      }
+    }
+
+    function applyDefaultModulePlacement() {
+      Object.entries(DEFAULT_MODULE_DOCKS).forEach(([id, side]) => {
+        const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
+        const dockEl = side === "right" ? rightDock : leftDock;
+        if (mod && dockEl) {
+          mod.dataset.homeDock = side;
+          dockEl.appendChild(mod);
+        }
+      });
+      syncLeftDockTabBarPlacement();
+    }
+
+    applyDefaultModulePlacement();
 
     function getAllModules() {
       return ALL_MODULE_IDS
@@ -9282,15 +9968,19 @@
       if (!mod || mod.classList.contains("is-floating-module")) return;
       const parentDock = mod.parentElement;
       if (parentDock !== leftDock && parentDock !== rightDock) return;
-      const siblings = Array.from(parentDock.querySelectorAll(".deck-card[data-module-id]:not(.is-floating-module)"));
-      const idx = siblings.indexOf(mod);
+      const visibleSiblings = Array.from(
+        parentDock.querySelectorAll(".deck-card[data-module-id]:not(.is-floating-module)")
+      ).filter((c) => c === mod || c.offsetParent !== null);
+      const idx = visibleSiblings.indexOf(mod);
       if (idx < 0) return;
       if (direction === "up" && idx > 0) {
-        parentDock.insertBefore(mod, siblings[idx - 1]);
+        parentDock.insertBefore(mod, visibleSiblings[idx - 1]);
+        syncLeftDockTabBarPlacement();
         saveWorkspaceLayout();
-      } else if (direction === "down" && idx < siblings.length - 1) {
-        const nextNext = siblings[idx + 2] || null;
-        parentDock.insertBefore(mod, nextNext);
+      } else if (direction === "down" && idx < visibleSiblings.length - 1) {
+        const afterTarget = visibleSiblings[idx + 1];
+        parentDock.insertBefore(mod, afterTarget.nextElementSibling || null);
+        syncLeftDockTabBarPlacement();
         saveWorkspaceLayout();
       }
     }
@@ -9334,19 +10024,21 @@
           }
         }
       } catch (e) {}
+      syncLeftDockTabBarPlacement();
       updateDockCollapsedClasses();
     }
 
     function resetWorkspaceLayout() {
       try {
         localStorage.removeItem(LAYOUT_STORAGE_KEY);
+        localStorage.removeItem("xl_creator_studio_layout_v3");
         localStorage.removeItem("xl_tiktok_studio_layout_v2");
       } catch (e) {}
       forceLeftDockCollapsed = false;
       forceRightDockCollapsed = false;
       if (workspaceGrid) {
-        workspaceGrid.style.setProperty("--left-pane-w", "330px");
-        workspaceGrid.style.setProperty("--right-pane-w", "360px");
+        workspaceGrid.style.removeProperty("--left-pane-w");
+        workspaceGrid.style.removeProperty("--right-pane-w");
       }
       Object.entries(DEFAULT_MODULE_DOCKS).forEach(([id, side]) => {
         const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
@@ -9357,9 +10049,10 @@
         setModuleCollapsed(mod, false);
         if (dockEl) dockEl.appendChild(mod);
       });
+      syncLeftDockTabBarPlacement();
       updateDockCollapsedClasses();
       if (statusPrompt) {
-        statusPrompt.textContent = "LAYOUT RESET • Restored default Left & Right studio panels";
+        statusPrompt.textContent = "Panels reset to TikTok LIVE Studio default";
       }
     }
 
@@ -9492,7 +10185,7 @@
         const hitBottom = rect.height > 20 ? rect.bottom + 12 : window.innerHeight;
         if (clientX >= hitLeft && clientX <= hitRight && clientY >= hitTop && clientY <= hitBottom) {
           const cards = Array.from(d.el.querySelectorAll(".deck-card[data-module-id]:not(.is-floating-module)")).filter(
-            (c) => c !== draggedMod
+            (c) => c !== draggedMod && c.offsetParent !== null
           );
           const beforeEl = cards.find((c) => {
             const box = c.getBoundingClientRect();
@@ -9508,6 +10201,58 @@
       const id = mod.getAttribute("data-module-id");
       mod.dataset.homeDock = DEFAULT_MODULE_DOCKS[id] || "left";
       const titleBar = mod.querySelector(".card-title");
+
+      // Auto-inject grip (⋮⋮) & module controls (↑ ↓ ⇄ ❐ −) onto every module card header cleanly
+      if (titleBar) {
+        let headerLeft = titleBar.querySelector(".module-header-left");
+        if (!headerLeft && titleBar.firstElementChild) {
+          const firstChild = titleBar.firstElementChild;
+          headerLeft = document.createElement("div");
+          headerLeft.className = "module-header-left";
+          titleBar.insertBefore(headerLeft, firstChild);
+          headerLeft.appendChild(firstChild);
+        }
+        if (headerLeft && !headerLeft.querySelector(".module-grip-dots")) {
+          const grip = document.createElement("span");
+          grip.className = "module-grip-dots";
+          grip.title = "Drag header to reorder or move between Left & Right panels";
+          grip.textContent = "⋮⋮";
+          headerLeft.insertBefore(grip, headerLeft.firstChild);
+        }
+
+        if (!titleBar.querySelector(".module-ctrl-bar")) {
+          const newCtrlBar = document.createElement("div");
+          newCtrlBar.className = "module-ctrl-bar";
+          [
+            { act: "swap", text: "⇄", title: "Move module between Left and Right panel" },
+            { act: "float", text: "❐", title: "Float module inside Studio" },
+            { act: "collapse", text: "−", title: "Collapse or expand module (or double-click header)" }
+          ].forEach((b) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mod-ctrl-btn";
+            btn.setAttribute("data-mod-action", b.act);
+            btn.title = b.title;
+            btn.textContent = b.text;
+            newCtrlBar.appendChild(btn);
+          });
+          const extraChildren = Array.from(titleBar.children).slice(1);
+          if (extraChildren.length === 0) {
+            titleBar.appendChild(newCtrlBar);
+          } else {
+            const rightWrap = document.createElement("div");
+            rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;flex-shrink:0;";
+            if (id === "module-live-chat") rightWrap.style.paddingBottom = "5px";
+            extraChildren.forEach((ch) => {
+              if (id === "module-live-chat" && ch.style) ch.style.paddingBottom = "0";
+              rightWrap.appendChild(ch);
+            });
+            rightWrap.appendChild(newCtrlBar);
+            titleBar.appendChild(rightWrap);
+          }
+        }
+      }
+
       const ctrlBar = mod.querySelector(".module-ctrl-bar");
 
       // Inject Up (↑) and Down (↓) reorder buttons if not already present
@@ -9546,10 +10291,12 @@
             const targetDock = currentSide === "left" ? rightDock : leftDock;
             setModuleFloating(mod, false, null, null, null, targetDock);
             if (targetDock) targetDock.appendChild(mod);
+            syncLeftDockTabBarPlacement();
             saveWorkspaceLayout();
           } else if (act === "float") {
             const willFloat = !mod.classList.contains("is-floating-module");
             setModuleFloating(mod, willFloat);
+            syncLeftDockTabBarPlacement();
             saveWorkspaceLayout();
           } else if (act === "up") {
             moveModuleUpOrDown(mod, "up");
@@ -9653,10 +10400,21 @@
         setModuleFloating(mod, true, nx, ny);
       }
 
+      syncLeftDockTabBarPlacement();
       saveWorkspaceLayout();
     });
 
     restoreWorkspaceLayout();
+
+    window.xlWorkspaceLayout = {
+      storageKey: LAYOUT_STORAGE_KEY,
+      save: saveWorkspaceLayout,
+      restore: restoreWorkspaceLayout,
+      reset: resetWorkspaceLayout,
+      setCollapsed: setModuleCollapsed,
+      moveUpOrDown: moveModuleUpOrDown,
+      syncLeftTabBar: syncLeftDockTabBarPlacement
+    };
 
     // ============================================================================
     // 11. 4-STEP GUIDED STUDIO SETUP WIZARD (PREVENTS MISSED SETUP STEPS)
@@ -10082,17 +10840,7 @@
       const liveTransport = document.getElementById("liveStreamTransportDock");
       const videoTransport = document.getElementById("shortVideoTransportDock");
 
-      // Ensure Left & Right Dock cards stay docked cleanly in deterministic order
-      if (leftDock) {
-        [modEzSetup, modCamera, modAudio, modLayers, modHook, modLiveChat].forEach((m) => {
-          if (m && m.parentElement !== leftDock) leftDock.appendChild(m);
-        });
-      }
-      if (rightDock) {
-        [modStudioProfiles, modLiveSync, modLiveLoop, modEzBoosters, modLiveWidgets, modTakes, modScript].forEach((m) => {
-          if (m && m.parentElement !== rightDock) rightDock.appendChild(m);
-        });
-      }
+      // Default placement + saved user layout already applied by restoreWorkspaceLayout() above
 
       function applyWorkspaceAndTabUI() {
         const isLive = workspaceMode === "live";
@@ -10114,6 +10862,7 @@
         if (modAudio) modAudio.classList.toggle("left-tab-hidden", hideSetupForFullChat || activeLeftTab !== "audio");
         if (modLayers) modLayers.classList.toggle("left-tab-hidden", hideSetupForFullChat || !(isLive && activeLeftTab === "layers"));
         if (modHook) modHook.classList.toggle("left-tab-hidden", !(!isLive && activeLeftTab === "layers"));
+        syncLeftDockTabBarPlacement();
 
         if (modLiveChat) modLiveChat.classList.toggle("ws-hidden", !isLive);
         if (liveChatExpandBtn) {
@@ -10126,7 +10875,14 @@
         if (modEzBoosters) modEzBoosters.classList.toggle("ws-hidden", !isLive);
         if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
         if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
-        if (modScript) modScript.classList.remove("ws-hidden");
+        if (modScript) {
+          modScript.classList.remove("ws-hidden");
+          if (!isLive) {
+            modScript.classList.remove("live-script-tab-hidden");
+          } else if (typeof window.xlSyncRightCommerceTabVisibility === "function") {
+            window.xlSyncRightCommerceTabVisibility();
+          }
+        }
 
         if (liveTransport) liveTransport.classList.toggle("ws-hidden", !isLive);
         if (videoTransport) videoTransport.classList.toggle("ws-hidden", isLive);
@@ -11607,13 +12363,13 @@
           .replace(/"/g, "&quot;");
       }
 
-      function setPinnedViewerQuestion(itemOrNull) {
+      function setPinnedViewerQuestion(itemOrNull, skipServerSync = false) {
         if (!itemOrNull) {
           pinnedViewerQuestion = null;
         } else if (pinnedViewerQuestion && pinnedViewerQuestion.seq === itemOrNull.seq) {
           pinnedViewerQuestion = null;
         } else {
-          const rawHandle = String(itemOrNull.uniqueId || itemOrNull.nickname || "viewer").replace(/^@+/, "");
+          const rawHandle = String(itemOrNull.uniqueId || itemOrNull.nickname || itemOrNull.handle || "viewer").replace(/^@+/, "");
           pinnedViewerQuestion = {
             seq: itemOrNull.seq,
             handle: `@${rawHandle}`,
@@ -11622,6 +12378,13 @@
         }
         if (liveChatClearPinBtn) {
           liveChatClearPinBtn.style.display = pinnedViewerQuestion ? "inline-flex" : "none";
+        }
+        if (!skipServerSync) {
+          fetch(`${baseHost}/live-telemetry/pin-question`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: pinnedViewerQuestion, toggle: false })
+          }).catch(() => {});
         }
         renderLiveChatFeed(false);
       }
@@ -11871,9 +12634,24 @@
             rKeyIn.value = tel.detectedStreamKey;
           }
 
-          // Always stream incoming comments/events into the Left Dock Live Comments feed
+          // Always stream incoming comments/events into the LIVE Chat feed & sync Secondary-Screen Q&A pin
           if (Array.isArray(d.newChats) && d.newChats.length > 0) {
             appendIncomingChatMessages(d.newChats);
+          }
+
+          if (tel.pinnedQuestion !== undefined) {
+            const remPin = tel.pinnedQuestion || null;
+            const remSeq = remPin ? remPin.seq : null;
+            const locSeq = pinnedViewerQuestion ? pinnedViewerQuestion.seq : null;
+            if (remSeq !== locSeq) {
+              pinnedViewerQuestion = remPin
+                ? { seq: remPin.seq, handle: remPin.handle, comment: remPin.comment }
+                : null;
+              if (liveChatClearPinBtn) {
+                liveChatClearPinBtn.style.display = pinnedViewerQuestion ? "inline-flex" : "none";
+              }
+              renderLiveChatFeed(false);
+            }
           }
 
           const autoSyncOn = !liveAutoSyncCheck || liveAutoSyncCheck.checked;

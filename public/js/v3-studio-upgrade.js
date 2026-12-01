@@ -209,22 +209,134 @@
   const loadDemoBagBtn = document.getElementById("loadDemoBagBtn");
   const practiceSimBtn = document.getElementById("practiceSimBtn");
 
+  const modLiveChat = document.getElementById("module-live-chat");
+  const modScript = document.getElementById("module-script");
+  const popoutLiveChatBtn = document.getElementById("popoutLiveChatBtn");
+  const focusPopoutChatBtn = document.getElementById("focusPopoutChatBtn");
+  const dockBackPopoutChatBtn = document.getElementById("dockBackPopoutChatBtn");
+
   let activeCommerceTab = "comments";
+  let chatPoppedOut = false;
+  let browserFallbackPopoutWin = null;
   let currentShopProducts = [];
   let practiceSimTimer = null;
 
-  function switchCommerceTab(tab) {
-    activeCommerceTab = tab === "bag" ? "bag" : "comments";
+  function syncRightCommerceAndScriptVisibility() {
+    const isLiveMode = modLiveChat && !modLiveChat.classList.contains("ws-hidden");
     commerceTabBtns.forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-commerce-tab") === activeCommerceTab);
     });
-    if (commerceCommentsPane) commerceCommentsPane.style.display = activeCommerceTab === "comments" ? "flex" : "none";
-    if (commerceShopBagPane) commerceShopBagPane.style.display = activeCommerceTab === "bag" ? "flex" : "none";
+
+    if (modLiveChat) {
+      modLiveChat.classList.toggle("chat-popped-out", Boolean(chatPoppedOut));
+      modLiveChat.classList.toggle("script-tab-open", !chatPoppedOut && activeCommerceTab === "script");
+    }
+    if (popoutLiveChatBtn) {
+      popoutLiveChatBtn.textContent = chatPoppedOut ? "2nd Screen" : "Pop Out ↗";
+      popoutLiveChatBtn.classList.toggle("active", Boolean(chatPoppedOut));
+    }
+
+    if (chatPoppedOut) {
+      if (commerceCommentsPane) commerceCommentsPane.style.display = "none";
+      if (commerceShopBagPane) commerceShopBagPane.style.display = "none";
+      if (modScript && isLiveMode) {
+        modScript.classList.remove("live-script-tab-hidden");
+      }
+      return;
+    }
+
+    if (commerceCommentsPane) {
+      commerceCommentsPane.style.display = activeCommerceTab === "comments" ? "flex" : "none";
+    }
+    if (commerceShopBagPane) {
+      commerceShopBagPane.style.display = activeCommerceTab === "bag" ? "flex" : "none";
+    }
+    if (modScript) {
+      if (!isLiveMode) {
+        modScript.classList.remove("live-script-tab-hidden");
+      } else {
+        modScript.classList.toggle("live-script-tab-hidden", activeCommerceTab !== "script");
+      }
+    }
+  }
+
+  window.xlSyncRightCommerceTabVisibility = syncRightCommerceAndScriptVisibility;
+
+  function switchCommerceTab(tab) {
+    activeCommerceTab = tab === "bag" ? "bag" : tab === "script" ? "script" : "comments";
+    if (chatPoppedOut && (activeCommerceTab === "comments" || activeCommerceTab === "bag")) {
+      // Clicking Chat or Shop tab while popped out focuses or docks smoothly
+      requestChatPopoutAction("open");
+    }
+    syncRightCommerceAndScriptVisibility();
   }
 
   commerceTabBtns.forEach((b) => {
     b.addEventListener("click", () => switchCommerceTab(b.getAttribute("data-commerce-tab")));
   });
+
+  async function requestChatPopoutAction(action) {
+    try {
+      const r = await fetch(`${baseHost}/window/chat-popout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      const d = await r.json();
+      if (d && d.ok && !d.browserFallback) {
+        chatPoppedOut = Boolean(d.open);
+        syncRightCommerceAndScriptVisibility();
+        return d;
+      }
+    } catch (e) {}
+
+    // Browser fallback if opened outside Electron
+    if (action === "open") {
+      if (!browserFallbackPopoutWin || browserFallbackPopoutWin.closed) {
+        browserFallbackPopoutWin = window.open("/chat-popout", "xl_chat_popout", "width=460,height=820");
+      } else {
+        browserFallbackPopoutWin.focus();
+      }
+      chatPoppedOut = Boolean(browserFallbackPopoutWin && !browserFallbackPopoutWin.closed);
+    } else if (action === "dock") {
+      if (browserFallbackPopoutWin && !browserFallbackPopoutWin.closed) {
+        browserFallbackPopoutWin.close();
+      }
+      chatPoppedOut = false;
+    }
+    syncRightCommerceAndScriptVisibility();
+    return { ok: true, open: chatPoppedOut };
+  }
+
+  window.onXlChatPopoutState = function (st) {
+    chatPoppedOut = Boolean(st && st.open);
+    syncRightCommerceAndScriptVisibility();
+  };
+
+  if (popoutLiveChatBtn) {
+    popoutLiveChatBtn.addEventListener("click", () => {
+      requestChatPopoutAction(chatPoppedOut ? "dock" : "open");
+    });
+  }
+  if (focusPopoutChatBtn) {
+    focusPopoutChatBtn.addEventListener("click", () => requestChatPopoutAction("open"));
+  }
+  if (dockBackPopoutChatBtn) {
+    dockBackPopoutChatBtn.addEventListener("click", () => requestChatPopoutAction("dock"));
+  }
+
+  // Hydrate pop-out state on boot
+  fetch(`${baseHost}/window/chat-popout`)
+    .then((r) => r.json())
+    .then((d) => {
+      if (d && typeof d.open === "boolean") {
+        chatPoppedOut = d.open;
+      }
+      syncRightCommerceAndScriptVisibility();
+    })
+    .catch(() => {
+      syncRightCommerceAndScriptVisibility();
+    });
 
   function esc(s) {
     return String(s || "")
@@ -1564,12 +1676,19 @@
       : [];
     const camTiltEl = document.getElementById("camTiltRange");
     const autoFlashEl = document.getElementById("wGroupAutoFlashCheck");
+    let savedModuleLayout = null;
+    try {
+      const lKey = (window.xlWorkspaceLayout && window.xlWorkspaceLayout.storageKey) || "xl_tiktok_live_studio_layout_v33";
+      const rawL = localStorage.getItem(lKey);
+      if (rawL) savedModuleLayout = JSON.parse(rawL);
+    } catch (e) {}
     return {
       id: existingId || "default",
       name: existingName || "Default Studio",
       widgetTransforms: JSON.parse(JSON.stringify(widgetTransforms || {})),
       widgetSettings: settings,
       activeWidgets: curActive,
+      moduleLayout: savedModuleLayout,
       studioPrefs: {
         uiLevel,
         camTilt: camTiltEl ? camTiltEl.value : "0",
@@ -1626,6 +1745,12 @@
           if (wGroupAutoFlashCheck) wGroupAutoFlashCheck.checked = afOn;
           if (ezGroupAutoFlashCheck) ezGroupAutoFlashCheck.checked = afOn;
         }
+      }
+      if (prof.moduleLayout && typeof prof.moduleLayout === "object" && window.xlWorkspaceLayout) {
+        try {
+          localStorage.setItem(window.xlWorkspaceLayout.storageKey, JSON.stringify(prof.moduleLayout));
+          window.xlWorkspaceLayout.restore();
+        } catch (e) {}
       }
       syncWidgetScaleSlidersUI();
     } finally {

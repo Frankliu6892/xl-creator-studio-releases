@@ -4637,6 +4637,71 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 200, { ok: true, latestSeq: liveTelemetryChatSeq });
   }
 
+  // Bidirectional Pinned Buyer Q&A Sync (Main Studio <-> Secondary Screen Chat Pop-Out)
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/pin-question') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (!body || !body.question || !body.question.comment) {
+          liveTelemetryState.pinnedQuestion = null;
+        } else {
+          const cur = liveTelemetryState.pinnedQuestion;
+          if (cur && cur.seq === body.question.seq && body.toggle !== false) {
+            liveTelemetryState.pinnedQuestion = null;
+          } else {
+            liveTelemetryState.pinnedQuestion = {
+              seq: Number(body.question.seq) || Date.now(),
+              handle: String(body.question.handle || '@viewer').trim(),
+              comment: String(body.question.comment || '').trim()
+            };
+          }
+        }
+        broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+        return sendJson(res, 200, { ok: true, pinnedQuestion: liveTelemetryState.pinnedQuestion });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid pin question payload' });
+      }
+    });
+    return;
+  }
+
+  // Secondary-Screen LIVE Chat Pop-Out Window Control (Open on 2nd Monitor / Focus / Always-On-Top / Dock Back)
+  if (req.method === 'GET' && cleanUrl === '/chat-popout') {
+    const popHtmlPath = path.join(__dirname, 'public', 'chat_popout.html');
+    if (fs.existsSync(popHtmlPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(popHtmlPath));
+    }
+  }
+
+  if (cleanUrl === '/window/chat-popout') {
+    if (req.method === 'GET') {
+      const st = global.xlChatPopoutController
+        ? global.xlChatPopoutController.getState()
+        : { open: false, alwaysOnTop: false };
+      return sendJson(res, 200, Object.assign({ ok: true }, st));
+    }
+    if (req.method === 'POST') {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          if (global.xlChatPopoutController) {
+            const st = global.xlChatPopoutController.handleAction(body || {});
+            return sendJson(res, 200, Object.assign({ ok: true }, st));
+          }
+          return sendJson(res, 200, { ok: true, open: false, browserFallback: true });
+        } catch (e) {
+          return sendJson(res, 400, { ok: false });
+        }
+      });
+      return;
+    }
+  }
+
   // In-App Shop Bag Action (Pin / Unpin / Flash) -> Background LIVE Manager Bridge
   if (req.method === 'POST' && cleanUrl === '/live-telemetry/shop-action') {
     const chunks = [];
