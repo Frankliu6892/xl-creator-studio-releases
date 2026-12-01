@@ -75,11 +75,13 @@ function execFfmpegWithCpuFallback(buildArgsFn, opts, cb) {
 
 const { EPISODES, buildKaraokePhrases } = require('./illustration_episodes.js');
 const { renderIllustrationMp4 } = require('./render_illustration_video.js');
-const { runPreLiveNetworkProbe, buildAdaptiveStreamEncoderArgs } = require('./lib/network-shield.js');
+const { runPreLiveNetworkProbe, buildAdaptiveStreamEncoderArgs, computeNextAbrStepDown } = require('./lib/network-shield.js');
 const { DEFAULT_AUTO_REPLY_RULES, evaluateAutoReplyRules } = require('./lib/tiktok-dom-bridge.js');
 const { LiveSessionScorecardTracker } = require('./lib/live-ring-buffer.js');
 const { auditLiveOverlayCompliance, sanitizeLiveOverlayText, validateScarcityClaim } = require('./lib/live-compliance-guard.js');
 const { createDeckHub, synthesizeEarbudSpeechWav } = require('./lib/deck-and-tts-hub.js');
+const { createBootAutoTuner } = require('./lib/boot-auto-tuner.js');
+const { createTikTokSecurityShield } = require('./lib/tiktok-security-shield.js');
 
 fs.mkdirSync(scratchDir, { recursive: true });
 const scratchFontsDir = path.join(scratchDir, 'fonts');
@@ -288,6 +290,15 @@ let liveStreamSession = {
 
 const scorecardTracker = new LiveSessionScorecardTracker(scratchDir);
 const deckHub = createDeckHub(scratchDir);
+const bootAutoTuner = createBootAutoTuner({ ffmpegBin, hwEncoder: HW_H264_ENCODER });
+const securityShield = createTikTokSecurityShield({
+  workspaceDir: scratchDir,
+  safeStorageRef: global.xlSafeStorage || null
+});
+// Non-blocking background boot hardware & network scan
+setTimeout(() => {
+  bootAutoTuner.runBenchmark().catch(() => {});
+}, 350);
 const sseClients = new Set();
 let latestMobileCamJpeg = null;
 let latestMobileCamTs = 0;
@@ -318,14 +329,17 @@ function findWebmClusterOffset(buf) {
 function spawnResilientRtmpsProcess() {
   if (!liveStreamSession.shouldStream || !liveStreamSession.targetUrl) return null;
   const opts = liveStreamSession.streamOpts || {};
-  const { vfChain, encArgs, usedEncoder } = buildAdaptiveStreamEncoderArgs({
+  const activeKbps = Number(liveStreamSession.abrCurrentKbps || opts.bitrateKbps || 4200);
+  const usesTls = liveStreamSession.targetUrl.toLowerCase().startsWith('rtmps://');
+  const { vfChain, encArgs, transportOutArgs, usedEncoder } = buildAdaptiveStreamEncoderArgs({
     hwEncoder: HW_H264_ENCODER,
-    bitrateKbps: opts.bitrateKbps || 4200,
+    bitrateKbps: activeKbps,
     fps: opts.fps || 30,
     width: opts.width || 1080,
     height: opts.height || 1920,
     denoise: Boolean(opts.denoise),
-    forceCpu: Boolean(opts.forceCpu)
+    forceCpu: Boolean(opts.forceCpu),
+    usesTls
   });
 
   const ffArgs = [
@@ -338,10 +352,11 @@ function spawnResilientRtmpsProcess() {
     '-vf', vfChain,
     ...encArgs,
     '-c:a', 'aac',
-    '-b:a', '128k', // Audio-first rock-solid 128k CBR
+    '-b:a', '128k',
     '-ar', '48000',
     '-ac', '2',
     '-flvflags', 'no_duration_filesize',
+    ...(transportOutArgs || []),
     '-f', 'flv',
     liveStreamSession.targetUrl
   ];
@@ -368,6 +383,7 @@ function spawnResilientRtmpsProcess() {
 
   let errTail = '';
   let slowSpeedTicks = 0;
+  let healthySpeedTicks = 0;
   proc.stderr.on('data', (buf) => {
     const line = buf.toString('utf8');
     errTail = (errTail + line).slice(-1200);
@@ -380,16 +396,33 @@ function spawnResilientRtmpsProcess() {
     if (spM) {
       const spVal = parseFloat(spM[1]) || 1.0;
       liveStreamSession.speed = `${spVal.toFixed(2)}x`;
-      if (spVal < 0.94) slowSpeedTicks += 1;
-      else slowSpeedTicks = Math.max(0, slowSpeedTicks - 1);
+      if (spVal < 0.94) {
+        slowSpeedTicks += 1;
+        healthySpeedTicks = 0;
+      } else {
+        slowSpeedTicks = Math.max(0, slowSpeedTicks - 1);
+        healthySpeedTicks += 1;
+      }
       const nextCongested = slowSpeedTicks >= 2 || liveStreamSession.backpressureHits >= 3;
       if (nextCongested !== liveStreamSession.congested) {
         liveStreamSession.congested = nextCongested;
         broadcastSseEvent('network_shield', {
           congested: nextCongested,
           speed: liveStreamSession.speed,
-          kbps: liveStreamSession.kbps
+          kbps: liveStreamSession.kbps,
+          abrStepDown: Boolean(liveStreamSession.abrStepDownActive)
         });
+      }
+      // Graceful ABR Step-Up after ~60s of clean 1.00x throughput
+      if (
+        liveStreamSession.abrStepDownActive &&
+        healthySpeedTicks >= 55 &&
+        !nextCongested &&
+        liveStreamSession.abrBaseKbps &&
+        liveStreamSession.abrCurrentKbps < liveStreamSession.abrBaseKbps
+      ) {
+        liveStreamSession.abrCurrentKbps = liveStreamSession.abrBaseKbps;
+        liveStreamSession.abrStepDownActive = false;
       }
     }
     if (drM) liveStreamSession.droppedFrames = Number(drM[1]) || 0;
@@ -399,16 +432,23 @@ function spawnResilientRtmpsProcess() {
     if (liveStreamSession.proc !== proc) return;
     liveStreamSession.proc = null;
 
-    // Smart Network Shield: Auto-reconnect within TikTok's 60s grace window if stream was not manually stopped!
-    if (liveStreamSession.shouldStream && liveStreamSession.reconnectCount < 8) {
+    // Smart Network Shield + Dynamic ABR Step-Down: Auto-reconnect within TikTok's 60s grace window!
+    if (liveStreamSession.shouldStream && liveStreamSession.reconnectCount < 10) {
       liveStreamSession.reconnectCount += 1;
       liveStreamSession.reconnecting = true;
       scorecardTracker.recordReconnect();
-      const delayMs = Math.min(5000, 800 * Math.pow(1.6, liveStreamSession.reconnectCount - 1));
+      const steppedKbps = computeNextAbrStepDown(liveStreamSession.abrCurrentKbps || opts.bitrateKbps || 4200);
+      if (steppedKbps < (liveStreamSession.abrCurrentKbps || opts.bitrateKbps || 4200)) {
+        liveStreamSession.abrCurrentKbps = steppedKbps;
+        liveStreamSession.abrStepDownActive = true;
+      }
+      const delayMs = Math.min(5000, 750 * Math.pow(1.55, liveStreamSession.reconnectCount - 1));
       broadcastSseEvent('stream_status', {
         streaming: true,
         reconnecting: true,
-        reconnectCount: liveStreamSession.reconnectCount
+        reconnectCount: liveStreamSession.reconnectCount,
+        abrBitrateKbps: liveStreamSession.abrCurrentKbps,
+        securityBadge: liveStreamSession.securityBadge
       });
       liveStreamSession.reconnectTimer = setTimeout(() => {
         if (liveStreamSession.shouldStream) {
@@ -421,7 +461,7 @@ function spawnResilientRtmpsProcess() {
     liveStreamSession.streaming = false;
     liveStreamSession.reconnecting = false;
     if (code && code !== 0 && code !== 255) {
-      const cleanErr = errTail
+      const cleanErr = securityShield.redactStreamUrl(errTail)
         .replace(/rtmps?:\/\/[^\s"']+/gi, 'rtmps://[redacted]')
         .split(/\r?\n/)
         .filter(Boolean)
@@ -3033,6 +3073,8 @@ const server = http.createServer((req, res) => {
     studioState.autoAudioProfile = AUTO_AUDIO_PROFILE;
     studioState.lanIp = getLanIp();
     studioState.hwEncoder = HW_H264_ENCODER;
+    studioState.sessionToken = securityShield.sessionToken;
+    studioState.bootBenchmark = bootAutoTuner.getCachedReport();
     studioState.asrEngine = (fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath)) ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi';
     studioState.updateStatus = global.xlUpdaterState || {
       status: 'idle',
@@ -4290,6 +4332,122 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // v3.5 Boot Hardware & Network Auto-Tuner + DPAPI Security Vault + Windows Camera Driver Dialog
+  if ((req.method === 'GET' || req.method === 'POST') && cleanUrl === '/system/boot-benchmark') {
+    if (req.method === 'GET') {
+      req.resume();
+      const u = new URL(req.url, 'http://127.0.0.1:3100');
+      const force = u.searchParams.get('force') === '1';
+      bootAutoTuner.runBenchmark({}, force)
+        .then((report) => sendJson(res, 200, report))
+        .catch(() => sendJson(res, 200, { ok: false }));
+      return;
+    }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      bootAutoTuner.runBenchmark(body.clientHints || {}, Boolean(body.force))
+        .then((report) => sendJson(res, 200, report))
+        .catch(() => sendJson(res, 200, { ok: false }));
+    });
+    return;
+  }
+
+  if (cleanUrl === '/security/ingest-vault') {
+    const authCheck = securityShield.verifyLocalRequestOrigin(req);
+    if (!authCheck.ok) {
+      req.resume();
+      return sendJson(res, 403, { ok: false, error: authCheck.reason || 'Forbidden' });
+    }
+    if (req.method === 'GET') {
+      req.resume();
+      return sendJson(res, 200, securityShield.loadIngestCredentials());
+    }
+    if (req.method === 'DELETE') {
+      req.resume();
+      return sendJson(res, 200, securityShield.clearIngestCredentials());
+    }
+    if (req.method === 'POST') {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          return sendJson(res, 200, securityShield.saveIngestCredentials({
+            rtmpsUrl: String(body.rtmpsUrl || '').trim(),
+            streamKey: String(body.streamKey || '').trim()
+          }));
+        } catch (e) {
+          return sendJson(res, 400, { ok: false, error: 'Invalid vault payload' });
+        }
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/camera/open-driver-dialog') {
+    const authCheck = securityShield.verifyLocalRequestOrigin(req);
+    if (!authCheck.ok) {
+      req.resume();
+      return sendJson(res, 403, { ok: false, error: authCheck.reason || 'Forbidden' });
+    }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let requestedLabel = '';
+      try {
+        const b = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        requestedLabel = String(b.label || '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '').trim();
+      } catch (e) {}
+
+      execFile(
+        ffmpegBin,
+        ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'],
+        { timeout: 4500, windowsHide: true },
+        (_err, stdout, stderr) => {
+          const combined = `${stdout || ''}\n${stderr || ''}`;
+          const devMatches = [];
+          const re = /"([^"]+)"\s*\(video\)/gi;
+          let m;
+          while ((m = re.exec(combined)) !== null) {
+            devMatches.push(m[1]);
+          }
+          let chosenName = '';
+          if (requestedLabel && devMatches.length > 0) {
+            const lowReq = requestedLabel.toLowerCase();
+            chosenName =
+              devMatches.find((n) => n.toLowerCase() === lowReq) ||
+              devMatches.find((n) => n.toLowerCase().includes(lowReq) || lowReq.includes(n.toLowerCase())) ||
+              '';
+          }
+          if (!chosenName && devMatches.length > 0) {
+            chosenName = devMatches[0];
+          }
+          if (!chosenName) {
+            return sendJson(res, 200, {
+              ok: false,
+              error: 'No DirectShow camera property sheet detected on this device.'
+            });
+          }
+          try {
+            const dlgProc = spawn(
+              ffmpegBin,
+              ['-hide_banner', '-f', 'dshow', '-show_video_device_dialog', 'true', '-i', `video=${chosenName}`, '-frames:v', '1', '-f', 'null', '-'],
+              { detached: true, stdio: 'ignore', windowsHide: false }
+            );
+            dlgProc.unref();
+            return sendJson(res, 200, { ok: true, deviceName: chosenName });
+          } catch (spawnErr) {
+            return sendJson(res, 200, { ok: false, error: 'Could not launch Windows camera driver dialog.' });
+          }
+        }
+      );
+    });
+    return;
+  }
+
   // Direct RTMPS Live Broadcaster + Smart Network Shield + Instant 30s Highlight Clipper
   if (req.method === 'GET' && cleanUrl === '/live-stream/status') {
     req.resume();
@@ -4299,6 +4457,10 @@ const server = http.createServer((req, res) => {
       reconnecting: Boolean(liveStreamSession.reconnecting),
       reconnectCount: liveStreamSession.reconnectCount || 0,
       congested: Boolean(liveStreamSession.congested),
+      abrStepDownActive: Boolean(liveStreamSession.abrStepDownActive),
+      abrCurrentKbps: liveStreamSession.abrCurrentKbps || liveStreamSession.kbps || 0,
+      securityBadge: liveStreamSession.securityBadge || 'TLS Ready',
+      usesTls: liveStreamSession.usesTls !== false,
       tierBadge: liveStreamSession.tierBadge || '1080p HD',
       uptimeSec: liveStreamSession.startedAt ? Math.floor((Date.now() - liveStreamSession.startedAt) / 1000) : 0,
       fps: liveStreamSession.fps,
@@ -4312,6 +4474,11 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'POST' && cleanUrl === '/live-stream/start') {
+    const authCheck = securityShield.verifyLocalRequestOrigin(req);
+    if (!authCheck.ok) {
+      req.resume();
+      return sendJson(res, 403, { ok: false, error: authCheck.reason || 'Forbidden' });
+    }
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
@@ -4319,19 +4486,22 @@ const server = http.createServer((req, res) => {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         const rawUrl = String(body.rtmpsUrl || '').trim();
         const rawKey = String(body.streamKey || '').trim();
-        if (!rawUrl || !/^rtmps?:\/\//i.test(rawUrl)) {
-          return sendJson(res, 400, { ok: false, error: 'Enter a valid rtmp:// or rtmps:// Server URL from TikTok LIVE Manager.' });
+        const validated = securityShield.validateAndUpgradeRtmpsUrl(rawUrl, rawKey);
+        if (!validated.ok) {
+          return sendJson(res, 400, { ok: false, error: validated.error });
         }
-        const targetUrl = rawKey
-          ? `${rawUrl.replace(/\/+$/, '')}/${rawKey.replace(/^\/+/, '')}`
-          : rawUrl;
-        const bitrateKbps = Number(body.bitrateKbps) || 4200;
-        const fps = Number(body.fps) || 30;
+        if (body.rememberEncrypted !== false && rawUrl) {
+          securityShield.saveIngestCredentials({ rtmpsUrl: validated.normalizedServerUrl, streamKey: rawKey });
+        }
+        const targetUrl = validated.targetUrl;
+        const bitrateKbps = Math.max(850, Math.min(20000, Number(body.bitrateKbps) || 4200));
+        const fps = Math.max(24, Math.min(60, Number(body.fps) || 30));
         const width = Number(body.width) || (bitrateKbps < 2500 ? 720 : 1080);
-        const height = Number(body.height) || (width === 720 ? 1280 : 1920);
+        const height = Number(body.height) || (width === 720 ? 1280 : width === 1440 ? 2560 : width === 2160 ? 3840 : 1920);
         const denoise = Boolean(body.denoise || bitrateKbps < 1800);
         const recordBackup = Boolean(body.recordLocalBackup);
         const forceCpu = Boolean(body.forceCpu);
+        const resLabel = width >= 2160 ? '4K' : width >= 1440 ? '2K' : width === 720 ? '720p' : '1080p';
 
         stopLiveStreamInternal(() => {
           let backupWebmPath = null;
@@ -4347,13 +4517,19 @@ const server = http.createServer((req, res) => {
             shouldStream: true,
             targetUrl,
             streamOpts: { bitrateKbps, fps, width, height, denoise, forceCpu },
+            abrBaseKbps: bitrateKbps,
+            abrCurrentKbps: bitrateKbps,
+            abrStepDownActive: false,
+            securityBadge: validated.securityBadge,
+            usesTls: validated.usesTls,
+            autoUpgradedTls: validated.autoUpgradedTls,
             webmInitHeader: null,
             awaitingClusterSync: false,
             reconnectCount: 0,
             reconnecting: false,
             congested: false,
             backpressureHits: 0,
-            tierBadge: `${width === 720 ? '720p' : '1080p'}${fps === 24 ? '24' : ''} • ${(bitrateKbps / 1000).toFixed(1)}M`,
+            tierBadge: `${resLabel}${fps === 60 ? '60' : fps === 24 ? '24' : ''} • ${(bitrateKbps / 1000).toFixed(1)}M`,
             backupStream,
             backupWebmPath,
             startedAt: Date.now(),
@@ -4373,7 +4549,11 @@ const server = http.createServer((req, res) => {
             streaming: true,
             encoder: liveStreamSession.encoder,
             bitrateKbps,
-            tierBadge: liveStreamSession.tierBadge
+            tierBadge: liveStreamSession.tierBadge,
+            securityBadge: validated.securityBadge,
+            usesTls: validated.usesTls,
+            autoUpgradedTls: validated.autoUpgradedTls,
+            normalizedServerUrl: validated.normalizedServerUrl
           });
         });
       } catch (e) {
@@ -5536,7 +5716,19 @@ function ingestExternalLiveTelemetry(patch) {
 
 global.xlIngestLiveTelemetry = ingestExternalLiveTelemetry;
 
-function disconnectTikTokWebcastHandle() {
+let webcastDesiredHandle = '';
+let webcastReconnectTimer = null;
+let webcastReconnectAttempts = 0;
+
+function disconnectTikTokWebcastHandle(clearDesired = true) {
+  if (clearDesired) {
+    webcastDesiredHandle = '';
+    webcastReconnectAttempts = 0;
+  }
+  if (webcastReconnectTimer) {
+    clearTimeout(webcastReconnectTimer);
+    webcastReconnectTimer = null;
+  }
   if (activeWebcastConn) {
     try {
       activeWebcastConn.disconnect();
@@ -5544,14 +5736,33 @@ function disconnectTikTokWebcastHandle() {
     activeWebcastConn = null;
   }
   liveTelemetryState.webcastConnected = false;
-  if (!liveTelemetryState.managerLinked) {
+  if (clearDesired && !liveTelemetryState.managerLinked) {
     liveTelemetryState.statusText = 'Not connected';
   }
   recomputeTelemetrySource();
 }
 
-async function connectTikTokWebcastHandle(cleanHandle) {
-  disconnectTikTokWebcastHandle();
+function scheduleWebcastAutoReconnect(cleanHandle) {
+  if (!webcastDesiredHandle || webcastDesiredHandle !== cleanHandle) return;
+  if (webcastReconnectTimer) clearTimeout(webcastReconnectTimer);
+  webcastReconnectAttempts += 1;
+  const baseMs = Math.min(12000, 1200 * Math.pow(1.7, Math.min(6, webcastReconnectAttempts - 1)));
+  const jitterMs = Math.round(Math.random() * 450);
+  liveTelemetryState.statusText = liveTelemetryState.managerLinked
+    ? `LIVE Manager Linked • Reconnecting @${cleanHandle} WS...`
+    : `Reconnecting to @${cleanHandle} (${webcastReconnectAttempts})...`;
+  broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+  webcastReconnectTimer = setTimeout(() => {
+    if (webcastDesiredHandle === cleanHandle) {
+      connectTikTokWebcastHandle(cleanHandle, true).catch(() => {});
+    }
+  }, baseMs + jitterMs);
+}
+
+async function connectTikTokWebcastHandle(cleanHandle, isAutoRetry = false) {
+  disconnectTikTokWebcastHandle(false);
+  webcastDesiredHandle = cleanHandle;
+  if (!isAutoRetry) webcastReconnectAttempts = 0;
   let TikTokLiveConnection, WebcastEvent, ControlEvent;
   try {
     const mod = require('tiktok-live-connector');
@@ -5711,17 +5922,21 @@ async function connectTikTokWebcastHandle(cleanHandle) {
 
     conn.on(ControlEvent.DISCONNECTED || 'disconnected', () => {
       if (activeWebcastConn === conn) {
+        activeWebcastConn = null;
         liveTelemetryState.webcastConnected = false;
-        if (!liveTelemetryState.managerLinked) {
+        recomputeTelemetrySource();
+        if (webcastDesiredHandle === cleanHandle) {
+          scheduleWebcastAutoReconnect(cleanHandle);
+        } else if (!liveTelemetryState.managerLinked) {
           liveTelemetryState.statusText = `@${cleanHandle} stream ended`;
         }
-        recomputeTelemetrySource();
       }
     });
 
     conn.on(ControlEvent.ERROR || 'error', () => {});
 
     const state = await conn.connect();
+    webcastReconnectAttempts = 0;
     liveTelemetryState.webcastConnected = true;
     if (state && state.roomInfo && typeof state.roomInfo.user_count === 'number') {
       liveTelemetryState.viewers = state.roomInfo.user_count;

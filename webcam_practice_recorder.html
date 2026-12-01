@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
   <script src="/illustration_episodes.js"></script>
+  <script src="/public/js/v35-cam-audio-pro.js"></script>
   <style>
     @font-face {
       font-family: "TikTok Sans Display";
@@ -3402,10 +3403,12 @@
             <label class="control-label" for="streamBitrateSelect">Stream Profile</label>
             <select id="streamBitrateSelect">
               <option value="1400">720p24 Low-Wi-Fi Shield (1.4 Mbps)</option>
-              <option value="2100">720p30 Crisp Shield (2.1 Mbps)</option>
+              <option value="2200">720p30 Crisp Shield (2.2 Mbps)</option>
               <option value="3500">1080p30 Standard (3.5 Mbps)</option>
-              <option value="4200" selected>1080p30 Crisp HD (4.2 Mbps)</option>
-              <option value="5200">1080p30 High Fiber (5.2 Mbps)</option>
+              <option value="4500" selected>1080p30 Crisp HD (4.5 Mbps)</option>
+              <option value="6500">1080p60 Ultra (6.5 Mbps)</option>
+              <option value="9500">2K QHD Stream (9.5 Mbps)</option>
+              <option value="16000">True 4K UHD Stream (16.0 Mbps)</option>
             </select>
           </div>
           <div class="control-group" style="justify-content:flex-end;">
@@ -4185,7 +4188,7 @@
       <!-- 9:16 Canvas Viewport -->
       <div class="stage-viewport-wrap">
         <div class="preview-frame" id="previewFrame">
-          <canvas id="camCanvas" width="540" height="960"></canvas>
+          <canvas id="camCanvas" width="1080" height="1920"></canvas>
           <!-- Private Host Interactive Layer Move & Corner-Resize Box (Never Encoded Into Stream) -->
           <div id="layerTransformBox" title="Drag to move layer • Drag corners or scroll wheel to resize" style="position:absolute;display:none;border:1.5px dashed rgba(56,189,248,0.92);border-radius:6px;box-shadow:0 0 0 1px rgba(6,9,15,0.65);pointer-events:auto;cursor:move;user-select:none;touch-action:none;z-index:15;">
             <span data-resize-corner="nw" style="position:absolute;top:-5px;left:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nwse-resize;"></span>
@@ -5445,17 +5448,18 @@
     const copyPostTextBtn = document.getElementById("copyPostTextBtn");
 
     const cropCanvas = document.createElement("canvas");
-    cropCanvas.width = 540;
-    cropCanvas.height = 960;
+    cropCanvas.width = 1080;
+    cropCanvas.height = 1920;
     const cropCtx = cropCanvas.getContext("2d");
 
     const rotCanvas = document.createElement("canvas");
     const rotCtx = rotCanvas.getContext("2d");
 
     const maskCanvas = document.createElement("canvas");
-    maskCanvas.width = 540;
-    maskCanvas.height = 960;
+    maskCanvas.width = 1080;
+    maskCanvas.height = 1920;
     const maskCtx = maskCanvas.getContext("2d");
+    window.__xlStageCanvases = { camCanvas, cropCanvas, maskCanvas, rawVideo };
 
     let segmenter = null;
     let segBusy = false;
@@ -6275,8 +6279,12 @@
                   baseW = vw;
                   baseH = baseW * (16 / 9);
                 }
-                const cropW = baseW;
-                const cropH = baseH;
+                const sensorZoom =
+                  window.xlCamAudioPro && typeof window.xlCamAudioPro.getState === "function"
+                    ? Math.max(1.0, Math.min(2.5, Number(window.xlCamAudioPro.getState().sensorZoom) || 1.0))
+                    : 1.0;
+                const cropW = baseW / sensorZoom;
+                const cropH = baseH / sensorZoom;
                 const cropX = (vw - cropW) / 2;
                 const eyeAnchorY = (vh - baseH) / 2 + tiltPct * vh * 0.45 + baseH * 0.38;
                 const cropY = Math.max(0, Math.min(vh - cropH, eyeAnchorY - cropH * 0.38));
@@ -6286,6 +6294,10 @@
                 cropCtx.scale(camFlipH ? -1 : 1, camFlipV ? -1 : 1);
                 cropCtx.drawImage(srcImg, cropX, cropY, cropW, cropH, 0, 0, cropCanvas.width, cropCanvas.height);
                 cropCtx.restore();
+
+                if (window.xlCamAudioPro && typeof window.xlCamAudioPro.processCroppedStageFrame === "function") {
+                  window.xlCamAudioPro.processCroppedStageFrame(cropCanvas);
+                }
 
                 const bgMode = bgSelect ? bgSelect.value : "studio";
                 if (bgMode === "none" || !segmenter) {
@@ -6321,23 +6333,24 @@
                 ctx.save();
                 ctx.fillStyle = "#080d18";
                 ctx.fillRect(0, 0, camCanvas.width, camCanvas.height);
+                const stScale = camCanvas.width / 540;
                 const isCamOffMode = camSelect && camSelect.value === "__none__";
                 ctx.fillStyle = isCamOffMode ? "#6ee7b7" : "#7dd3fc";
-                ctx.font = "700 17px 'Inter', 'Segoe UI', sans-serif";
+                ctx.font = `700 ${Math.round(17 * stScale)}px 'Inter', 'Segoe UI', sans-serif`;
                 ctx.textAlign = "center";
                 ctx.fillText(
                   isCamOffMode ? "Camera Off (External / OBS Mode)" : "Camera Standby",
                   camCanvas.width / 2,
-                  camCanvas.height / 2 - 14
+                  camCanvas.height / 2 - 14 * stScale
                 );
                 ctx.fillStyle = "#94a3b8";
-                ctx.font = "500 13px 'Inter', 'Segoe UI', sans-serif";
+                ctx.font = `500 ${Math.round(13 * stScale)}px 'Inter', 'Segoe UI', sans-serif`;
                 ctx.fillText(
                   isCamOffMode
                     ? "Teleprompter, -14 LUFS Mic & Overlays Active"
                     : "Connect a camera in the Left Camera tab",
                   camCanvas.width / 2,
-                  camCanvas.height / 2 + 12
+                  camCanvas.height / 2 + 12 * stScale
                 );
                 ctx.restore();
                 drawCanvasStageOverlays(ctx);
@@ -8423,9 +8436,16 @@
             }
           } catch (e) {}
 
-          const audioConstraints = preferredAudioId
-            ? { deviceId: { exact: preferredAudioId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 }
-            : { echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 };
+          if (window.xlCamAudioPro && typeof window.xlCamAudioPro.detectHeadphoneTopology === "function") {
+            const sinkEl = document.getElementById("audioSinkSelect");
+            window.xlCamAudioPro.detectHeadphoneTopology(initialDevices, sinkEl ? sinkEl.value : "");
+          }
+          const audioConstraints =
+            window.xlCamAudioPro && typeof window.xlCamAudioPro.buildAudioGetUserMediaConstraints === "function"
+              ? window.xlCamAudioPro.buildAudioGetUserMediaConstraints(preferredAudioId)
+              : preferredAudioId
+              ? { deviceId: { exact: preferredAudioId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 }
+              : { echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 };
 
           if (visualFormat === "illustration" || preferredVideoId === "__none__") {
             if (preferredVideoId === "__none__") {
@@ -8485,11 +8505,14 @@
               }
               for (const vidId of candidateVideoIds) {
                 if (isSuperseded()) return;
-                const constraintVariants = [
-                  { deviceId: { exact: vidId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                  { deviceId: { exact: vidId }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                  { deviceId: { exact: vidId } }
-                ];
+                const constraintVariants =
+                  window.xlCamAudioPro && typeof window.xlCamAudioPro.buildVideoConstraintVariants === "function"
+                    ? window.xlCamAudioPro.buildVideoConstraintVariants(vidId)
+                    : [
+                        { deviceId: { exact: vidId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                        { deviceId: { exact: vidId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                        { deviceId: { exact: vidId } }
+                      ];
                 for (const vConstraint of constraintVariants) {
                   if (isSuperseded()) return;
                   try {
@@ -8718,9 +8741,17 @@
 
           if (currentVTrack) {
             applyHardwareCameraZoom(hwTargetZoom);
+            if (window.xlCamAudioPro) {
+              const vInfo = window.xlCamAudioPro.inspectVideoTrack(stream);
+              if (typeof window.xlSyncV35SensorBadge === "function") window.xlSyncV35SensorBadge(vInfo);
+              window.xlCamAudioPro.applyUvcHardwareConstraints();
+            }
           }
           if (stream && stream.getAudioTracks().length > 0) {
             setupStudioAudioChain(stream);
+            if (window.xlCamAudioPro) {
+              window.xlCamAudioPro.hotApplyAudioTrackConstraints(stream);
+            }
           }
           if (typeof window.markWizardStepDone === "function") {
             window.markWizardStepDone(1);
@@ -8850,6 +8881,17 @@
         masteredDest = audioCtx.createMediaStreamDestination();
         window.xlLiveBroadcastDest = audioCtx.createMediaStreamDestination();
         window.xlAudioCtx = audioCtx;
+        window.__xlStudioAudioNodes = {
+          hpFilter,
+          mudFilter,
+          echoFilter,
+          honkFilter,
+          presenceFilter,
+          deEssFilter,
+          airFilter,
+          compressor,
+          masteredDest
+        };
 
         // 1. Clean high-headroom path to MediaRecorder (prevents double-EQ when FFmpeg masters the take)
         src.connect(rawAnalyser);
@@ -8857,8 +8899,22 @@
         recordGainNode.connect(recSafetyLimiter);
         recSafetyLimiter.connect(masteredDest);
 
-        // 2. Real-time Broadcast Monitor, Live RTMPS Stream Bus & Level Meter Chain
-        src.connect(hpFilter);
+        // 2. Real-time Broadcast Monitor, Live RTMPS Stream Bus & Level Meter Chain (+ v3.5 Hum Notch & AudioWorklet Noise Gate)
+        if (window.xlCamAudioPro && typeof window.xlCamAudioPro.createStudioNoiseGateNode === "function") {
+          src.connect(hpFilter);
+          window.xlCamAudioPro
+            .createStudioNoiseGateNode(audioCtx)
+            .then((gateWrap) => {
+              if (gateWrap && gateWrap.inputNode && gateWrap.outputNode) {
+                try { src.disconnect(hpFilter); } catch (e) {}
+                src.connect(gateWrap.inputNode);
+                gateWrap.outputNode.connect(hpFilter);
+              }
+            })
+            .catch(() => {});
+        } else {
+          src.connect(hpFilter);
+        }
         hpFilter.connect(mudFilter);
         mudFilter.connect(echoFilter);
         echoFilter.connect(honkFilter);
@@ -13880,11 +13936,6 @@
       const recordStreamBackupCheck = document.getElementById("recordStreamBackupCheck");
       const goLiveErrorMsg = document.getElementById("goLiveErrorMsg");
 
-      try {
-        const savedRtmpUrl = localStorage.getItem("xl_rtmps_server_url");
-        if (savedRtmpUrl && rtmpsUrlInput) rtmpsUrlInput.value = savedRtmpUrl;
-      } catch (e) {}
-
       let isLiveBroadcasting = false;
       let liveStreamRecorder = null;
       let liveStatusPollTimer = null;
@@ -13940,11 +13991,19 @@
       async function startDirectLiveStream() {
         const rtmpsUrl = rtmpsUrlInput ? rtmpsUrlInput.value.trim() : "";
         const streamKey = rtmpsKeyInput ? rtmpsKeyInput.value.trim() : "";
-        const bitrateKbps = streamBitrateSelect ? Number(streamBitrateSelect.value) || 4200 : 4200;
+        const bitrateKbps = streamBitrateSelect ? Number(streamBitrateSelect.value) || 4500 : 4500;
         const probed = window.__xlProbedStreamProfile || {};
-        const width = bitrateKbps <= 2500 ? 720 : (probed.width || 1080);
-        const height = width === 720 ? 1280 : 1920;
-        const fps = bitrateKbps <= 1600 ? 24 : 30;
+        const v35St = window.xlCamAudioPro && typeof window.xlCamAudioPro.getState === "function" ? window.xlCamAudioPro.getState() : {};
+        const width =
+          bitrateKbps >= 14000 || v35St.outputRes === "4k"
+            ? 2160
+            : bitrateKbps >= 8500 || v35St.outputRes === "2k"
+            ? 1440
+            : bitrateKbps <= 2500 || v35St.outputRes === "720p"
+            ? 720
+            : probed.width || 1080;
+        const height = width === 2160 ? 3840 : width === 1440 ? 2560 : width === 720 ? 1280 : 1920;
+        const fps = bitrateKbps <= 1600 ? 24 : (bitrateKbps >= 6000 || Number(v35St.fps) === 60 ? 60 : Number(v35St.fps) || 30);
         const denoise = Boolean(bitrateKbps <= 1600 || probed.denoise);
         const recordLocalBackup = Boolean(recordStreamBackupCheck && recordStreamBackupCheck.checked);
 
@@ -13956,10 +14015,9 @@
           return;
         }
 
-        try { localStorage.setItem("xl_rtmps_server_url", rtmpsUrl); } catch (e) {}
         if (confirmStartStreamBtn) {
           confirmStartStreamBtn.disabled = true;
-          confirmStartStreamBtn.textContent = "Connecting...";
+          confirmStartStreamBtn.textContent = "Securing TLS Link...";
         }
 
         try {
@@ -13970,14 +14028,26 @@
             await window.xlAudioCtx.resume().catch(() => {});
           }
 
+          const startHeaders = { "Content-Type": "application/json" };
+          if (window.xlCamAudioPro && window.xlCamAudioPro.getSessionToken()) {
+            startHeaders["X-XL-Session-Token"] = window.xlCamAudioPro.getSessionToken();
+          }
+
           const res = await fetch(`${baseHost}/live-stream/start`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: startHeaders,
             body: JSON.stringify({ rtmpsUrl, streamKey, bitrateKbps, width, height, fps, denoise, recordLocalBackup })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) {
             throw new Error((data && data.error) || "Unable to start RTMPS encoder.");
+          }
+          if (data.normalizedServerUrl && rtmpsUrlInput) {
+            rtmpsUrlInput.value = data.normalizedServerUrl;
+          }
+          const secPill = document.getElementById("tiktokSecShieldPill");
+          if (secPill && data.securityBadge) {
+            secPill.textContent = data.securityBadge;
           }
 
           const pubStream = camCanvas.captureStream(fps);
@@ -14133,6 +14203,7 @@
       };
     })();
 
+    window.connectCameraAndMic = connectCameraAndMic;
     renderScript(0, 0);
     updateTimerUI(0);
     connectCameraAndMic().catch(() => {});
@@ -14142,5 +14213,6 @@
   <script src="/public/js/v34-celebration-and-copilot.js"></script>
   <script src="/public/js/v34-hardware-deck.js"></script>
   <script src="/public/js/v34-studio-ui.js"></script>
+  <script src="/public/js/v35-studio-ui.js"></script>
 </body>
 </html>

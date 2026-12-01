@@ -1692,6 +1692,9 @@
     const sfxSnap = window.xlCelebrationSfx && typeof window.xlCelebrationSfx.getStats === "function"
       ? window.xlCelebrationSfx.getStats()
       : null;
+    const camAudioSnap = window.xlCamAudioPro && typeof window.xlCamAudioPro.exportProfileConfig === "function"
+      ? window.xlCamAudioPro.exportProfileConfig()
+      : null;
     return {
       id: existingId || "default",
       name: existingName || "Default Studio",
@@ -1701,6 +1704,7 @@
       moduleLayout: savedModuleLayout,
       gamesSnapshot: gamesSnap,
       sfxSettings: sfxSnap,
+      camAudioSettings: camAudioSnap,
       studioPrefs: {
         uiLevel,
         camTilt: camTiltEl ? camTiltEl.value : "0",
@@ -1727,6 +1731,9 @@
         if (prof.sfxSettings.sfxVolumePct !== undefined) window.xlCelebrationSfx.setVolume(prof.sfxSettings.sfxVolumePct);
         if (prof.sfxSettings.defaultPreset) window.xlCelebrationSfx.setPreset(prof.sfxSettings.defaultPreset);
         if (prof.sfxSettings.milestoneTicksEnabled !== undefined) window.xlCelebrationSfx.setMilestoneTicks(prof.sfxSettings.milestoneTicksEnabled);
+      }
+      if (prof.camAudioSettings && window.xlCamAudioPro && typeof window.xlCamAudioPro.importProfileConfig === "function") {
+        window.xlCamAudioPro.importProfileConfig(prof.camAudioSettings);
       }
       const ws = prof.widgetSettings || {};
       WIDGET_FIELD_IDS.forEach((fid) => {

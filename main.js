@@ -1,8 +1,11 @@
-const { app, BrowserWindow, session, shell, screen, desktopCapturer, ipcMain, globalShortcut } = require("electron");
+const { app, BrowserWindow, session, shell, screen, desktopCapturer, ipcMain, globalShortcut, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
 const { LIVE_MANAGER_OBSERVER_V3_SCRIPT, buildShopBagDomActionScript } = require("./lib/tiktok-dom-bridge");
+const { applyTikTokPartitionHardening } = require("./lib/tiktok-security-shield");
+
+global.xlSafeStorage = safeStorage;
 
 // Auto-grant webcam & microphone access at the Chromium engine level (Zero permission popups)
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -57,8 +60,7 @@ function configurePermissions() {
 
   try {
     const mgrSes = session.fromPartition("persist:tiktok_live_manager");
-    mgrSes.setPermissionRequestHandler(grantAll);
-    mgrSes.setPermissionCheckHandler(() => true);
+    global.xlTikTokPartitionGuard = applyTikTokPartitionHardening(mgrSes, shell);
   } catch (e) {}
 
   global.xlPreferredDesktopSourceId = "";
@@ -589,6 +591,9 @@ async function createWindow() {
         .replace(/\s*Electron\/[^\s]+/i, "")
         .replace(/\s*xl-creator-studio\/[^\s]+/i, "");
       liveManagerWindow.webContents.setUserAgent(cleanUa);
+      if (global.xlTikTokPartitionGuard && typeof global.xlTikTokPartitionGuard.attachWindowGuards === "function") {
+        global.xlTikTokPartitionGuard.attachWindowGuards(liveManagerWindow);
+      }
       liveManagerWindow.loadURL(targetUrl).catch(() => {});
 
       if (liveManagerPollTimer) clearInterval(liveManagerPollTimer);
