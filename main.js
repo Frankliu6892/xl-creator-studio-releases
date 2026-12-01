@@ -528,16 +528,20 @@ async function createWindow() {
 
   global.xlLiveManagerController = {
     isOpen: () => Boolean(liveManagerWindow && !liveManagerWindow.isDestroyed()),
-    openWindow: (target = "livecenter") => {
+    openWindow: (target = "livecenter", opts = {}) => {
       const targetUrl =
         target === "shop_console"
           ? "https://seller-us.tiktok.com/compass/live-Streaming"
           : "https://livecenter.tiktok.com/";
+      const openHidden = Boolean(opts && opts.background);
 
       if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
-        liveManagerWindow.loadURL(targetUrl).catch(() => {});
-        if (liveManagerWindow.isMinimized()) liveManagerWindow.restore();
-        liveManagerWindow.focus();
+        if (!openHidden) {
+          liveManagerWindow.loadURL(targetUrl).catch(() => {});
+          if (liveManagerWindow.isMinimized()) liveManagerWindow.restore();
+          liveManagerWindow.show();
+          liveManagerWindow.focus();
+        }
         return { open: true, url: targetUrl };
       }
 
@@ -545,6 +549,7 @@ async function createWindow() {
         title: "TikTok LIVE Manager — Linked to XL Creator Studio",
         width: 1180,
         height: 840,
+        show: !openHidden,
         backgroundColor: "#0b101b",
         autoHideMenuBar: true,
         icon: path.join(__dirname, "assets", "icon.ico"),
@@ -589,6 +594,101 @@ async function createWindow() {
       });
 
       return { open: true, url: targetUrl };
+    },
+    sendChatMessage: async (rawMessage) => {
+      const msg = String(rawMessage || "").trim();
+      if (!msg) return { ok: false, relayed: false, error: "Empty message" };
+
+      if (!liveManagerWindow || liveManagerWindow.isDestroyed()) {
+        return {
+          ok: true,
+          relayed: false,
+          note: "Posted locally • Click Open LIVE Manager once to relay host replies to TikTok"
+        };
+      }
+
+      try {
+        const result = await liveManagerWindow.webContents.executeJavaScript(`
+          (function() {
+            var text = ${JSON.stringify(msg)};
+            if (/login|passport/i.test(location.pathname || '')) {
+              return { relayed: false, needsLogin: true, note: 'Sign in to LIVE Manager window to post replies on TikTok' };
+            }
+            var selectors = [
+              '[data-e2e*="chat-input"] textarea',
+              '[data-e2e*="chat-input"] input',
+              '[data-e2e*="chat-input"][contenteditable="true"]',
+              '[data-e2e*="comment-input"] textarea',
+              '[data-e2e*="comment-input"] [contenteditable="true"]',
+              'textarea[placeholder*="comment" i]',
+              'textarea[placeholder*="chat" i]',
+              'textarea[placeholder*="say" i]',
+              'textarea[placeholder*="message" i]',
+              'input[placeholder*="comment" i]',
+              'input[placeholder*="chat" i]',
+              'input[placeholder*="say" i]',
+              '[contenteditable="true"][role="textbox"]'
+            ];
+            var el = null;
+            for (var i = 0; i < selectors.length; i++) {
+              var found = document.querySelector(selectors[i]);
+              if (found && found.offsetParent !== null) { el = found; break; }
+            }
+            if (!el) {
+              return { relayed: false, note: 'Posted locally • Open active stream in LIVE Manager to relay to TikTok' };
+            }
+            el.focus();
+            if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+              var proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+              var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+              if (desc && desc.set) desc.set.call(el, text);
+              else el.value = text;
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+              el.innerHTML = '';
+              document.execCommand('insertText', false, text);
+              el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+            }
+            var sendSelectors = [
+              '[data-e2e*="chat-send"]',
+              '[data-e2e*="comment-post"]',
+              '[data-e2e*="send-btn"]',
+              'button[aria-label*="Send" i]'
+            ];
+            var clicked = false;
+            for (var s = 0; s < sendSelectors.length; s++) {
+              var sb = document.querySelector(sendSelectors[s]);
+              if (sb && !sb.disabled) { sb.click(); clicked = true; break; }
+            }
+            if (!clicked) {
+              var parentForm = el.closest('form, [class*="chat-input"], [class*="CommentInput"], [class*="input-wrap"]') || el.parentElement;
+              if (parentForm) {
+                var btns = Array.from(parentForm.querySelectorAll('button, [role="button"]'));
+                var sendBtn = btns.find(function(b) { return /^(send|post|reply)$/i.test((b.textContent || '').trim()); }) || btns[btns.length - 1];
+                if (sendBtn && !sendBtn.disabled) { sendBtn.click(); clicked = true; }
+              }
+            }
+            if (!clicked) {
+              var evInit = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+              el.dispatchEvent(new KeyboardEvent('keydown', evInit));
+              el.dispatchEvent(new KeyboardEvent('keypress', evInit));
+              el.dispatchEvent(new KeyboardEvent('keyup', evInit));
+            }
+            return { relayed: true, note: 'Sent to TikTok LIVE chat' };
+          })();
+        `);
+
+        if (result && result.needsLogin && liveManagerWindow && !liveManagerWindow.isDestroyed()) {
+          liveManagerWindow.show();
+          liveManagerWindow.focus();
+        } else if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) {
+          mainWindow.focus();
+        }
+        return Object.assign({ ok: true }, result || { relayed: false });
+      } catch (e) {
+        return { ok: true, relayed: false, note: "Posted in studio feed" };
+      }
     }
   };
 

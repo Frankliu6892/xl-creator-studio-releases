@@ -4154,6 +4154,40 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/send-chat') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const msg = String(body.message || '').trim();
+        if (!msg) return sendJson(res, 400, { ok: false, error: 'Enter a comment first.' });
+        const hostHandle = (liveTelemetryState.handle || '@host').replace(/^@+/, '');
+        pushTelemetryChat(hostHandle, 'Host (You)', msg, 'host');
+        let relayRes = { relayed: false, note: 'Posted in studio feed • Open LIVE Manager to relay to TikTok' };
+        if (global.xlLiveManagerController && typeof global.xlLiveManagerController.sendChatMessage === 'function') {
+          relayRes = await global.xlLiveManagerController.sendChatMessage(msg);
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          relayed: Boolean(relayRes && relayRes.relayed),
+          note: (relayRes && relayRes.note) || '',
+          latestSeq: liveTelemetryChatSeq
+        });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: 'Could not send comment' });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/clear-chats') {
+    req.resume();
+    liveTelemetryChatBuffer.length = 0;
+    seenChatDedupKeys.clear();
+    return sendJson(res, 200, { ok: true, latestSeq: liveTelemetryChatSeq });
+  }
+
   if (req.method === 'POST' && cleanUrl === '/live-telemetry/ingest') {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -4342,18 +4376,31 @@ const liveTelemetryState = {
   lastUpdatedAt: 0
 };
 
-function pushTelemetryChat(uniqueId, nickname, comment) {
+function classifyTelemetryChatKind(text, explicitKind) {
+  if (explicitKind) return explicitKind;
+  const s = String(text || '').trim();
+  if (/\?/.test(s)) return 'question';
+  if (/\b(how|what|does|do\s+you|can\s+i|will\s+it|is\s+it|fit|fits|size|sizing|ship|ships|shipping|price|cost|discount|code|coupon|bundle|color|colors|stock|restock|warranty|leak|cold|hot|dishwasher|return)\b/i.test(s) && s.split(/\s+/).length >= 3) {
+    return 'question';
+  }
+  return 'chat';
+}
+
+function pushTelemetryChat(uniqueId, nickname, comment, explicitKind) {
   const cleanComment = String(comment || '').trim();
   if (!cleanComment) return;
   const uid = String(uniqueId || nickname || 'viewer').trim();
-  // Deduplicate identical DOM/webcast bursts within 4s window
-  const bucket = Math.floor(Date.now() / 4000);
-  const dedupKey = `${uid}::${cleanComment}::${bucket}`;
-  if (seenChatDedupKeys.has(dedupKey)) return;
-  seenChatDedupKeys.add(dedupKey);
-  if (seenChatDedupKeys.size > 600) {
-    const first = seenChatDedupKeys.values().next().value;
-    seenChatDedupKeys.delete(first);
+  const kind = classifyTelemetryChatKind(cleanComment, explicitKind);
+  // Deduplicate identical DOM/webcast bursts within 4s window (except host posts)
+  if (kind !== 'host') {
+    const bucket = Math.floor(Date.now() / 4000);
+    const dedupKey = `${uid}::${cleanComment}::${kind}::${bucket}`;
+    if (seenChatDedupKeys.has(dedupKey)) return;
+    seenChatDedupKeys.add(dedupKey);
+    if (seenChatDedupKeys.size > 600) {
+      const first = seenChatDedupKeys.values().next().value;
+      seenChatDedupKeys.delete(first);
+    }
   }
   liveTelemetryChatSeq += 1;
   liveTelemetryChatBuffer.push({
@@ -4361,10 +4408,11 @@ function pushTelemetryChat(uniqueId, nickname, comment) {
     uniqueId: uid,
     nickname: String(nickname || uid),
     comment: cleanComment,
+    kind,
     ts: Date.now()
   });
-  if (liveTelemetryChatBuffer.length > 160) {
-    liveTelemetryChatBuffer.splice(0, liveTelemetryChatBuffer.length - 160);
+  if (liveTelemetryChatBuffer.length > 220) {
+    liveTelemetryChatBuffer.splice(0, liveTelemetryChatBuffer.length - 220);
   }
 }
 
@@ -4439,7 +4487,7 @@ function ingestExternalLiveTelemetry(patch) {
   }
   if (Array.isArray(patch.newChats)) {
     patch.newChats.forEach((c) => {
-      if (c && c.comment) pushTelemetryChat(c.uniqueId || c.author, c.nickname || c.author, c.comment);
+      if (c && c.comment) pushTelemetryChat(c.uniqueId || c.author, c.nickname || c.author, c.comment, c.kind);
     });
   }
   liveTelemetryState.lastUpdatedAt = Date.now();
@@ -4506,6 +4554,27 @@ async function connectTikTokWebcastHandle(cleanHandle) {
       liveTelemetryState.lastUpdatedAt = Date.now();
     });
 
+    conn.on(WebcastEvent.GIFT || 'gift', (data) => {
+      if (!data) return;
+      // Only log final combo or non-streakable gifts to avoid spam
+      if (data.giftType === 1 && !data.repeatEnd) return;
+      const uid = (data.user && (data.user.uniqueId || data.user.userId)) || 'viewer';
+      const nick = (data.user && data.user.nickname) || uid;
+      const gName = (data.giftDetails && data.giftDetails.giftName) || data.giftName || 'Gift';
+      const cnt = Math.max(1, Number(data.repeatCount) || 1);
+      pushTelemetryChat(uid, nick, `sent ${gName} x${cnt}`, 'gift');
+      liveTelemetryState.lastUpdatedAt = Date.now();
+    });
+
+    let lastJoinPushMs = 0;
+    conn.on(WebcastEvent.MEMBER || 'member', (data) => {
+      if (!data || Date.now() - lastJoinPushMs < 4500) return;
+      lastJoinPushMs = Date.now();
+      const uid = (data.user && (data.user.uniqueId || data.user.userId)) || 'viewer';
+      const nick = (data.user && data.user.nickname) || uid;
+      pushTelemetryChat(uid, nick, 'joined LIVE', 'join');
+    });
+
     conn.on(WebcastEvent.OEC_LIVE_SHOPPING || 'oecLiveShopping', (data) => {
       if (!data) return;
       const sd = data.shopData || {};
@@ -4539,6 +4608,8 @@ async function connectTikTokWebcastHandle(cleanHandle) {
         : '';
       if (/bought|purchased|ordered|grabbed|shop/i.test(pat + ' ' + piecesTxt)) {
         liveTelemetryState.ordersTotal += 1;
+        const buyerNick = (data.user && (data.user.nickname || data.user.uniqueId)) || 'Shopper';
+        pushTelemetryChat(buyerNick, buyerNick, 'placed a TikTok Shop order', 'order');
         liveTelemetryState.lastUpdatedAt = Date.now();
       }
     });

@@ -1939,6 +1939,208 @@
       background: rgba(56, 189, 248, 0.12);
     }
 
+    /* Docked In-App TikTok LIVE Comments & Buyer Q&A Box (Left Dock Bottom Fill) */
+    #module-live-chat {
+      flex: 1 1 0;
+      min-height: 248px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    #module-live-chat.ws-hidden {
+      display: none !important;
+    }
+
+    .live-chat-filter-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: #070b13;
+      padding: 3px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      flex-shrink: 0;
+    }
+
+    .live-chat-filter-btn {
+      background: transparent;
+      border: none;
+      border-radius: 5px;
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+
+    .live-chat-filter-btn:hover {
+      color: #f8fafc;
+    }
+
+    .live-chat-filter-btn.active {
+      background: rgba(37, 244, 238, 0.16);
+      color: #25f4ee;
+    }
+
+    .live-chat-feed-wrap {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      background: #070a12;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .live-chat-feed-list {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    }
+
+    .live-chat-empty {
+      margin: auto 0;
+      padding: 14px 10px;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #64748b;
+    }
+
+    .live-chat-item {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.13);
+      border-left: 2.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .live-chat-item.kind-question {
+      border-left-color: #25f4ee;
+      background: rgba(37, 244, 238, 0.06);
+    }
+
+    .live-chat-item.kind-order {
+      border-left-color: #ff6428;
+      background: rgba(255, 100, 40, 0.09);
+    }
+
+    .live-chat-item.kind-gift {
+      border-left-color: #fe2c55;
+      background: rgba(254, 44, 85, 0.08);
+    }
+
+    .live-chat-item.kind-host {
+      border-left-color: #34d399;
+      background: rgba(16, 185, 129, 0.09);
+    }
+
+    .live-chat-item.pinned-q {
+      border-color: rgba(254, 44, 85, 0.78);
+      box-shadow: 0 0 0 1px rgba(254, 44, 85, 0.28);
+    }
+
+    .live-chat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .live-chat-author {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .live-chat-item.kind-question .live-chat-author {
+      color: #67e8f9;
+    }
+
+    .live-chat-item.kind-host .live-chat-author {
+      color: #6ee7b7;
+    }
+
+    .live-chat-row-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .live-chat-act-btn {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 4px;
+      color: #94a3b8;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .live-chat-act-btn:hover {
+      color: #ffffff;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .live-chat-act-btn.on-air-q {
+      background: #fe2c55;
+      border-color: #ff6b8b;
+      color: #ffffff;
+    }
+
+    .live-chat-body {
+      font-size: 11.4px;
+      line-height: 1.32;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+
+    .live-chat-jump-btn {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 165, 233, 0.92);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 4;
+    }
+
+    .live-chat-reply-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
     /* Always-On-Top Floating Teleprompter Strip Mode */
     #stripTopHudBar {
       display: none;
@@ -2115,7 +2317,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.2.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.3.0</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -2727,6 +2929,37 @@
             <button type="button" class="seg-mini-btn" data-layer-snap="reset" style="padding:3px 4px;font-size:10px;">Reset</button>
           </div>
         </div>
+      </div>
+
+      <!-- PERSISTENT IN-APP TIKTOK LIVE COMMENTS & BUYER Q&A BOX (Visible Across Left Dock in LIVE Mode) -->
+      <div class="deck-card" id="module-live-chat" data-module-id="module-live-chat">
+        <div class="card-title" style="cursor:default;">
+          <span>Live Comments</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span id="liveChatCountBadge" class="mono-readout">0</span>
+            <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 7px;font-size:9.8px;background:#fe2c55;border-color:#ff6b8b;color:#ffffff;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
+            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;" title="Expand Live Comments to full Left Dock height">Expand</button>
+          </div>
+        </div>
+
+        <div class="live-chat-filter-row" role="tablist" aria-label="Filter Live Comments">
+          <button type="button" class="live-chat-filter-btn active" data-chat-filter="all" id="chatFilterAllBtn">All</button>
+          <button type="button" class="live-chat-filter-btn" data-chat-filter="question" id="chatFilterQBtn">Questions</button>
+          <button type="button" class="live-chat-filter-btn" data-chat-filter="activity" id="chatFilterActBtn">Activity</button>
+        </div>
+
+        <div class="live-chat-feed-wrap">
+          <div id="liveChatFeedList" class="live-chat-feed-list">
+            <div class="live-chat-empty">Connect @handle or Open LIVE Manager to read comments, pin buyer Q&amp;A on stream, and reply without leaving Studio.</div>
+          </div>
+          <button type="button" id="liveChatJumpBottomBtn" class="live-chat-jump-btn">New comments ↓</button>
+        </div>
+
+        <form id="liveChatReplyForm" class="live-chat-reply-form" autocomplete="off">
+          <input id="liveChatReplyInput" type="text" placeholder="Reply to chat or post Shop note..." style="font-size:11.2px;padding:6px 8px;" />
+          <button id="liveChatSendBtn" type="submit" class="btn-secondary" style="padding:0 11px;min-height:31px;font-size:11px;font-weight:700;border-color:rgba(37,244,238,0.48);color:#25f4ee;">Send</button>
+        </form>
+        <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#94a3b8;line-height:1.2;"></div>
       </div>
 
     </aside>
@@ -9115,9 +9348,10 @@
         document.body.classList.add("obs-clean-mode");
       }
 
-      // 1. Workspace Mode ("live" vs "video") & 3-Tab Left Dock ("camera" | "audio" | "layers")
+      // 1. Workspace Mode ("live" vs "video") & 3-Tab Left Dock ("camera" | "audio" | "layers") + Docked Live Comments
       let workspaceMode = localStorage.getItem("xl_v2_ws_mode") === "video" ? "video" : "live";
       let activeLeftTab = "camera";
+      let leftChatMaximized = false;
 
       const wsModeBtns = Array.from(document.querySelectorAll(".ws-mode-btn[data-ws-mode]"));
       const dockTabBtns = Array.from(document.querySelectorAll(".dock-tab-btn[data-left-tab]"));
@@ -9127,6 +9361,8 @@
       const modAudio = document.getElementById("module-audio");
       const modHook = document.getElementById("module-hook");
       const modLayers = document.getElementById("module-layers");
+      const modLiveChat = document.getElementById("module-live-chat");
+      const liveChatExpandBtn = document.getElementById("liveChatExpandBtn");
 
       const modLiveSync = document.getElementById("module-live-sync");
       const modLiveLoop = document.getElementById("module-live-loop");
@@ -9139,7 +9375,7 @@
 
       // Ensure Left Dock cards stay docked cleanly inside leftDock in deterministic order
       if (leftDock) {
-        [modCamera, modAudio, modLayers, modHook].forEach((m) => {
+        [modCamera, modAudio, modLayers, modHook, modLiveChat].forEach((m) => {
           if (m && m.parentElement !== leftDock) leftDock.appendChild(m);
         });
       }
@@ -9152,16 +9388,23 @@
       function applyWorkspaceAndTabUI() {
         const isLive = workspaceMode === "live";
         wsModeBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-ws-mode") === workspaceMode));
-        dockTabBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-left-tab") === activeLeftTab));
+        dockTabBtns.forEach((b) => b.classList.toggle("active", !(isLive && leftChatMaximized) && b.getAttribute("data-left-tab") === activeLeftTab));
 
         if (leftTabLayersBtn) {
           leftTabLayersBtn.textContent = isLive ? "Layers" : "Captions";
         }
 
-        if (modCamera) modCamera.classList.toggle("left-tab-hidden", activeLeftTab !== "camera");
-        if (modAudio) modAudio.classList.toggle("left-tab-hidden", activeLeftTab !== "audio");
-        if (modLayers) modLayers.classList.toggle("left-tab-hidden", !(isLive && activeLeftTab === "layers"));
+        const hideSetupForFullChat = isLive && leftChatMaximized;
+        if (modCamera) modCamera.classList.toggle("left-tab-hidden", hideSetupForFullChat || activeLeftTab !== "camera");
+        if (modAudio) modAudio.classList.toggle("left-tab-hidden", hideSetupForFullChat || activeLeftTab !== "audio");
+        if (modLayers) modLayers.classList.toggle("left-tab-hidden", hideSetupForFullChat || !(isLive && activeLeftTab === "layers"));
         if (modHook) modHook.classList.toggle("left-tab-hidden", !(!isLive && activeLeftTab === "layers"));
+
+        if (modLiveChat) modLiveChat.classList.toggle("ws-hidden", !isLive);
+        if (liveChatExpandBtn) {
+          liveChatExpandBtn.textContent = leftChatMaximized ? "Split" : "Expand";
+          liveChatExpandBtn.classList.toggle("active", leftChatMaximized);
+        }
 
         if (modLiveSync) modLiveSync.classList.toggle("ws-hidden", !isLive);
         if (modLiveLoop) modLiveLoop.classList.toggle("ws-hidden", !isLive);
@@ -9188,10 +9431,18 @@
 
       dockTabBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
+          leftChatMaximized = false;
           activeLeftTab = btn.getAttribute("data-left-tab") || "camera";
           applyWorkspaceAndTabUI();
         });
       });
+
+      if (liveChatExpandBtn) {
+        liveChatExpandBtn.addEventListener("click", () => {
+          leftChatMaximized = !leftChatMaximized;
+          applyWorkspaceAndTabUI();
+        });
+      }
 
       applyWorkspaceAndTabUI();
 
@@ -10433,6 +10684,199 @@
         });
       }
 
+      // In-App Live Comments & On-Stream Buyer Q&A State
+      const liveChatFeedList = document.getElementById("liveChatFeedList");
+      const liveChatCountBadge = document.getElementById("liveChatCountBadge");
+      const liveChatClearPinBtn = document.getElementById("liveChatClearPinBtn");
+      const liveChatJumpBottomBtn = document.getElementById("liveChatJumpBottomBtn");
+      const liveChatReplyForm = document.getElementById("liveChatReplyForm");
+      const liveChatReplyInput = document.getElementById("liveChatReplyInput");
+      const liveChatSendStatus = document.getElementById("liveChatSendStatus");
+      const chatFilterQBtn = document.getElementById("chatFilterQBtn");
+      const chatFilterBtns = Array.from(document.querySelectorAll(".live-chat-filter-btn[data-chat-filter]"));
+
+      let liveChatHistory = [];
+      let activeChatFilter = "all";
+      let chatAutoScrollLocked = true;
+      let pinnedViewerQuestion = null; // { seq, handle, comment }
+
+      function escapeChatHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function setPinnedViewerQuestion(itemOrNull) {
+        if (!itemOrNull) {
+          pinnedViewerQuestion = null;
+        } else if (pinnedViewerQuestion && pinnedViewerQuestion.seq === itemOrNull.seq) {
+          pinnedViewerQuestion = null;
+        } else {
+          const rawHandle = String(itemOrNull.uniqueId || itemOrNull.nickname || "viewer").replace(/^@+/, "");
+          pinnedViewerQuestion = {
+            seq: itemOrNull.seq,
+            handle: `@${rawHandle}`,
+            comment: String(itemOrNull.comment || "").trim()
+          };
+        }
+        if (liveChatClearPinBtn) {
+          liveChatClearPinBtn.style.display = pinnedViewerQuestion ? "inline-flex" : "none";
+        }
+        renderLiveChatFeed(false);
+      }
+
+      if (liveChatClearPinBtn) {
+        liveChatClearPinBtn.addEventListener("click", () => setPinnedViewerQuestion(null));
+      }
+
+      function matchesChatFilter(item) {
+        const k = item.kind || "chat";
+        if (activeChatFilter === "question") return k === "question";
+        if (activeChatFilter === "activity") return k === "order" || k === "gift" || k === "join";
+        return true;
+      }
+
+      function renderLiveChatFeed(scrollToLatest = false) {
+        if (!liveChatFeedList) return;
+        const qTotal = liveChatHistory.filter((c) => c.kind === "question").length;
+        if (liveChatCountBadge) liveChatCountBadge.textContent = String(liveChatHistory.length);
+        if (chatFilterQBtn) chatFilterQBtn.textContent = qTotal > 0 ? `Questions (${qTotal})` : "Questions";
+
+        const visible = liveChatHistory.filter(matchesChatFilter);
+        if (!visible.length) {
+          const emptyMsg =
+            activeChatFilter === "question"
+              ? "No buyer questions yet — ? and sizing/shipping/price questions surface here automatically."
+              : activeChatFilter === "activity"
+              ? "No orders, gifts, or viewer joins recorded yet."
+              : "Connect @handle or Open LIVE Manager to read comments, pin buyer Q&A on stream, and reply without leaving Studio.";
+          liveChatFeedList.innerHTML = `<div class="live-chat-empty">${escapeChatHtml(emptyMsg)}</div>`;
+          if (liveChatJumpBottomBtn) liveChatJumpBottomBtn.style.display = "none";
+          return;
+        }
+
+        liveChatFeedList.innerHTML = visible
+          .slice(-90)
+          .map((item) => {
+            const k = item.kind || "chat";
+            const isPinned = Boolean(pinnedViewerQuestion && pinnedViewerQuestion.seq === item.seq);
+            const authorRaw = item.kind === "host" ? "Host (You)" : `@${String(item.uniqueId || item.nickname || "viewer").replace(/^@+/, "")}`;
+            const canPinOrReply = k === "chat" || k === "question" || k === "host";
+            return `
+              <div class="live-chat-item kind-${escapeChatHtml(k)}${isPinned ? " pinned-q" : ""}" data-chat-seq="${item.seq}">
+                <div class="live-chat-meta">
+                  <span class="live-chat-author">${escapeChatHtml(authorRaw)}</span>
+                  ${
+                    canPinOrReply
+                      ? `<div class="live-chat-row-btns">
+                          ${k !== "host" ? `<button type="button" class="live-chat-act-btn" data-chat-reply="${escapeChatHtml(String(item.uniqueId || item.nickname || "").replace(/^@+/, ""))}">Reply</button>` : ""}
+                          <button type="button" class="live-chat-act-btn${isPinned ? " on-air-q" : ""}" data-chat-pin="${item.seq}">${isPinned ? "On Air" : "Show Q"}</button>
+                        </div>`
+                      : ""
+                  }
+                </div>
+                <div class="live-chat-body">${escapeChatHtml(item.comment)}</div>
+              </div>
+            `;
+          })
+          .join("");
+
+        if (scrollToLatest && chatAutoScrollLocked) {
+          liveChatFeedList.scrollTop = liveChatFeedList.scrollHeight;
+          if (liveChatJumpBottomBtn) liveChatJumpBottomBtn.style.display = "none";
+        } else if (!chatAutoScrollLocked && liveChatJumpBottomBtn) {
+          liveChatJumpBottomBtn.style.display = "block";
+        }
+      }
+
+      if (liveChatFeedList) {
+        liveChatFeedList.addEventListener("scroll", () => {
+          const distFromBottom = liveChatFeedList.scrollHeight - liveChatFeedList.scrollTop - liveChatFeedList.clientHeight;
+          chatAutoScrollLocked = distFromBottom < 28;
+          if (chatAutoScrollLocked && liveChatJumpBottomBtn) {
+            liveChatJumpBottomBtn.style.display = "none";
+          }
+        });
+
+        liveChatFeedList.addEventListener("click", (e) => {
+          const replyBtn = e.target.closest("[data-chat-reply]");
+          if (replyBtn && liveChatReplyInput) {
+            const handle = replyBtn.getAttribute("data-chat-reply") || "";
+            liveChatReplyInput.value = handle ? `@${handle} ` : "";
+            liveChatReplyInput.focus();
+            return;
+          }
+          const pinBtn = e.target.closest("[data-chat-pin]");
+          if (pinBtn) {
+            const seq = parseInt(pinBtn.getAttribute("data-chat-pin") || "0", 10);
+            const found = liveChatHistory.find((x) => x.seq === seq);
+            if (found) setPinnedViewerQuestion(found);
+          }
+        });
+      }
+
+      if (liveChatJumpBottomBtn && liveChatFeedList) {
+        liveChatJumpBottomBtn.addEventListener("click", () => {
+          chatAutoScrollLocked = true;
+          liveChatFeedList.scrollTop = liveChatFeedList.scrollHeight;
+          liveChatJumpBottomBtn.style.display = "none";
+        });
+      }
+
+      chatFilterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeChatFilter = btn.getAttribute("data-chat-filter") || "all";
+          chatFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          chatAutoScrollLocked = true;
+          renderLiveChatFeed(true);
+        });
+      });
+
+      let chatStatusHideTimer = null;
+      if (liveChatReplyForm && liveChatReplyInput) {
+        liveChatReplyForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const msg = liveChatReplyInput.value.trim();
+          if (!msg) return;
+          liveChatReplyInput.value = "";
+          try {
+            const r = await fetch(`${baseHost}/live-telemetry/send-chat`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: msg })
+            });
+            const d = await r.json();
+            if (liveChatSendStatus && d && d.note) {
+              liveChatSendStatus.textContent = d.note;
+              liveChatSendStatus.style.color = d.relayed ? "#6ee7b7" : "#94a3b8";
+              liveChatSendStatus.style.display = "block";
+              if (chatStatusHideTimer) clearTimeout(chatStatusHideTimer);
+              chatStatusHideTimer = setTimeout(() => {
+                liveChatSendStatus.style.display = "none";
+              }, 4200);
+            }
+          } catch (err) {}
+        });
+      }
+
+      function appendIncomingChatMessages(newArr) {
+        if (!Array.isArray(newArr) || !newArr.length) return;
+        let added = false;
+        newArr.forEach((c) => {
+          if (!c || !c.comment) return;
+          if (!liveChatHistory.some((x) => x.seq === c.seq)) {
+            liveChatHistory.push(c);
+            added = true;
+          }
+        });
+        if (liveChatHistory.length > 220) {
+          liveChatHistory.splice(0, liveChatHistory.length - 220);
+        }
+        if (added) renderLiveChatFeed(true);
+      }
+
       function extractOptionKeyword(rawLabel, letter) {
         const cleaned = String(rawLabel || "")
           .replace(new RegExp(`^\\s*${letter}\\s*[:.\\-•]\\s*`, "i"), "")
@@ -10526,6 +10970,11 @@
           }
           if (tel.detectedStreamKey && rKeyIn && !rKeyIn.value.trim()) {
             rKeyIn.value = tel.detectedStreamKey;
+          }
+
+          // Always stream incoming comments/events into the Left Dock Live Comments feed
+          if (Array.isArray(d.newChats) && d.newChats.length > 0) {
+            appendIncomingChatMessages(d.newChats);
           }
 
           const autoSyncOn = !liveAutoSyncCheck || liveAutoSyncCheck.checked;
@@ -10763,8 +11212,8 @@
           }
         }
 
-        // C. 8 Customizable, Native TikTok-Themed Commerce Widgets
-        if (!activeWidgets.length) return;
+        // C. 8 Customizable, Native TikTok-Themed Commerce Widgets + Pinned Buyer Q&A Sticker
+        if (!activeWidgets.length && !pinnedViewerQuestion) return;
 
         const stackPos = widgetStackPosSelect ? widgetStackPosSelect.value : "top";
         let slotY = stackPos === "low" ? 465 * s : stackPos === "mid" ? 325 * s : 168 * s;
@@ -11205,6 +11654,64 @@
           }
           tCtx.restore();
         });
+
+        // D. On-Stream Pinned Viewer Q&A Sticker (Triggered via "Show Q" in Left Dock Live Comments)
+        if (pinnedViewerQuestion && pinnedViewerQuestion.comment) {
+          tCtx.save();
+          const qWords = String(pinnedViewerQuestion.comment || "").split(/\s+/).filter(Boolean);
+          tCtx.font = `800 ${Math.round(13.6 * s)}px 'Plus Jakarta Sans', sans-serif`;
+          const innerMaxW = maxCardW - 28 * s;
+          const lines = [];
+          let curLine = "";
+          qWords.forEach((w) => {
+            const test = curLine ? `${curLine} ${w}` : w;
+            if (tCtx.measureText(test).width > innerMaxW && curLine) {
+              lines.push(curLine);
+              curLine = w;
+            } else {
+              curLine = test;
+            }
+          });
+          if (curLine) lines.push(curLine);
+          const displayLines = lines.slice(0, 2);
+          if (lines.length > 2) {
+            displayLines[1] = displayLines[1].slice(0, Math.max(8, displayLines[1].length - 3)) + "...";
+          }
+
+          const cardH = (displayLines.length > 1 ? 74 : 58) * s;
+          const qY = Math.min(486 * s, slotY);
+
+          tCtx.save();
+          tCtx.shadowColor = "rgba(0, 0, 0, 0.38)";
+          tCtx.shadowBlur = 14 * s;
+          tCtx.shadowOffsetY = 4 * s;
+          roundRectPath(tCtx, padSide, qY, maxCardW, cardH, 12 * s);
+          tCtx.fillStyle = "rgba(255, 255, 255, 0.96)";
+          tCtx.fill();
+          tCtx.restore();
+
+          // Crimson Q&A Pill + "@handle asked"
+          roundRectPath(tCtx, padSide + 10 * s, qY + 8 * s, 38 * s, 16 * s, 5 * s);
+          tCtx.fillStyle = "#fe2c55";
+          tCtx.fill();
+          tCtx.fillStyle = "#ffffff";
+          tCtx.textAlign = "center";
+          tCtx.textBaseline = "middle";
+          tCtx.font = `800 ${Math.round(9.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+          tCtx.fillText("Q&A", padSide + 29 * s, qY + 16.5 * s);
+
+          tCtx.fillStyle = "#64748b";
+          tCtx.textAlign = "left";
+          tCtx.font = `700 ${Math.round(11.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+          tCtx.fillText(`${pinnedViewerQuestion.handle} asked`, padSide + 54 * s, qY + 16.5 * s, maxCardW - 66 * s);
+
+          tCtx.fillStyle = "#161823";
+          tCtx.font = `800 ${Math.round(13.6 * s)}px 'Plus Jakarta Sans', sans-serif`;
+          displayLines.forEach((ln, idx) => {
+            tCtx.fillText(ln, padSide + 12 * s, qY + (38 + idx * 17.5) * s, innerMaxW);
+          });
+          tCtx.restore();
+        }
       };
 
       // 8. Direct TikTok RTMPS Live Broadcaster (camCanvas + xlLiveBroadcastDest -> /live-stream/chunk)
