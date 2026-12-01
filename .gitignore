@@ -5,3 +5,7 @@ custom_backgrounds/
 *.log
 .DS_Store
 Thumbs.db
+.env
+.env.*
+!.env.signing.example
+azure-metadata.json
