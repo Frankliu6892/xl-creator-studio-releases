@@ -1,0 +1,1127 @@
+// ============================================================================
+// XL CREATOR STUDIO v3.0 — DUAL-MODE (EZ | ADVANCED), KEYLESS VIRTUAL CAMERA,
+// SHOP BAG PIN/FLASH HUB, SMART NETWORK SHIELD, S1-S4 SCENES, & CLIP LAST 30S
+// ============================================================================
+(function initXlCreatorStudioV3() {
+  const baseHost = window.location.origin;
+
+  // 1. UI Level State ("ez" default vs "advanced")
+  let uiLevel = "ez";
+  try {
+    const savedLvl = localStorage.getItem("xl_v3_ui_level");
+    if (savedLvl === "advanced" || savedLvl === "ez") uiLevel = savedLvl;
+  } catch (e) {}
+
+  const uiLevelBtns = Array.from(document.querySelectorAll("[data-ui-level-btn]"));
+  const ezQuickCamSelect = document.getElementById("ezQuickCamSelect");
+  const ezQuickMicSelect = document.getElementById("ezQuickMicSelect");
+  const ezQuickMusicSelect = document.getElementById("ezQuickMusicSelect");
+  const realCamSelect = document.getElementById("camSelect");
+  const realMicSelect = document.getElementById("micSelect");
+  const realMusicSelect = document.getElementById("liveMusicSourceSelect");
+  const goLiveStreamBtn = document.getElementById("goLiveStreamBtn");
+
+  function syncEzQuickDropdownsFromReal() {
+    if (ezQuickCamSelect && realCamSelect) {
+      ezQuickCamSelect.innerHTML = realCamSelect.innerHTML;
+      ezQuickCamSelect.value = realCamSelect.value;
+    }
+    if (ezQuickMicSelect && realMicSelect) {
+      ezQuickMicSelect.innerHTML = realMicSelect.innerHTML;
+      ezQuickMicSelect.value = realMicSelect.value;
+    }
+    if (ezQuickMusicSelect && realMusicSelect) {
+      ezQuickMusicSelect.value = realMusicSelect.value;
+    }
+  }
+
+  function applyUiLevel(nextLevel) {
+    uiLevel = nextLevel === "advanced" ? "advanced" : "ez";
+    document.body.setAttribute("data-ui-level", uiLevel);
+    try {
+      localStorage.setItem("xl_v3_ui_level", uiLevel);
+    } catch (e) {}
+    uiLevelBtns.forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-ui-level-btn") === uiLevel);
+    });
+    if (goLiveStreamBtn && !window.__xlV3IsLiveActive) {
+      goLiveStreamBtn.textContent = uiLevel === "ez" ? "Go LIVE" : "Go LIVE";
+    }
+    syncEzQuickDropdownsFromReal();
+  }
+
+  uiLevelBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyUiLevel(btn.getAttribute("data-ui-level-btn"));
+    });
+  });
+
+  if (ezQuickCamSelect && realCamSelect) {
+    ezQuickCamSelect.addEventListener("change", () => {
+      realCamSelect.value = ezQuickCamSelect.value;
+      realCamSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  if (ezQuickMicSelect && realMicSelect) {
+    ezQuickMicSelect.addEventListener("change", () => {
+      realMicSelect.value = ezQuickMicSelect.value;
+      realMicSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  if (ezQuickMusicSelect && realMusicSelect) {
+    ezQuickMusicSelect.addEventListener("change", () => {
+      realMusicSelect.value = ezQuickMusicSelect.value;
+      realMusicSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  setInterval(syncEzQuickDropdownsFromReal, 1600);
+  applyUiLevel(uiLevel);
+
+  // 2. EZ Mode 4-Card 1-Click Deal Boosters <-> Synced Two-Way with Real Stream Widgets
+  const ezBoosterBtns = Array.from(document.querySelectorAll("[data-ez-toggle-widget]"));
+  const ezInputLinks = [
+    { ezId: "ezSpotlightInput", realId: "wSpotlightInput" },
+    { ezId: "ezGroupGoalInput", realId: "wGroupGoalInput" },
+    { ezId: "ezFlashMinsInput", realId: "wFlashMinsInput" },
+    { ezId: "ezCtaTextInput", realId: "wCtaTextInput" }
+  ];
+
+  ezInputLinks.forEach(({ ezId, realId }) => {
+    const ezEl = document.getElementById(ezId);
+    const realEl = document.getElementById(realId);
+    if (!ezEl || !realEl) return;
+    ezEl.value = realEl.value;
+    ezEl.addEventListener("input", () => {
+      realEl.value = ezEl.value;
+      realEl.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    realEl.addEventListener("input", () => {
+      if (document.activeElement !== ezEl) ezEl.value = realEl.value;
+    });
+  });
+
+  ezBoosterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wId = btn.getAttribute("data-ez-toggle-widget");
+      if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
+        const card = document.querySelector(`.midi-pad-btn[data-widget-card="${wId}"]`);
+        const isLive = card && card.classList.contains("live-pad");
+        window.xlStudioV2.setWidgetActive(wId, !isLive);
+      }
+    });
+  });
+
+  setInterval(() => {
+    ezBoosterBtns.forEach((btn) => {
+      const wId = btn.getAttribute("data-ez-toggle-widget");
+      const pad = document.querySelector(`.midi-pad-btn[data-widget-card="${wId}"]`);
+      const isLive = Boolean(pad && pad.classList.contains("live-pad"));
+      btn.textContent = isLive ? "On Air" : "Show";
+      btn.classList.toggle("on-air-q", isLive);
+      const wrap = btn.closest(".ez-booster-row");
+      if (wrap) wrap.classList.toggle("ez-booster-live", isLive);
+    });
+    ezInputLinks.forEach(({ ezId, realId }) => {
+      const ezEl = document.getElementById(ezId);
+      const realEl = document.getElementById(realId);
+      if (ezEl && realEl && document.activeElement !== ezEl && ezEl.value !== realEl.value) {
+        ezEl.value = realEl.value;
+      }
+    });
+  }, 250);
+
+  // 3. Compact LIVE Sync Auto-Collapse Bar + Comments | Shop Bag 2-Tab Hub + Auto-Reply Bot
+  const modLiveSync = document.getElementById("module-live-sync");
+  const liveSyncCollapsedBar = document.getElementById("liveSyncCollapsedBar");
+  const liveSyncCollapsedText = document.getElementById("liveSyncCollapsedText");
+  const liveSyncExpandEditBtn = document.getElementById("liveSyncExpandEditBtn");
+  let syncManuallyExpanded = false;
+
+  if (liveSyncExpandEditBtn && modLiveSync) {
+    liveSyncExpandEditBtn.addEventListener("click", () => {
+      syncManuallyExpanded = !syncManuallyExpanded;
+      modLiveSync.classList.toggle("sync-compact-mode", !syncManuallyExpanded);
+    });
+  }
+
+  const commerceTabBtns = Array.from(document.querySelectorAll("[data-commerce-tab]"));
+  const commerceCommentsPane = document.getElementById("commerceCommentsPane");
+  const commerceShopBagPane = document.getElementById("commerceShopBagPane");
+  const shopBagCountLabel = document.getElementById("shopBagCountLabel");
+  const shopBagListEl = document.getElementById("shopBagList");
+  const addLocalSkuForm = document.getElementById("addLocalSkuForm");
+  const addLocalSkuTitle = document.getElementById("addLocalSkuTitle");
+  const addLocalSkuPrice = document.getElementById("addLocalSkuPrice");
+  const loadDemoBagBtn = document.getElementById("loadDemoBagBtn");
+  const practiceSimBtn = document.getElementById("practiceSimBtn");
+
+  let activeCommerceTab = "comments";
+  let currentShopProducts = [];
+  let practiceSimTimer = null;
+
+  function switchCommerceTab(tab) {
+    activeCommerceTab = tab === "bag" ? "bag" : "comments";
+    commerceTabBtns.forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-commerce-tab") === activeCommerceTab);
+    });
+    if (commerceCommentsPane) commerceCommentsPane.style.display = activeCommerceTab === "comments" ? "flex" : "none";
+    if (commerceShopBagPane) commerceShopBagPane.style.display = activeCommerceTab === "bag" ? "flex" : "none";
+  }
+
+  commerceTabBtns.forEach((b) => {
+    b.addEventListener("click", () => switchCommerceTab(b.getAttribute("data-commerce-tab")));
+  });
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderShopBagList() {
+    if (shopBagCountLabel) shopBagCountLabel.textContent = String(currentShopProducts.length);
+    if (!shopBagListEl) return;
+    if (!currentShopProducts.length) {
+      shopBagListEl.innerHTML = `
+        <div class="live-chat-empty" style="padding:10px 8px;">
+          Open LIVE Manager to load your live TikTok Shopping Bag automatically, or add items below to pin on stream.
+        </div>
+      `;
+      return;
+    }
+    shopBagListEl.innerHTML = currentShopProducts
+      .map((p, i) => {
+        const idx = p.index || String(i + 1);
+        const pinned = Boolean(p.isPinned);
+        const subMeta = [
+          p.price || "$29.99",
+          typeof p.sold === "number" ? `${p.sold} sold` : null,
+          typeof p.stock === "number" ? `${p.stock} left` : null
+        ].filter(Boolean).join(" • ");
+        return `
+          <div class="shop-sku-row${pinned ? " sku-pinned" : ""}" data-sku-idx="${esc(idx)}">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:5px;">
+                <span class="midi-keycap">#${esc(String(idx).padStart(2, "0"))}</span>
+                <span style="font-size:11.2px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
+              </div>
+              <div style="font-size:10px;color:#94a3b8;font-family:var(--font-mono);margin-top:2px;">${esc(subMeta)}</div>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button type="button" class="live-chat-act-btn${pinned ? " on-air-q" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" data-bag-price="${esc(p.price || "")}">
+                ${pinned ? "Pinned" : "Pin"}
+              </button>
+              <button type="button" class="live-chat-act-btn" data-bag-act="flash" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" style="color:#fdba74;border-color:rgba(251,146,60,0.4);">
+                Flash
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function triggerShopBagAction(action, idx, title, price) {
+    try {
+      const r = await fetch(`${baseHost}/live-telemetry/shop-action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, index: idx, title, price })
+      });
+      const d = await r.json();
+      if (d && d.telemetry && Array.isArray(d.telemetry.shopProducts)) {
+        currentShopProducts = d.telemetry.shopProducts;
+        renderShopBagList();
+      }
+      if (action === "pin" && title) {
+        const bIn = document.getElementById("wSpotlightBadgeInput");
+        const tIn = document.getElementById("wSpotlightInput");
+        const padIdx = String(idx || "1").padStart(2, "0");
+        if (bIn) bIn.value = `#${padIdx} LIVE`;
+        if (tIn) tIn.value = price ? `${title} • ${price}` : title;
+        if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
+          window.xlStudioV2.setWidgetActive("spotlight", true);
+        }
+      } else if (action === "flash") {
+        if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
+          window.xlStudioV2.setWidgetActive("flash_timer", true);
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (shopBagListEl) {
+    shopBagListEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bag-act]");
+      if (!btn) return;
+      triggerShopBagAction(
+        btn.getAttribute("data-bag-act"),
+        btn.getAttribute("data-bag-idx"),
+        btn.getAttribute("data-bag-title"),
+        btn.getAttribute("data-bag-price")
+      );
+    });
+  }
+
+  if (addLocalSkuForm) {
+    addLocalSkuForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = (addLocalSkuTitle && addLocalSkuTitle.value.trim()) || "";
+      if (!title) return;
+      let price = (addLocalSkuPrice && addLocalSkuPrice.value.trim()) || "$29.99";
+      if (!price.startsWith("$")) price = `$${price}`;
+      const nextIdx = String(currentShopProducts.length + 1);
+      const nextList = currentShopProducts.concat([{ index: nextIdx, title, price, isPinned: currentShopProducts.length === 0 }]);
+      if (addLocalSkuTitle) addLocalSkuTitle.value = "";
+      if (addLocalSkuPrice) addLocalSkuPrice.value = "";
+      await fetch(`${baseHost}/live-telemetry/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopProducts: nextList })
+      }).catch(() => {});
+      currentShopProducts = nextList;
+      renderShopBagList();
+    });
+  }
+
+  if (loadDemoBagBtn) {
+    loadDemoBagBtn.addEventListener("click", async () => {
+      await fetch(`${baseHost}/live-telemetry/practice-sim`, { method: "POST" }).catch(() => {});
+    });
+  }
+
+  if (practiceSimBtn) {
+    practiceSimBtn.addEventListener("click", () => {
+      if (practiceSimTimer) {
+        clearInterval(practiceSimTimer);
+        practiceSimTimer = null;
+        practiceSimBtn.classList.remove("active");
+        practiceSimBtn.textContent = "Sim";
+      } else {
+        practiceSimBtn.classList.add("active");
+        practiceSimBtn.textContent = "Sim ON";
+        fetch(`${baseHost}/live-telemetry/practice-sim`, { method: "POST" }).catch(() => {});
+        practiceSimTimer = setInterval(() => {
+          fetch(`${baseHost}/live-telemetry/practice-sim`, { method: "POST" }).catch(() => {});
+        }, 2800);
+      }
+    });
+  }
+
+  // Keyword Auto-Reply Drawer
+  const autoReplyToggleBtn = document.getElementById("autoReplyToggleBtn");
+  const autoReplyDrawer = document.getElementById("autoReplyDrawer");
+  const autoReplyMasterCheck = document.getElementById("autoReplyMasterCheck");
+  const saveAutoReplyRulesBtn = document.getElementById("saveAutoReplyRulesBtn");
+  let loadedAutoReplyRules = [];
+
+  async function loadAutoReplyConfig() {
+    try {
+      const r = await fetch(`${baseHost}/live-telemetry/auto-reply`);
+      const d = await r.json();
+      if (d && d.ok) {
+        loadedAutoReplyRules = Array.isArray(d.rules) ? d.rules : [];
+        if (autoReplyMasterCheck) autoReplyMasterCheck.checked = Boolean(d.enabled);
+        if (autoReplyToggleBtn) autoReplyToggleBtn.classList.toggle("active", Boolean(d.enabled));
+        const shipIn = document.getElementById("arRuleShippingInput");
+        const sizeIn = document.getElementById("arRuleSizingInput");
+        if (shipIn && loadedAutoReplyRules[0]) shipIn.value = loadedAutoReplyRules[0].reply || "";
+        if (sizeIn && loadedAutoReplyRules[1]) sizeIn.value = loadedAutoReplyRules[1].reply || "";
+      }
+    } catch (e) {}
+  }
+
+  if (autoReplyToggleBtn && autoReplyDrawer) {
+    autoReplyToggleBtn.addEventListener("click", () => {
+      const open = autoReplyDrawer.style.display !== "none";
+      autoReplyDrawer.style.display = open ? "none" : "flex";
+    });
+  }
+
+  async function persistAutoReplyConfig() {
+    const enabled = Boolean(autoReplyMasterCheck && autoReplyMasterCheck.checked);
+    const shipIn = document.getElementById("arRuleShippingInput");
+    const sizeIn = document.getElementById("arRuleSizingInput");
+    if (loadedAutoReplyRules[0] && shipIn) loadedAutoReplyRules[0].reply = shipIn.value.trim();
+    if (loadedAutoReplyRules[1] && sizeIn) loadedAutoReplyRules[1].reply = sizeIn.value.trim();
+    if (autoReplyToggleBtn) autoReplyToggleBtn.classList.toggle("active", enabled);
+    await fetch(`${baseHost}/live-telemetry/auto-reply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled, rules: loadedAutoReplyRules })
+    }).catch(() => {});
+  }
+
+  if (autoReplyMasterCheck) autoReplyMasterCheck.addEventListener("change", persistAutoReplyConfig);
+  if (saveAutoReplyRulesBtn) {
+    saveAutoReplyRulesBtn.addEventListener("click", async () => {
+      await persistAutoReplyConfig();
+      if (autoReplyDrawer) autoReplyDrawer.style.display = "none";
+    });
+  }
+  loadAutoReplyConfig();
+
+  // 4. Order Celebration Toast + Subtle Broadcast SFX + BRB / Starting Slate Hook into camCanvas
+  let lastCelebratedOrderCount = null;
+  let orderToastUntilMs = 0;
+  let orderToastLabel = "";
+  let activeSlateMode = "none"; // "none" | "brb" | "starting"
+
+  function playSubtleOrderChime() {
+    try {
+      const actx = window.xlAudioCtx;
+      if (!actx || actx.state !== "running") return;
+      const now = actx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.05, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.34);
+        osc.connect(gain);
+        gain.connect(actx.destination);
+        if (window.xlLiveBroadcastDest) gain.connect(window.xlLiveBroadcastDest);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.36);
+      });
+    } catch (e) {}
+  }
+
+  const origDrawV2 = window.drawV2BroadcastLayersAndWidgets;
+  window.drawV2BroadcastLayersAndWidgets = function (tCtx) {
+    if (typeof origDrawV2 === "function") {
+      origDrawV2(tCtx);
+    }
+    const W = tCtx.canvas.width;
+    const H = tCtx.canvas.height;
+    const s = W / 540;
+
+    // Order Celebration Toast Pill
+    if (performance.now() < orderToastUntilMs && orderToastLabel) {
+      tCtx.save();
+      const pw = 320 * s;
+      const ph = 38 * s;
+      const px = (W - pw) / 2;
+      const py = 502 * s;
+      tCtx.shadowColor = "rgba(0,0,0,0.45)";
+      tCtx.shadowBlur = 12 * s;
+      tCtx.fillStyle = "rgba(16, 185, 129, 0.95)";
+      tCtx.beginPath();
+      tCtx.roundRect(px, py, pw, ph, 19 * s);
+      tCtx.fill();
+      tCtx.fillStyle = "#ffffff";
+      tCtx.font = `800 ${Math.round(13.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
+      tCtx.textAlign = "center";
+      tCtx.textBaseline = "middle";
+      tCtx.fillText(orderToastLabel, W / 2, py + ph / 2 + 0.5 * s, pw - 20 * s);
+      tCtx.restore();
+    }
+
+    // S4: Full-Frame Animated "Be Right Back / Starting Soon" Broadcast Slate
+    if (activeSlateMode !== "none") {
+      tCtx.save();
+      const grad = tCtx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#070b14");
+      grad.addColorStop(0.5, "#111827");
+      grad.addColorStop(1, "#090d16");
+      tCtx.fillStyle = grad;
+      tCtx.fillRect(0, 0, W, H);
+
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 360);
+      tCtx.strokeStyle = `rgba(37, 244, 238, ${0.35 + pulse * 0.35})`;
+      tCtx.lineWidth = 2.5 * s;
+      tCtx.beginPath();
+      tCtx.roundRect(38 * s, 300 * s, W - 76 * s, 260 * s, 20 * s);
+      tCtx.stroke();
+
+      tCtx.fillStyle = "#fe2c55";
+      tCtx.beginPath();
+      tCtx.roundRect(W / 2 - 72 * s, 336 * s, 144 * s, 28 * s, 14 * s);
+      tCtx.fill();
+      tCtx.fillStyle = "#ffffff";
+      tCtx.textAlign = "center";
+      tCtx.textBaseline = "middle";
+      tCtx.font = `800 ${Math.round(11.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+      tCtx.fillText("LIVE SHOP STREAM", W / 2, 350.5 * s);
+
+      tCtx.font = `800 ${Math.round(28 * s)}px 'Plus Jakarta Sans', sans-serif`;
+      tCtx.fillText(activeSlateMode === "starting" ? "STARTING SOON" : "BE RIGHT BACK", W / 2, 412 * s);
+
+      tCtx.fillStyle = "#94a3b8";
+      tCtx.font = `600 ${Math.round(14 * s)}px 'Plus Jakarta Sans', sans-serif`;
+      tCtx.fillText("Restocking Flash Deal inventory — tap Shop Bag below!", W / 2, 456 * s, W - 110 * s);
+
+      tCtx.fillStyle = "#25f4ee";
+      tCtx.font = `700 ${Math.round(12.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
+      tCtx.fillText("Next Drop Starts in Seconds", W / 2, 508 * s);
+      tCtx.restore();
+    }
+  };
+
+  // Real-Time SSE Listener (Telemetry, Shop Bag, Network Shield)
+  function applyTelemetryUpdateV3(tel) {
+    if (!tel) return;
+    if (Array.isArray(tel.shopProducts) && tel.shopProducts.length > 0) {
+      const changed = JSON.stringify(tel.shopProducts) !== JSON.stringify(currentShopProducts);
+      if (changed) {
+        currentShopProducts = tel.shopProducts;
+        renderShopBagList();
+      }
+    }
+    if (typeof tel.ordersTotal === "number") {
+      if (lastCelebratedOrderCount !== null && tel.ordersTotal > lastCelebratedOrderCount) {
+        const diff = tel.ordersTotal - lastCelebratedOrderCount;
+        orderToastLabel = diff > 1 ? `+${diff} New Shop Orders! (${tel.ordersTotal} Total)` : `New TikTok Shop Order! (#${tel.ordersTotal})`;
+        orderToastUntilMs = performance.now() + 3400;
+        playSubtleOrderChime();
+      }
+      lastCelebratedOrderCount = tel.ordersTotal;
+    }
+
+    // Auto-collapse LIVE Data Sync card once connected so Right Dock stays zero-scroll!
+    if (modLiveSync && liveSyncCollapsedBar && liveSyncCollapsedText) {
+      if (tel.connected && !syncManuallyExpanded) {
+        modLiveSync.classList.add("sync-compact-mode");
+        const sumParts = [tel.handle || "LIVE"];
+        if (tel.viewers > 0) sumParts.push(`${tel.viewers} Viewers`);
+        if (tel.ordersTotal > 0) sumParts.push(`${tel.ordersTotal} Orders`);
+        if (tel.gmvText) sumParts.push(tel.gmvText);
+        liveSyncCollapsedText.textContent = sumParts.join(" • ");
+      } else if (!tel.connected) {
+        modLiveSync.classList.remove("sync-compact-mode");
+      }
+    }
+  }
+
+  try {
+    const es = new EventSource(`${baseHost}/events/stream`);
+    es.addEventListener("telemetry", (ev) => {
+      try {
+        const d = JSON.parse(ev.data || "{}");
+        if (d.telemetry) applyTelemetryUpdateV3(d.telemetry);
+      } catch (e) {}
+    });
+    es.addEventListener("network_shield", (ev) => {
+      try {
+        const d = JSON.parse(ev.data || "{}");
+        const pill = document.getElementById("networkShieldBadge");
+        if (pill) {
+          pill.style.display = "inline-flex";
+          pill.textContent = d.congested ? "Shield: Saving Bandwidth" : `Shield: ${d.kbps || 4200} kbps`;
+          pill.style.color = d.congested ? "#fde68a" : "#6ee7b7";
+        }
+      } catch (e) {}
+    });
+  } catch (e) {}
+
+  // Initial fetch of shop products if already populated
+  fetch(`${baseHost}/live-telemetry/status?sinceSeq=0`)
+    .then((r) => r.json())
+    .then((d) => { if (d && d.telemetry) applyTelemetryUpdateV3(d.telemetry); })
+    .catch(() => {});
+
+  // 5. S1-S4 Multi-Scene Snapshot Bar (F1-F4 Hotkeys in Advanced Mode)
+  const sceneSlotBtns = Array.from(document.querySelectorAll("[data-scene-slot]"));
+  const savedScenes = {
+    s1: { layout: "cam1", slate: "none" },
+    s2: { layout: "cam2", slate: "none" },
+    s3: { layout: "split", slate: "none" },
+    s4: { layout: "cam1", slate: "brb" }
+  };
+  let activeSceneId = "s1";
+
+  function activateSceneSlot(slotId, saveCurrent = false) {
+    if (!savedScenes[slotId]) return;
+    if (saveCurrent && slotId !== "s4") {
+      const actCamBtn = document.querySelector(".seg-mini-btn.active[data-cam-layout]");
+      savedScenes[slotId] = {
+        layout: (actCamBtn && actCamBtn.getAttribute("data-cam-layout")) || "cam1",
+        slate: "none"
+      };
+      return;
+    }
+    activeSceneId = slotId;
+    const sc = savedScenes[slotId];
+    activeSlateMode = sc.slate || "none";
+    const targetCamBtn = document.querySelector(`[data-cam-layout="${sc.layout}"]`);
+    if (targetCamBtn) targetCamBtn.click();
+    sceneSlotBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-scene-slot") === slotId));
+  }
+
+  sceneSlotBtns.forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      const id = btn.getAttribute("data-scene-slot");
+      if (id === "s4" && activeSceneId === "s4") {
+        activateSceneSlot("s1");
+      } else {
+        activateSceneSlot(id, e.shiftKey);
+      }
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.code === "F1") { e.preventDefault(); activateSceneSlot("s1", e.shiftKey); }
+    else if (e.code === "F2") { e.preventDefault(); activateSceneSlot("s2", e.shiftKey); }
+    else if (e.code === "F3") { e.preventDefault(); activateSceneSlot("s3", e.shiftKey); }
+    else if (e.code === "F4") { e.preventDefault(); activateSceneSlot(activeSceneId === "s4" ? "s1" : "s4"); }
+    else if (e.code === "KeyC" && !e.ctrlKey && !e.metaKey && !e.altKey && document.querySelector('.ws-mode-btn.active[data-ws-mode="live"]')) {
+      const clipBtn = document.getElementById("clipLast30Btn");
+      if (clipBtn && !clipBtn.disabled) {
+        e.preventDefault();
+        clipBtn.click();
+      }
+    }
+  });
+
+  // 6. Camera 2 Extra Sources: Screen/Window Picker Modal + Wireless Phone Macro Cam (QR)
+  const cam2Select = document.getElementById("cam2Select");
+  const screenPickerModal = document.getElementById("screenPickerModal");
+  const screenPickerGrid = document.getElementById("screenPickerGrid");
+  const closeScreenPickerBtn = document.getElementById("closeScreenPickerBtn");
+  const mobileCamModal = document.getElementById("mobileCamModal");
+  const mobileCamQrWrap = document.getElementById("mobileCamQrWrap");
+  const mobileCamUrlText = document.getElementById("mobileCamUrlText");
+  const closeMobileCamBtn = document.getElementById("closeMobileCamBtn");
+  let mobileCamPollTimer = null;
+
+  function ensureExtraCam2Options() {
+    if (!cam2Select) return;
+    if (!cam2Select.querySelector('option[value="__screen_share__"]')) {
+      const optScreen = document.createElement("option");
+      optScreen.value = "__screen_share__";
+      optScreen.textContent = "Screen or App Window Share...";
+      cam2Select.appendChild(optScreen);
+    }
+    if (!cam2Select.querySelector('option[value="__phone_qr__"]')) {
+      const optPhone = document.createElement("option");
+      optPhone.value = "__phone_qr__";
+      optPhone.textContent = "Wireless Phone Macro Cam (QR)...";
+      cam2Select.appendChild(optPhone);
+    }
+  }
+  setInterval(ensureExtraCam2Options, 1500);
+  ensureExtraCam2Options();
+
+  if (cam2Select) {
+    cam2Select.addEventListener("change", async (e) => {
+      const val = cam2Select.value;
+      if (val === "__screen_share__") {
+        e.stopImmediatePropagation();
+        if (mobileCamPollTimer) { clearInterval(mobileCamPollTimer); mobileCamPollTimer = null; }
+        try {
+          const r = await fetch(`${baseHost}/capture-sources`);
+          const d = await r.json();
+          const sources = (d && d.sources) || [];
+          if (screenPickerModal && screenPickerGrid && sources.length > 0) {
+            screenPickerGrid.innerHTML = sources
+              .map((s) => `
+                <button type="button" class="screen-src-card" data-src-id="${esc(s.id)}">
+                  <img src="${esc(s.thumbnailDataUrl)}" alt="${esc(s.name)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#070a12;" />
+                  <span style="font-size:10.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;">${esc(s.name)}</span>
+                </button>
+              `)
+              .join("");
+            screenPickerModal.style.display = "flex";
+          }
+        } catch (err) {}
+      } else if (val === "__phone_qr__") {
+        e.stopImmediatePropagation();
+        try {
+          const r = await fetch(`${baseHost}/mobile-cam/qr`);
+          const d = await r.json();
+          if (d && d.ok && mobileCamModal) {
+            if (mobileCamQrWrap) mobileCamQrWrap.innerHTML = d.qrSvg || "";
+            if (mobileCamUrlText) mobileCamUrlText.textContent = d.url || "";
+            mobileCamModal.style.display = "flex";
+            startMobileCamReceiverLoop();
+          }
+        } catch (err) {}
+      } else if (mobileCamPollTimer) {
+        clearInterval(mobileCamPollTimer);
+        mobileCamPollTimer = null;
+      }
+    }, true);
+  }
+
+  if (screenPickerGrid) {
+    screenPickerGrid.addEventListener("click", async (e) => {
+      const card = e.target.closest("[data-src-id]");
+      if (!card) return;
+      const srcId = card.getAttribute("data-src-id");
+      if (screenPickerModal) screenPickerModal.style.display = "none";
+      await fetch(`${baseHost}/select-capture-source`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: srcId })
+      }).catch(() => {});
+      try {
+        const dispStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        const rv2 = document.getElementById("rawVideo2") || document.querySelectorAll("video")[2];
+        // Attach to secondary camera video element if exposed, or via Split/PiP
+        if (window.xlAttachCustomCam2Stream) {
+          window.xlAttachCustomCam2Stream(dispStream);
+        }
+        const splitBtn = document.querySelector('[data-cam-layout="split"]');
+        if (splitBtn) splitBtn.click();
+      } catch (err) {}
+    });
+  }
+  if (closeScreenPickerBtn && screenPickerModal) {
+    closeScreenPickerBtn.addEventListener("click", () => { screenPickerModal.style.display = "none"; });
+  }
+  if (closeMobileCamBtn && mobileCamModal) {
+    closeMobileCamBtn.addEventListener("click", () => { mobileCamModal.style.display = "none"; });
+  }
+
+  function startMobileCamReceiverLoop() {
+    if (mobileCamPollTimer) clearInterval(mobileCamPollTimer);
+    const mCanvas = document.createElement("canvas");
+    mCanvas.width = 540;
+    mCanvas.height = 960;
+    const mCtx = mCanvas.getContext("2d");
+    const mStream = mCanvas.captureStream(20);
+    if (window.xlAttachCustomCam2Stream) {
+      window.xlAttachCustomCam2Stream(mStream);
+    }
+    let busy = false;
+    mobileCamPollTimer = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const r = await fetch(`${baseHost}/mobile-cam/latest?t=${Date.now()}`);
+        if (r.status === 200) {
+          const blob = await r.blob();
+          const bmp = await createImageBitmap(blob);
+          mCtx.drawImage(bmp, 0, 0, 540, 960);
+          bmp.close();
+          if (mobileCamModal && mobileCamModal.style.display !== "none") {
+            mobileCamModal.style.display = "none";
+            const pipBtn = document.querySelector('[data-cam-layout="pip"]');
+            if (pipBtn) pipBtn.click();
+          }
+        }
+      } catch (e) {}
+      busy = false;
+    }, 80);
+  }
+
+  // 7. Keyless WebRTC Virtual Camera Responder (Streams Studio Output -> TikTok LIVE Manager Preload!)
+  let vcamPeerConn = null;
+  window.onXlVcamSignalFromMgr = async function (payload) {
+    if (!payload || !payload.type) return;
+    try {
+      const camCanvas = document.getElementById("camCanvas");
+      if (!camCanvas) return;
+      if (payload.type === "mgr-offer" && payload.sdp) {
+        if (vcamPeerConn) {
+          try { vcamPeerConn.close(); } catch (e) {}
+        }
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        vcamPeerConn = pc;
+
+        const outStream = camCanvas.captureStream(30);
+        if (window.xlLiveBroadcastDest && window.xlLiveBroadcastDest.stream.getAudioTracks().length > 0) {
+          window.xlLiveBroadcastDest.stream.getAudioTracks().forEach((t) => outStream.addTrack(t));
+        }
+        outStream.getTracks().forEach((track) => pc.addTrack(track, outStream));
+
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate) {
+            fetch(`${baseHost}/vcam/signal-to-mgr`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type: "studio-ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate })
+            }).catch(() => {});
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await fetch(`${baseHost}/vcam/signal-to-mgr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "studio-answer",
+            sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }
+          })
+        });
+      } else if (payload.type === "mgr-ice" && payload.candidate && vcamPeerConn) {
+        await vcamPeerConn.addIceCandidate(new RTCIceCandidate(payload.candidate));
+      }
+    } catch (e) {}
+  };
+
+  // 8. Beginner-First Go LIVE Modal (2.5s Auto Speed Check + Keyless Account Mode vs Direct RTMPS)
+  const goLiveModeBtns = Array.from(document.querySelectorAll("[data-golive-mode]"));
+  const goLiveKeylessPane = document.getElementById("goLiveKeylessPane");
+  const goLiveRtmpsPane = document.getElementById("goLiveRtmpsPane");
+  const startKeylessLiveBtn = document.getElementById("startKeylessLiveBtn");
+  const netProbeStatusBox = document.getElementById("netProbeStatusBox");
+  const netProbeSummaryText = document.getElementById("netProbeSummaryText");
+  const netProbeDetailText = document.getElementById("netProbeDetailText");
+  const retestNetworkBtn = document.getElementById("retestNetworkBtn");
+  const scorecardModal = document.getElementById("scorecardModal");
+  const closeScorecardBtn = document.getElementById("closeScorecardBtn");
+  const copyScorecardBtn = document.getElementById("copyScorecardBtn");
+
+  let selectedGoLiveMode = "keyless";
+  let latestProbedProfile = {
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    bitrateKbps: 4200,
+    denoise: false
+  };
+  let keylessSessionActive = false;
+
+  function setGoLiveModalTab(mode) {
+    selectedGoLiveMode = mode === "rtmps" ? "rtmps" : "keyless";
+    goLiveModeBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-golive-mode") === selectedGoLiveMode));
+    if (goLiveKeylessPane) goLiveKeylessPane.style.display = selectedGoLiveMode === "keyless" ? "flex" : "none";
+    if (goLiveRtmpsPane) goLiveRtmpsPane.style.display = selectedGoLiveMode === "rtmps" ? "flex" : "none";
+  }
+
+  goLiveModeBtns.forEach((b) => {
+    b.addEventListener("click", () => setGoLiveModalTab(b.getAttribute("data-golive-mode")));
+  });
+
+  async function runModalSpeedProbe() {
+    if (!netProbeSummaryText) return;
+    netProbeSummaryText.textContent = "Checking upload speed & Wi-Fi stability (2.5s)...";
+    netProbeSummaryText.style.color = "#7dd3fc";
+    if (netProbeDetailText) netProbeDetailText.textContent = "";
+    try {
+      const r = await fetch(`${baseHost}/network/speed-check`, { method: "POST" });
+      const d = await r.json();
+      if (d && d.profile) {
+        latestProbedProfile = d.profile;
+        window.__xlProbedStreamProfile = d.profile;
+        netProbeSummaryText.textContent = d.profile.ezSummary || d.profile.badge;
+        netProbeSummaryText.style.color = d.profile.warn ? "#fda4af" : "#6ee7b7";
+        if (netProbeDetailText) {
+          netProbeDetailText.textContent = `${d.uploadMbps || 0} Mbps Up • Ping ${d.pingMs || 0}ms • Jitter ${d.jitterMs || 0}ms`;
+        }
+        const brSel = document.getElementById("streamBitrateSelect");
+        if (brSel) {
+          if (d.profile.bitrateKbps <= 1600) brSel.value = "1400";
+          else if (d.profile.bitrateKbps <= 2500) brSel.value = "2100";
+          else if (d.profile.bitrateKbps <= 3800) brSel.value = "3500";
+          else brSel.value = "4200";
+        }
+      }
+    } catch (e) {
+      netProbeSummaryText.textContent = "Smart Network Shield Ready (Auto-Adaptive)";
+    }
+  }
+
+  if (retestNetworkBtn) retestNetworkBtn.addEventListener("click", runModalSpeedProbe);
+
+  // Trigger speed probe automatically whenever Go LIVE modal opens!
+  if (goLiveStreamBtn) {
+    goLiveStreamBtn.addEventListener("click", () => {
+      if (keylessSessionActive) {
+        keylessSessionActive = false;
+        window.__xlV3IsLiveActive = false;
+        goLiveStreamBtn.textContent = "Go LIVE";
+        goLiveStreamBtn.style.background = "";
+        fetch(`${baseHost}/live-telemetry/session-stop`, { method: "POST" })
+          .then((r) => r.json())
+          .then((d) => { if (d && d.scorecard) showPostLiveScorecardModal(d.scorecard); })
+          .catch(() => {});
+        return;
+      }
+      setTimeout(() => {
+        const modal = document.getElementById("goLiveModal");
+        if (modal && modal.style.display !== "none") {
+          runModalSpeedProbe();
+        }
+      }, 40);
+    }, true);
+  }
+
+  if (startKeylessLiveBtn) {
+    startKeylessLiveBtn.addEventListener("click", async () => {
+      const modal = document.getElementById("goLiveModal");
+      if (modal) modal.style.display = "none";
+      keylessSessionActive = true;
+      window.__xlV3IsLiveActive = true;
+      if (goLiveStreamBtn) {
+        goLiveStreamBtn.textContent = "End LIVE Session";
+        goLiveStreamBtn.style.background = "#be123c";
+      }
+      const statusPrompt = document.getElementById("statusPrompt");
+      if (statusPrompt) statusPrompt.textContent = "LIVE • Virtual Camera Active in LIVE Manager";
+      await fetch(`${baseHost}/live-telemetry/session-start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "keyless_virtual_cam" })
+      }).catch(() => {});
+      await fetch(`${baseHost}/vcam/signal-to-mgr`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forceDefault: true })
+      }).catch(() => {});
+      await fetch(`${baseHost}/live-telemetry/open-manager`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: "livecenter" })
+      }).catch(() => {});
+    });
+  }
+
+  function showPostLiveScorecardModal(sc) {
+    if (!scorecardModal || !sc) return;
+    const durMin = Math.max(1, Math.round((sc.durationSec || 60) / 60));
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setTxt("scDurationVal", `${durMin} min`);
+    setTxt("scPeakViewersVal", sc.peakViewers || 0);
+    setTxt("scOrdersVal", `+${sc.ordersGained || 0} (${sc.ordersTotal || 0})`);
+    setTxt("scGmvPaceVal", sc.hourlyGmvPace && sc.hourlyGmvPace !== "--" ? sc.hourlyGmvPace : (sc.gmvText || "$0"));
+    setTxt("scTopPinVal", sc.topPinnedProduct || "None");
+    setTxt("scClipsVal", `${sc.clipsSavedCount || 0} Short Clips`);
+    scorecardModal.dataset.summaryText =
+      `XL Creator Studio LIVE Scorecard (${sc.handle || "@shop"})\n` +
+      `Duration: ${durMin} min | Peak Viewers: ${sc.peakViewers || 0} | Orders Gained: +${sc.ordersGained || 0} | GMV Pace: ${sc.hourlyGmvPace || sc.gmvText} | Top Product: ${sc.topPinnedProduct || "N/A"} | Highlights Clipped: ${sc.clipsSavedCount || 0}`;
+    scorecardModal.style.display = "flex";
+  }
+  window.showPostLiveScorecardModal = showPostLiveScorecardModal;
+
+  if (closeScorecardBtn && scorecardModal) {
+    closeScorecardBtn.addEventListener("click", () => { scorecardModal.style.display = "none"; });
+  }
+  if (copyScorecardBtn && scorecardModal) {
+    copyScorecardBtn.addEventListener("click", () => {
+      const txt = scorecardModal.dataset.summaryText || "";
+      if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).catch(() => {});
+      copyScorecardBtn.textContent = "Copied Summary!";
+      setTimeout(() => { copyScorecardBtn.textContent = "Copy Scorecard"; }, 1800);
+    });
+  }
+
+  // 9. Rolling 30-Second Standalone Highlight Buffer + "Clip Last 30s -> Short Video + Phone QR"
+  const clipLast30Btn = document.getElementById("clipLast30Btn");
+  const instantClipModal = document.getElementById("instantClipModal");
+  const closeInstantClipBtn = document.getElementById("closeInstantClipBtn");
+  const instantClipQrWrap = document.getElementById("instantClipQrWrap");
+  const instantClipDownloadLink = document.getElementById("instantClipDownloadLink");
+  const instantClipMetaText = document.getElementById("instantClipMetaText");
+
+  let rollingClipBlob = null;
+  let activeSlotRec = null;
+
+  function cycleStandaloneHighlightSlot() {
+    try {
+      const isLiveMode = Boolean(document.querySelector('.ws-mode-btn.active[data-ws-mode="live"]'));
+      const camCanvas = document.getElementById("camCanvas");
+      if (!isLiveMode || !camCanvas) return;
+
+      const sStream = camCanvas.captureStream(30);
+      if (
+        window.xlAudioCtx &&
+        window.xlAudioCtx.state === "running" &&
+        window.xlLiveBroadcastDest &&
+        window.xlLiveBroadcastDest.stream.getAudioTracks().length > 0
+      ) {
+        window.xlLiveBroadcastDest.stream.getAudioTracks().forEach((t) => {
+          if (t.readyState === "live") sStream.addTrack(t);
+        });
+      }
+      const hasAudio = sStream.getAudioTracks().length > 0;
+      const mimeCandidates = hasAudio
+        ? ["video/webm;codecs=vp8,opus", "video/webm"]
+        : ["video/webm;codecs=vp8", "video/webm"];
+      const mime = mimeCandidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+      const rec = new MediaRecorder(sStream, mime ? { mimeType: mime, videoBitsPerSecond: 3600000 } : { videoBitsPerSecond: 3600000 });
+      const parts = [];
+      const vTrack = sStream.getVideoTracks()[0];
+      const rfTimer = setInterval(() => {
+        try {
+          if (vTrack && vTrack.readyState === "live" && typeof vTrack.requestFrame === "function") {
+            vTrack.requestFrame();
+          } else {
+            clearInterval(rfTimer);
+          }
+        } catch (e) {
+          clearInterval(rfTimer);
+        }
+      }, 66);
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) parts.push(ev.data);
+      };
+      rec.onstop = () => {
+        clearInterval(rfTimer);
+        sStream.getVideoTracks().forEach((t) => t.stop());
+        if (parts.length > 0) {
+          rollingClipBlob = new Blob(parts, { type: mime || "video/webm" });
+        }
+      };
+      rec.start(1000);
+      if (activeSlotRec && activeSlotRec.state !== "inactive") {
+        const prev = activeSlotRec;
+        setTimeout(() => {
+          try { if (prev.state !== "inactive") prev.stop(); } catch (e) {}
+        }, 400);
+      }
+      activeSlotRec = rec;
+    } catch (e) {}
+  }
+
+  setTimeout(() => {
+    cycleStandaloneHighlightSlot();
+    setInterval(cycleStandaloneHighlightSlot, 26000);
+  }, 2500);
+
+  if (clipLast30Btn) {
+    clipLast30Btn.addEventListener("click", async () => {
+      if (clipLast30Btn.disabled) return;
+      const origLabel = clipLast30Btn.textContent;
+      clipLast30Btn.disabled = true;
+      clipLast30Btn.textContent = "Clipping...";
+
+      try {
+        // Flush current active slot so the exact moment just spoken is included!
+        if (activeSlotRec && activeSlotRec.state === "recording") {
+          await new Promise((resolve) => {
+            const prevStop = activeSlotRec.onstop;
+            activeSlotRec.onstop = (ev) => {
+              if (prevStop) prevStop(ev);
+              resolve();
+            };
+            try { activeSlotRec.stop(); } catch (e) { resolve(); }
+          });
+          cycleStandaloneHighlightSlot();
+        }
+
+        if (!rollingClipBlob || rollingClipBlob.size < 512) {
+          clipLast30Btn.textContent = "Buffering...";
+          setTimeout(() => {
+            clipLast30Btn.disabled = false;
+            clipLast30Btn.textContent = origLabel;
+          }, 1400);
+          return;
+        }
+
+        const buf = await rollingClipBlob.arrayBuffer();
+        const r = await fetch(`${baseHost}/live-stream/instant-clip`, {
+          method: "POST",
+          body: buf
+        });
+        const d = await r.json();
+        if (d && d.ok && instantClipModal) {
+          if (instantClipQrWrap) instantClipQrWrap.innerHTML = d.qrSvg || "";
+          if (instantClipDownloadLink) {
+            instantClipDownloadLink.href = `${d.masteredMp4}${d.masteredMp4.includes("?") ? "&" : "?"}download=1`;
+          }
+          if (instantClipMetaText) {
+            instantClipMetaText.textContent = `Mastered ${Number(d.duration || 26).toFixed(1)}s • -14 LUFS • ${d.captionsCount || 0} Whisper caption lines${d.hookText ? ` • Hook: "${d.hookText}"` : ""}`;
+          }
+          instantClipModal.style.display = "flex";
+        }
+      } catch (e) {}
+      clipLast30Btn.disabled = false;
+      clipLast30Btn.textContent = origLabel;
+    });
+  }
+
+  if (closeInstantClipBtn && instantClipModal) {
+    closeInstantClipBtn.addEventListener("click", () => { instantClipModal.style.display = "none"; });
+  }
+
+  // 10. 1-Click TikTok Shop Script Blueprints + Teleprompter Cue Tag Automation ([CAM:2], [PAD:5], [PIN:1])
+  const SCRIPT_BLUEPRINTS = {
+    hook_30s: [
+      "[HOOK | CAM:1 | PAD:1] Stop buying tumblers that sweat all over your car console after twenty minutes.",
+      "[PHYSICAL PROOF | CAM:2 | PAD:6] Look inside — solid ice after twenty-four hours in a ninety-degree studio.",
+      "[FIT TEST | CAM:1] Tapered base drops straight into any standard cupholder with zero wobble.",
+      "[SHOP CTA | CAM:1 | PAD:7] Tap the orange Shop Bag at the bottom left before the Flash Price runs out."
+    ].join("\n"),
+    compare_45s: [
+      "[PROBLEM | CAM:1] Generic bottles leak the second they tip over in your gym bag.",
+      "[SIDE-BY-SIDE | CAM:2 | PAD:3] Watch when I flip ours upside down and shake it — not a single drop.",
+      "[VALUE MATH | CAM:1 | PAD:5] Grab the two-pack bundle today and unlock free twenty-four hour US shipping.",
+      "[ACTION | CAM:1 | PAD:7] Comment A or B for your favorite color and tap the orange Shop Bag below."
+    ].join("\n"),
+    unbox_60s: [
+      "[UNBOX HOOK | CAM:1 | PAD:1] Three reasons twenty thousand shoppers switched to this setup this month.",
+      "[CLOSE-UP | CAM:2] First, triple-wall copper vacuum insulation keeps drinks ice-cold all day.",
+      "[BONUS | CAM:2 | PAD:6] Second, every box includes the leakproof straw lid and silicone boot free.",
+      "[GUARANTEE | CAM:1] Third, it ships in twenty-four hours from our US warehouse with free returns.",
+      "[CLOSE | CAM:1 | PAD:7] Tap the orange Shop Bag below right now while inventory is still in stock."
+    ].join("\n"),
+    live_4m_loop: [
+      "[0:00 HOOK | CAM:1 | PAD:1] Hold product in the clear demo zone — prove the number one benefit in ten seconds!",
+      "[1:00 OBJECTION DEMO | CAM:2 | PAD:6] Switch to close-up proof — answer cupholder fit, leak test, and US shipping speed.",
+      "[2:30 BUNDLE STACK | CAM:1 | PAD:2] Point to the Group Deal bar — two-pack unlocks extra savings plus free shipping!",
+      "[3:30 FLASH RESET | CAM:1 | PAD:4] Final thirty seconds on the Flash Timer — tap the orange Shop Bag and hit Buy!"
+    ].join("\n")
+  };
+
+  const scriptBlueprintSelect = document.getElementById("scriptBlueprintSelect");
+  if (scriptBlueprintSelect) {
+    scriptBlueprintSelect.addEventListener("change", () => {
+      const key = scriptBlueprintSelect.value;
+      const tpl = SCRIPT_BLUEPRINTS[key];
+      if (!tpl) return;
+      const ta = document.getElementById("customScriptTextarea");
+      if (ta) ta.value = tpl;
+      const saveBtn = document.getElementById("saveCustomScriptBtn");
+      if (saveBtn) saveBtn.click();
+      scriptBlueprintSelect.value = "";
+    });
+  }
+
+  // Observe active teleprompter beat changes to execute [CAM:1/2/split/pip], [PAD:1..8], and [PIN:1..N] cue tags!
+  let lastExecutedBeatTitle = "";
+  const PAD_IDS_BY_NUM = ["spotlight", "group_deal", "ab_vote", "flash_timer", "bundle_math", "proof_badge", "cta_arrow", "up_next"];
+
+  setInterval(() => {
+    const activeBeatEl = document.querySelector("#scriptList .script-line.active .beat-pill-tag, #operatorScriptList .op-line-item.active");
+    if (!activeBeatEl) return;
+    const rawTag = (activeBeatEl.textContent || "").trim();
+    if (!rawTag || rawTag === lastExecutedBeatTitle) return;
+    lastExecutedBeatTitle = rawTag;
+
+    const camM = rawTag.match(/\bCAM\s*:\s*(1|2|split|pip)\b/i);
+    if (camM) {
+      const map = { "1": "cam1", "2": "cam2", split: "split", pip: "pip" };
+      const layout = map[camM[1].toLowerCase()];
+      const b = document.querySelector(`[data-cam-layout="${layout}"]`);
+      if (b) b.click();
+    }
+
+    const padM = rawTag.match(/\bPAD\s*:\s*([1-8])\b/i);
+    if (padM && window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
+      const wId = PAD_IDS_BY_NUM[parseInt(padM[1], 10) - 1];
+      if (wId) window.xlStudioV2.setWidgetActive(wId, true);
+    }
+
+    const pinM = rawTag.match(/\bPIN\s*:\s*([0-9]{1,2})\b/i);
+    if (pinM) {
+      const targetSku = currentShopProducts.find((p) => String(p.index) === pinM[1]);
+      if (targetSku) triggerShopBagAction("pin", targetSku.index, targetSku.title, targetSku.price);
+    }
+  }, 300);
+
+  // Expose v3 test helpers
+  window.xlStudioV3 = {
+    setUiLevel: applyUiLevel,
+    getUiLevel: () => uiLevel,
+    switchCommerceTab,
+    activateSceneSlot,
+    triggerShopBagAction,
+    runModalSpeedProbe,
+    loadBlueprint: (k) => {
+      if (!scriptBlueprintSelect) return;
+      scriptBlueprintSelect.value = k;
+      scriptBlueprintSelect.dispatchEvent(new Event("change"));
+    }
+  };
+})();

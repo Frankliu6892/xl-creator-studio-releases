@@ -2141,6 +2141,239 @@
       flex-shrink: 0;
     }
 
+    /* =========================================================================
+       XL CREATOR STUDIO v3.0: EZ vs ADVANCED DUAL-MODE, SCENES & SHOP BAG HUB
+       ========================================================================= */
+    /* Unify all card headers: remove legacy drag-grip / module-swap clutter */
+    .module-grip-dots,
+    .module-ctrl-bar {
+      display: none !important;
+    }
+
+    .card-title {
+      cursor: default !important;
+    }
+
+    .ui-level-switch {
+      display: inline-flex;
+      background: #080c15;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .ui-level-btn {
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      border-radius: 5px;
+      color: #94a3b8 !important;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .ui-level-btn:hover {
+      color: #ffffff !important;
+    }
+
+    body[data-ui-level="ez"] .ui-level-btn[data-ui-level-btn="ez"] {
+      background: rgba(16, 185, 129, 0.24) !important;
+      border-color: rgba(16, 185, 129, 0.55) !important;
+      color: #6ee7b7 !important;
+    }
+
+    body[data-ui-level="advanced"] .ui-level-btn[data-ui-level-btn="advanced"] {
+      background: rgba(56, 189, 248, 0.26) !important;
+      border-color: rgba(56, 189, 248, 0.65) !important;
+      color: #e0f2fe !important;
+    }
+
+    body[data-ui-level="ez"] .adv-only {
+      display: none !important;
+    }
+
+    body[data-ui-level="advanced"] .ez-only {
+      display: none !important;
+    }
+
+    body[data-ui-level="ez"] #leftDock > .dock-tab-bar,
+    body[data-ui-level="ez"] #webcamSettingsCard,
+    body[data-ui-level="ez"] #module-audio,
+    body[data-ui-level="ez"] #module-layers,
+    body[data-ui-level="ez"] #module-hook,
+    body[data-ui-level="ez"] .lufs-vertical-meter,
+    body[data-ui-level="ez"] #pinStripBtn,
+    body[data-ui-level="ez"] #module-live-widgets,
+    body[data-ui-level="ez"] #module-live-loop,
+    body[data-ui-level="ez"] #liveStreamTransportDock [data-cam-layout],
+    body[data-ui-level="ez"] #liveStreamTransportDock .adv-divider {
+      display: none !important;
+    }
+
+    /* Compact LIVE Sync Auto-Collapse Mode */
+    #module-live-sync #liveSyncCollapsedBar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    #module-live-sync.sync-compact-mode > *:not(#liveSyncCollapsedBar) {
+      display: none !important;
+    }
+
+    #module-live-sync.sync-compact-mode {
+      padding: 7px 10px !important;
+    }
+
+    #module-live-sync.sync-compact-mode #liveSyncCollapsedBar {
+      display: flex !important;
+    }
+
+    /* Keep Right Dock Zero-Overflow in Both EZ and Advanced Modes */
+    #rightDock {
+      overflow-y: auto;
+    }
+    #rightDock #module-script {
+      flex: 1 1 0 !important;
+      min-height: 120px !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden !important;
+    }
+    #rightDock #module-script #operatorScriptList {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+    body[data-ui-level="advanced"] #rightDock {
+      gap: 6px !important;
+    }
+    body[data-ui-level="advanced"] #rightDock .deck-card {
+      padding: 7px 9px !important;
+      gap: 5px !important;
+    }
+    body[data-ui-level="advanced"] .midi-pad-btn {
+      min-height: 40px !important;
+      padding: 4px 6px !important;
+    }
+
+    /* 4-Scene Snapshot Bar (S1-S4) */
+    .scene-preset-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      width: min(440px, 94%);
+      margin: 0 auto 2px;
+      flex-shrink: 0;
+    }
+
+    .scene-slot-btn {
+      background: rgba(12, 18, 30, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.12s ease;
+    }
+
+    .scene-slot-btn:hover {
+      color: #ffffff;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .scene-slot-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    /* Shop Bag SKU Row & EZ Booster Cards */
+    .commerce-hub-tabs {
+      display: inline-flex;
+      background: #070b13;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .commerce-tab-btn {
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      color: #94a3b8;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+
+    .commerce-tab-btn.active {
+      background: rgba(37, 244, 238, 0.16);
+      color: #25f4ee;
+    }
+
+    .shop-sku-row {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .shop-sku-row.sku-pinned {
+      border-color: rgba(254, 44, 85, 0.78);
+      background: rgba(254, 44, 85, 0.10);
+    }
+
+    .ez-booster-row {
+      background: #090e19;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ez-booster-row.ez-booster-live {
+      border-color: #fe2c55;
+      background: linear-gradient(180deg, rgba(254, 44, 85, 0.16) 0%, #090e19 100%);
+    }
+
+    .screen-src-card {
+      background: #090d16;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .screen-src-card:hover {
+      border-color: #38bdf8;
+    }
+
     /* Always-On-Top Floating Teleprompter Strip Mode */
     #stripTopHudBar {
       display: none;
@@ -2220,7 +2453,7 @@
     }
   </style>
 </head>
-<body data-role="director">
+<body data-role="director" data-ui-level="ez">
 
   <!-- ALWAYS-ON-TOP FLOATING TELEPROMPTER STRIP BAR (Visible in Pin Top Bar Mode) -->
   <div id="stripTopHudBar">
@@ -2252,6 +2485,11 @@
         <button type="button" class="ws-mode-btn" data-ws-mode="video">Short Video</button>
       </div>
 
+      <div class="ui-level-switch" id="uiLevelSwitch" role="tablist" aria-label="Interface Complexity">
+        <button type="button" class="ui-level-btn active" data-ui-level-btn="ez" title="Simple beginner view — zero jargon, automatic studio sound & 1-click controls">EZ Mode</button>
+        <button type="button" class="ui-level-btn" data-ui-level-btn="advanced" title="Full broadcast director desk — 2x4 MIDI Stream Pads, S1-S4 Scenes, 2-Camera Cuts & Free Layers">Advanced</button>
+      </div>
+
       <select id="visualFormatSelect" style="display:none;">
         <option value="illustration">2D Illustration</option>
         <option value="webcam" selected>On-Camera Webcam</option>
@@ -2276,6 +2514,7 @@
         <span id="statusPrompt" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Ready</span>
       </div>
       <span id="timerDisplay" class="timer-text">00:00</span>
+      <span id="networkShieldBadge" class="mono-readout" style="display:none;font-size:10px;padding:3px 7px;border-radius:5px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.22);color:#6ee7b7;">Shield Active</span>
 
       <div class="guide-segmented-wrap" role="group" aria-label="TikTok UI Guide Mode">
         <button type="button" class="guide-seg-btn active" data-guide="tiktok-live" title="Show authentic TikTok Shop LIVE viewer UI overlay">LIVE Guide</button>
@@ -2317,7 +2556,7 @@
 
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v2.3.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.0.0</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
         </div>
       </div>
@@ -2423,55 +2662,140 @@
     </div>
   </div>
 
-  <!-- DIRECT TIKTOK RTMPS GO-LIVE MODAL -->
+  <!-- BEGINNER-FIRST GO LIVE MODAL (KEYLESS ACCOUNT VIRTUAL CAM + SMART NETWORK SHIELD + DIRECT RTMPS) -->
   <div id="goLiveModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:130;align-items:center;justify-content:center;padding:16px;">
-    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;width:min(500px,95vw);">
+    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:11px;width:min(520px,95vw);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Go LIVE to TikTok (Direct RTMPS)</h3>
+        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Go LIVE on TikTok</h3>
         <button id="closeGoLiveModalBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Close</button>
       </div>
 
-      <p style="font-size:12px;color:#94a3b8;line-height:1.45;margin:0;">
-        Paste your <strong>Server URL</strong> and <strong>Stream Key</strong> from TikTok LIVE Manager (Streaming Software). Your teleprompter and guide overlay stay private on your monitor.
-      </p>
-
-      <div class="control-group">
-        <label class="control-label" for="rtmpsUrlInput">TikTok Server URL</label>
-        <input id="rtmpsUrlInput" type="text" placeholder="rtmps://push-rtmp-l11-us01.tiktokcdn.com/game/" />
-      </div>
-
-      <div class="control-group">
-        <div class="control-label">
-          <label for="rtmpsKeyInput">Stream Key</label>
-          <button id="toggleShowKeyBtn" type="button" class="btn-secondary" style="flex:0 0 auto;min-height:19px;padding:1px 7px;font-size:10px;">Show</button>
+      <!-- Automatic 2.5s Upload & Wi-Fi Stability Probe -->
+      <div id="netProbeStatusBox" style="background:#070b14;border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+          <span id="netProbeSummaryText" style="font-size:11.5px;font-weight:700;color:#6ee7b7;">Smart Network Shield Ready</span>
+          <span id="netProbeDetailText" class="mono-readout adv-only" style="font-size:10px;color:#94a3b8;">Auto-adjusts video bitrate while keeping -14 LUFS voice locked</span>
         </div>
-        <input id="rtmpsKeyInput" type="password" placeholder="stream-7495..." />
+        <button id="retestNetworkBtn" type="button" class="seg-mini-btn" style="padding:3px 8px;flex-shrink:0;">Test Wi-Fi</button>
       </div>
 
-      <div class="grid-2">
+      <!-- Mode Selector: Keyless Account Mode (Recommended) vs Stream Key -->
+      <div class="live-chat-filter-row" style="grid-template-columns:1fr 1fr;">
+        <button type="button" class="live-chat-filter-btn active" data-golive-mode="keyless">TikTok Account (No Key Needed)</button>
+        <button type="button" class="live-chat-filter-btn" data-golive-mode="rtmps">Stream Key (Direct RTMPS)</button>
+      </div>
+
+      <!-- Keyless Virtual Camera Pane (Works on 100% of TikTok Accounts!) -->
+      <div id="goLiveKeylessPane" style="display:flex;flex-direction:column;gap:10px;">
+        <p style="font-size:12px;color:#cbd5e1;line-height:1.45;margin:0;">
+          Streams your 9:16 video, widgets, and mastered sound directly into <strong>TikTok LIVE Manager</strong> as a built-in Virtual Camera — <strong>no Stream Key or OBS required</strong>.
+        </p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:2px;">
+          <button type="button" class="btn-secondary" onclick="document.getElementById('goLiveModal').style.display='none'" style="flex:0 0 auto;padding:7px 14px;">Cancel</button>
+          <button id="startKeylessLiveBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 18px;">Open &amp; Stream via LIVE Manager</button>
+        </div>
+      </div>
+
+      <!-- Direct RTMPS Stream Key Pane -->
+      <div id="goLiveRtmpsPane" style="display:none;flex-direction:column;gap:10px;">
         <div class="control-group">
-          <label class="control-label" for="streamBitrateSelect">Video Bitrate</label>
-          <select id="streamBitrateSelect">
-            <option value="3500">3,500 kbps (Standard)</option>
-            <option value="4200" selected>4,200 kbps (Crisp 1080p)</option>
-            <option value="5200">5,200 kbps (High Fiber)</option>
-          </select>
+          <label class="control-label" for="rtmpsUrlInput">TikTok Server URL</label>
+          <input id="rtmpsUrlInput" type="text" placeholder="rtmps://push-rtmp-l11-us01.tiktokcdn.com/game/" />
         </div>
-        <div class="control-group" style="justify-content:flex-end;">
-          <label class="studio-switch-row" style="height:34px;padding:0 8px;background:#080c14;border:1px solid rgba(148,163,184,0.18);border-radius:6px;">
-            <span style="font-size:11px;">Save MP4 Backup</span>
-            <input type="checkbox" id="recordStreamBackupCheck" checked />
-            <span class="switch-pill"></span>
-          </label>
+
+        <div class="control-group">
+          <div class="control-label">
+            <label for="rtmpsKeyInput">Stream Key</label>
+            <button id="toggleShowKeyBtn" type="button" class="btn-secondary" style="flex:0 0 auto;min-height:19px;padding:1px 7px;font-size:10px;">Show</button>
+          </div>
+          <input id="rtmpsKeyInput" type="password" placeholder="stream-7495..." />
+        </div>
+
+        <div class="grid-2">
+          <div class="control-group">
+            <label class="control-label" for="streamBitrateSelect">Stream Profile</label>
+            <select id="streamBitrateSelect">
+              <option value="1400">720p24 Low-Wi-Fi Shield (1.4 Mbps)</option>
+              <option value="2100">720p30 Crisp Shield (2.1 Mbps)</option>
+              <option value="3500">1080p30 Standard (3.5 Mbps)</option>
+              <option value="4200" selected>1080p30 Crisp HD (4.2 Mbps)</option>
+              <option value="5200">1080p30 High Fiber (5.2 Mbps)</option>
+            </select>
+          </div>
+          <div class="control-group" style="justify-content:flex-end;">
+            <label class="studio-switch-row" style="height:34px;padding:0 8px;background:#080c14;border:1px solid rgba(148,163,184,0.18);border-radius:6px;">
+              <span style="font-size:11px;">Save 1080p Backup</span>
+              <input type="checkbox" id="recordStreamBackupCheck" checked />
+              <span class="switch-pill"></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="goLiveErrorMsg" style="display:none;font-size:11.5px;color:#fda4af;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);border-radius:6px;padding:7px 9px;"></div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:2px;">
+          <button id="cancelGoLiveBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 14px;">Cancel</button>
+          <button id="confirmStartStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 18px;">Start Direct Stream</button>
         </div>
       </div>
+    </div>
+  </div>
 
-      <div id="goLiveErrorMsg" style="display:none;font-size:11.5px;color:#fda4af;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);border-radius:6px;padding:7px 9px;"></div>
-
-      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
-        <button id="cancelGoLiveBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 14px;">Cancel</button>
-        <button id="confirmStartStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 18px;">Start Stream</button>
+  <!-- INSTANT 30S HIGHLIGHT -> SHORT VIDEO QR MODAL -->
+  <div id="instantClipModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:135;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#0d1320;border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(400px,94vw);text-align:center;">
+      <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">30s Highlight Saved to Short Videos</h3>
+      <div id="instantClipMetaText" style="font-size:11px;color:#6ee7b7;font-family:var(--font-mono);">Mastered -14 LUFS + Whisper AI Captions</div>
+      <div id="instantClipQrWrap" style="background:#ffffff;padding:8px;border-radius:8px;"></div>
+      <div style="font-size:11px;color:#94a3b8;">Scan with phone camera on same Wi-Fi to save &amp; post to TikTok</div>
+      <div style="display:flex;gap:8px;width:100%;justify-content:center;padding-top:4px;">
+        <a id="instantClipDownloadLink" href="/takes/latest_take_mastered.mp4?download=1" download="live_highlight_30s.mp4" class="btn-download" style="padding:7px 14px;">Download MP4</a>
+        <button id="closeInstantClipBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 14px;">Continue LIVE</button>
       </div>
+    </div>
+  </div>
+
+  <!-- POST-LIVE GMV & TELEMETRY SCORECARD MODAL -->
+  <div id="scorecardModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:136;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;width:min(460px,95vw);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Post-LIVE Session Scorecard</h3>
+        <button id="closeScorecardBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Close</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Duration</div><div id="scDurationVal" style="font-size:15px;font-weight:800;color:#f8fafc;margin-top:2px;">--</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Peak Viewers</div><div id="scPeakViewersVal" style="font-size:15px;font-weight:800;color:#25f4ee;margin-top:2px;">0</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Orders Gained</div><div id="scOrdersVal" style="font-size:15px;font-weight:800;color:#6ee7b7;margin-top:2px;">+0</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">GMV / Pace</div><div id="scGmvPaceVal" style="font-size:15px;font-weight:800;color:#fde68a;margin-top:2px;">$0</div></div>
+      </div>
+      <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="min-width:0;"><div style="font-size:10px;color:#94a3b8;">Top Pinned Product</div><div id="scTopPinVal" style="font-size:12px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">None</div></div>
+        <span id="scClipsVal" class="mono-readout" style="color:#7dd3fc;">0 Short Clips</span>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="copyScorecardBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#0284c7;">Copy Scorecard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WINDOW / SCREEN PICKER & WIRELESS PHONE MACRO CAM MODALS -->
+  <div id="screenPickerModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:137;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;width:min(620px,95vw);max-height:86vh;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:14px;font-weight:800;color:#f8fafc;margin:0;">Choose Screen or App Window (Camera 2)</h3>
+        <button id="closeScreenPickerBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Cancel</button>
+      </div>
+      <div id="screenPickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="mobileCamModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:138;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(380px,94vw);text-align:center;">
+      <h3 style="font-size:14px;font-weight:800;color:#f8fafc;margin:0;">Wireless Phone Macro Cam (Camera 2)</h3>
+      <div id="mobileCamQrWrap" style="background:#ffffff;padding:8px;border-radius:8px;"></div>
+      <div id="mobileCamUrlText" class="mono-readout" style="font-size:10.5px;color:#7dd3fc;"></div>
+      <div style="font-size:11px;color:#94a3b8;line-height:1.4;">Scan on the same Wi-Fi (or plug in Camo / DroidCam USB) to stream close-up product shots into Camera 2.</div>
+      <button id="closeMobileCamBtn" type="button" class="btn-secondary" style="padding:6px 14px;">Close</button>
     </div>
   </div>
 
@@ -2489,6 +2813,33 @@
         <button type="button" class="dock-tab-btn active" data-left-tab="camera">Camera</button>
         <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio &amp; Music</button>
         <button type="button" class="dock-tab-btn" data-left-tab="layers" id="leftTabLayersBtn">Layers</button>
+      </div>
+
+      <!-- EZ MODE QUICK SETUP CARD (Beginner-Friendly 1-Card Camera + Mic + Music) -->
+      <div class="deck-card ez-only" id="module-ez-setup">
+        <div class="card-title">
+          <span>Quick Setup</span>
+          <span class="mono-readout" style="color:#6ee7b7;">Studio Sound Auto</span>
+        </div>
+        <div class="grid-2" style="gap:6px;">
+          <div class="control-group">
+            <label class="control-label" for="ezQuickCamSelect">Camera</label>
+            <select id="ezQuickCamSelect"><option value="">Default Camera</option></select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="ezQuickMicSelect">Microphone</label>
+            <select id="ezQuickMicSelect"><option value="">Default Mic</option></select>
+          </div>
+        </div>
+        <div class="control-group" id="ezMusicControlWrap">
+          <label class="control-label" for="ezQuickMusicSelect">Background Music (Auto-Lowers When You Speak)</label>
+          <select id="ezQuickMusicSelect">
+            <option value="off" selected>Music Off</option>
+            <option value="upbeat_shop">Upbeat Shop Groove (Copyright-Safe)</option>
+            <option value="chill_lofi">Warm Studio Lounge (Copyright-Safe)</option>
+            <option value="hype_drop">Flash-Drop Pulse (Copyright-Safe)</option>
+          </select>
+        </div>
       </div>
 
       <div class="deck-card" id="module-audio" data-module-id="module-audio">
@@ -2858,9 +3209,9 @@
                 <input type="checkbox" id="dynamicZoomCheck" />
                 <span class="switch-pill"></span>
               </label>
-              <label class="studio-switch-row">
-                <span>Auto-trim silence</span>
-                <input type="checkbox" id="trimSilenceCheck" />
+              <label class="studio-switch-row" title="Automatically cuts mid-sentence breath and dead-air pauses longer than 0.4s">
+                <span>Auto Jump-Cut Pauses (&gt;0.4s)</span>
+                <input type="checkbox" id="trimSilenceCheck" checked />
                 <span class="switch-pill"></span>
               </label>
               <label class="studio-switch-row">
@@ -2931,35 +3282,69 @@
         </div>
       </div>
 
-      <!-- PERSISTENT IN-APP TIKTOK LIVE COMMENTS & BUYER Q&A BOX (Visible Across Left Dock in LIVE Mode) -->
+      <!-- PERSISTENT IN-APP TIKTOK LIVE COMMENTS & SHOP BAG HUB -->
       <div class="deck-card" id="module-live-chat" data-module-id="module-live-chat">
         <div class="card-title" style="cursor:default;">
-          <span>Live Comments</span>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <span id="liveChatCountBadge" class="mono-readout">0</span>
+          <div class="commerce-hub-tabs" role="tablist" aria-label="Live Commerce Hub">
+            <button type="button" class="commerce-tab-btn active" data-commerce-tab="comments">Comments (<span id="liveChatCountBadge">0</span>)</button>
+            <button type="button" class="commerce-tab-btn" data-commerce-tab="bag">Shop Bag (<span id="shopBagCountLabel">0</span>)</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" id="practiceSimBtn" class="seg-mini-btn adv-only" style="padding:2px 6px;font-size:9.5px;" title="Simulate live viewer questions, votes & Shop orders for rehearsal">Sim</button>
+            <button type="button" id="autoReplyToggleBtn" class="seg-mini-btn adv-only" style="padding:2px 6px;font-size:9.5px;" title="Configure automatic keyword replies (shipping, sizing)">Bot</button>
             <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 7px;font-size:9.8px;background:#fe2c55;border-color:#ff6b8b;color:#ffffff;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
-            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;" title="Expand Live Comments to full Left Dock height">Expand</button>
+            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn adv-only" style="padding:2px 7px;font-size:9.8px;" title="Expand Commerce Hub to full Left Dock height">Expand</button>
           </div>
         </div>
 
-        <div class="live-chat-filter-row" role="tablist" aria-label="Filter Live Comments">
-          <button type="button" class="live-chat-filter-btn active" data-chat-filter="all" id="chatFilterAllBtn">All</button>
-          <button type="button" class="live-chat-filter-btn" data-chat-filter="question" id="chatFilterQBtn">Questions</button>
-          <button type="button" class="live-chat-filter-btn" data-chat-filter="activity" id="chatFilterActBtn">Activity</button>
+        <!-- Keyword Auto-Reply Bot Drawer (Advanced Mode) -->
+        <div id="autoReplyDrawer" style="display:none;flex-direction:column;gap:5px;padding:7px 8px;background:#070b14;border:1px solid rgba(56,189,248,0.32);border-radius:7px;flex-shrink:0;">
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;color:#7dd3fc;">
+            <span>Keyword Auto-Reply Bot (45s Cooldown)</span>
+            <input type="checkbox" id="autoReplyMasterCheck" style="width:14px;height:14px;accent-color:#25f4ee;" />
+          </label>
+          <input id="arRuleShippingInput" type="text" placeholder="Shipping keyword reply..." style="font-size:10.5px;padding:4px 6px;" />
+          <input id="arRuleSizingInput" type="text" placeholder="Sizing / fit keyword reply..." style="font-size:10.5px;padding:4px 6px;" />
+          <button type="button" id="saveAutoReplyRulesBtn" class="seg-mini-btn" style="align-self:flex-end;padding:2px 8px;">Save Bot Rules</button>
         </div>
 
-        <div class="live-chat-feed-wrap">
-          <div id="liveChatFeedList" class="live-chat-feed-list">
-            <div class="live-chat-empty">Connect @handle or Open LIVE Manager to read comments, pin buyer Q&amp;A on stream, and reply without leaving Studio.</div>
+        <!-- Tab 1: Live Comments & Buyer Q&A -->
+        <div id="commerceCommentsPane" style="display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-height:0;">
+          <div class="live-chat-filter-row" role="tablist" aria-label="Filter Live Comments">
+            <button type="button" class="live-chat-filter-btn active" data-chat-filter="all" id="chatFilterAllBtn">All</button>
+            <button type="button" class="live-chat-filter-btn" data-chat-filter="question" id="chatFilterQBtn">Questions</button>
+            <button type="button" class="live-chat-filter-btn" data-chat-filter="activity" id="chatFilterActBtn">Activity</button>
           </div>
-          <button type="button" id="liveChatJumpBottomBtn" class="live-chat-jump-btn">New comments ↓</button>
+
+          <div class="live-chat-feed-wrap">
+            <div id="liveChatFeedList" class="live-chat-feed-list">
+              <div class="live-chat-empty">Connect @handle or Open LIVE Manager to read comments, pin buyer Q&amp;A on stream, and reply without leaving Studio.</div>
+            </div>
+            <button type="button" id="liveChatJumpBottomBtn" class="live-chat-jump-btn">New comments ↓</button>
+          </div>
+
+          <form id="liveChatReplyForm" class="live-chat-reply-form" autocomplete="off">
+            <input id="liveChatReplyInput" type="text" placeholder="Reply to chat or post Shop note..." style="font-size:11.2px;padding:6px 8px;" />
+            <button id="liveChatSendBtn" type="submit" class="btn-secondary" style="padding:0 11px;min-height:31px;font-size:11px;font-weight:700;border-color:rgba(37,244,238,0.48);color:#25f4ee;">Send</button>
+          </form>
+          <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#94a3b8;line-height:1.2;"></div>
         </div>
 
-        <form id="liveChatReplyForm" class="live-chat-reply-form" autocomplete="off">
-          <input id="liveChatReplyInput" type="text" placeholder="Reply to chat or post Shop note..." style="font-size:11.2px;padding:6px 8px;" />
-          <button id="liveChatSendBtn" type="submit" class="btn-secondary" style="padding:0 11px;min-height:31px;font-size:11px;font-weight:700;border-color:rgba(37,244,238,0.48);color:#25f4ee;">Send</button>
-        </form>
-        <div id="liveChatSendStatus" style="display:none;font-size:10px;color:#94a3b8;line-height:1.2;"></div>
+        <!-- Tab 2: In-App TikTok Shopping Bag (1-Click Pin / Unpin / Flash) -->
+        <div id="commerceShopBagPane" style="display:none;flex-direction:column;gap:6px;flex:1 1 0;min-height:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:10px;color:#94a3b8;">Click Pin to highlight item on stream &amp; LIVE Manager</span>
+            <button type="button" id="loadDemoBagBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;">Demo Bag</button>
+          </div>
+          <div id="shopBagList" class="live-chat-feed-list" style="background:#070a12;border:1px solid rgba(148,163,184,0.16);border-radius:8px;">
+            <div class="live-chat-empty">Open LIVE Manager to sync your Shopping Bag, or add products below.</div>
+          </div>
+          <form id="addLocalSkuForm" style="display:grid;grid-template-columns:1fr 68px auto;gap:4px;flex-shrink:0;" autocomplete="off">
+            <input id="addLocalSkuTitle" type="text" placeholder="Product name..." style="font-size:10.8px;padding:5px 7px;" />
+            <input id="addLocalSkuPrice" type="text" placeholder="$29.99" style="font-size:10.8px;padding:5px 6px;" />
+            <button type="submit" class="btn-secondary" style="padding:0 9px;min-height:29px;font-size:10.5px;">+ Add</button>
+          </form>
+        </div>
       </div>
 
     </aside>
@@ -2980,6 +3365,14 @@
         <div id="countdownOverlay" class="countdown-overlay">
           <span id="countdownNum">3</span>
         </div>
+      </div>
+
+      <!-- 4-SCENE INSTANT SNAPSHOT BAR (Advanced Mode in LIVE Stream: F1-F4 Hotkeys) -->
+      <div id="scenePresetBar" class="scene-preset-bar adv-only" role="toolbar" aria-label="Broadcast Scene Presets">
+        <button type="button" class="scene-slot-btn active" data-scene-slot="s1" title="F1 • Shift+Click to save current layout">S1: Host</button>
+        <button type="button" class="scene-slot-btn" data-scene-slot="s2" title="F2 • Shift+Click to save current layout">S2: Macro</button>
+        <button type="button" class="scene-slot-btn" data-scene-slot="s3" title="F3 • Shift+Click to save current layout">S3: Split Demo</button>
+        <button type="button" class="scene-slot-btn" data-scene-slot="s4" title="F4 • Toggle Be Right Back restock slate">S4: BRB Slate</button>
       </div>
 
       <!-- 9:16 Canvas Viewport -->
@@ -3291,14 +3684,15 @@
 
       <!-- LIVE STREAM BROADCAST TRANSPORT BAR -->
       <div id="liveStreamTransportDock" class="transport-dock director-only">
-        <button id="goLiveStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;">Go LIVE (RTMPS)</button>
+        <button id="goLiveStreamBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;">Go LIVE</button>
+        <div class="dock-divider adv-divider"></div>
+        <button type="button" class="btn-secondary" data-cam-layout="cam1" style="flex:0 0 auto;padding:6px 9px;">1: Host</button>
+        <button type="button" class="btn-secondary" data-cam-layout="cam2" style="flex:0 0 auto;padding:6px 9px;">2: Macro</button>
+        <button type="button" class="btn-secondary" data-cam-layout="split" style="flex:0 0 auto;padding:6px 9px;">Split</button>
+        <button type="button" class="btn-secondary" data-cam-layout="pip" style="flex:0 0 auto;padding:6px 9px;">PiP</button>
         <div class="dock-divider"></div>
-        <button type="button" class="btn-secondary" data-cam-layout="cam1" style="flex:0 0 auto;padding:6px 10px;">1: Host</button>
-        <button type="button" class="btn-secondary" data-cam-layout="cam2" style="flex:0 0 auto;padding:6px 10px;">2: Macro</button>
-        <button type="button" class="btn-secondary" data-cam-layout="split" style="flex:0 0 auto;padding:6px 10px;">Split</button>
-        <button type="button" class="btn-secondary" data-cam-layout="pip" style="flex:0 0 auto;padding:6px 10px;">PiP</button>
-        <div class="dock-divider"></div>
-        <button id="bottomLoopToggleBtn" type="button" class="btn-secondary" style="flex:0 0 auto;border-color:rgba(16,185,129,0.5);color:#6ee7b7;">Start 4m Loop</button>
+        <button id="clipLast30Btn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:6px 11px;border-color:rgba(56,189,248,0.52);color:#7dd3fc;font-weight:700;" title="Save last 30s as a -14 LUFS + Whisper captioned Short Video with Phone QR (Hotkey: C)">Clip Last 30s</button>
+        <button id="bottomLoopToggleBtn" type="button" class="btn-secondary" style="flex:0 0 auto;border-color:rgba(16,185,129,0.5);color:#6ee7b7;">4m Sales Guide</button>
       </div>
 
       <!-- SHORT VIDEO TRANSPORT & EXPORT DOCK -->
@@ -3321,8 +3715,12 @@
 
       <!-- TIKTOK LIVE & LIVE MANAGER REAL-TIME TELEMETRY SYNC CARD -->
       <div class="deck-card" id="module-live-sync">
+        <div id="liveSyncCollapsedBar">
+          <span id="liveSyncCollapsedText" class="mono-readout" style="color:#25f4ee;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">LIVE Connected</span>
+          <button type="button" id="liveSyncExpandEditBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;flex-shrink:0;">Edit</button>
+        </div>
         <div class="card-title">
-          <span>TikTok LIVE Data Sync</span>
+          <span>TikTok LIVE Link</span>
           <span id="liveSyncStatusBadge" class="mono-readout" style="color:#94a3b8;">Offline</span>
         </div>
 
@@ -3356,6 +3754,52 @@
             <span id="liveLoopActionCue" style="font-size:10px;color:#94a3b8;">Show physical proof in first 10 seconds</span>
           </div>
           <span id="liveLoopClock" class="mono-readout" style="font-size:13px;font-weight:800;color:#f8fafc;">04:00</span>
+        </div>
+      </div>
+
+      <!-- EZ MODE: 4 PLAIN-ENGLISH 1-CLICK DEAL BOOSTERS (Shown in EZ Mode Instead of 2x4 MIDI Matrix) -->
+      <div class="deck-card ez-only" id="module-ez-boosters">
+        <div class="card-title">
+          <span>1-Click Deal Boosters</span>
+          <span class="mono-readout">Tap to Show on Stream</span>
+        </div>
+
+        <div class="ez-booster-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">1. Highlight Active Product</span>
+            <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="spotlight" style="padding:2px 9px;font-size:10px;">Show</button>
+          </div>
+          <input id="ezSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+        </div>
+
+        <div class="ez-booster-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">2. Group Order Goal Bar</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span style="font-size:10px;color:#94a3b8;">Goal:</span>
+              <input id="ezGroupGoalInput" type="number" min="1" max="9999" value="25" style="width:50px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="group_deal" style="padding:2px 9px;font-size:10px;">Show</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ez-booster-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">3. Flash Deal Countdown</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <input id="ezFlashMinsInput" type="number" min="1" max="60" value="3" style="width:44px;font-size:10.5px;padding:2px 4px;text-align:center;" />
+              <span style="font-size:10px;color:#94a3b8;">min</span>
+              <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="flash_timer" style="padding:2px 9px;font-size:10px;">Show</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ez-booster-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">4. Point to Orange Shop Bag (5s)</span>
+            <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="cta_arrow" style="padding:2px 9px;font-size:10px;">Show</button>
+          </div>
+          <input id="ezCtaTextInput" type="text" value="TAP ORANGE SHOP BAG BELOW" style="font-size:10.5px;padding:4px 7px;" />
         </div>
       </div>
 
@@ -3643,7 +4087,17 @@
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="control-group" style="margin-bottom:2px;">
+          <select id="scriptBlueprintSelect" style="font-size:11px;padding:5px 7px;border-color:rgba(56,189,248,0.35);color:#bae6fd;">
+            <option value="" selected>Load 1-Click TikTok Shop Script Template...</option>
+            <option value="hook_30s">30s Problem → Physical Proof → Shop Bag</option>
+            <option value="compare_45s">45s Competitor Leak/Stress Comparison</option>
+            <option value="unbox_60s">60s 3-Reason Unbox &amp; US Guarantee</option>
+            <option value="live_4m_loop">4-Minute High-Conversion LIVE Loop Cues</option>
+          </select>
+        </div>
+
+        <div class="grid-2 adv-only">
           <div class="control-group">
             <label class="control-label" for="wpmSelect">Pacing</label>
             <select id="wpmSelect">
@@ -9357,15 +9811,19 @@
       const dockTabBtns = Array.from(document.querySelectorAll(".dock-tab-btn[data-left-tab]"));
       const leftTabLayersBtn = document.getElementById("leftTabLayersBtn");
 
+      const modEzSetup = document.getElementById("module-ez-setup");
+      const ezMusicControlWrap = document.getElementById("ezMusicControlWrap");
       const modCamera = document.getElementById("webcamSettingsCard");
       const modAudio = document.getElementById("module-audio");
       const modHook = document.getElementById("module-hook");
       const modLayers = document.getElementById("module-layers");
       const modLiveChat = document.getElementById("module-live-chat");
       const liveChatExpandBtn = document.getElementById("liveChatExpandBtn");
+      const scenePresetBar = document.getElementById("scenePresetBar");
 
       const modLiveSync = document.getElementById("module-live-sync");
       const modLiveLoop = document.getElementById("module-live-loop");
+      const modEzBoosters = document.getElementById("module-ez-boosters");
       const modLiveWidgets = document.getElementById("module-live-widgets");
       const modTakes = document.getElementById("module-takes");
       const modScript = document.getElementById("module-script");
@@ -9373,14 +9831,14 @@
       const liveTransport = document.getElementById("liveStreamTransportDock");
       const videoTransport = document.getElementById("shortVideoTransportDock");
 
-      // Ensure Left Dock cards stay docked cleanly inside leftDock in deterministic order
+      // Ensure Left & Right Dock cards stay docked cleanly in deterministic order
       if (leftDock) {
-        [modCamera, modAudio, modLayers, modHook, modLiveChat].forEach((m) => {
+        [modEzSetup, modCamera, modAudio, modLayers, modHook, modLiveChat].forEach((m) => {
           if (m && m.parentElement !== leftDock) leftDock.appendChild(m);
         });
       }
       if (rightDock) {
-        [modLiveSync, modLiveLoop, modLiveWidgets, modTakes, modScript].forEach((m) => {
+        [modLiveSync, modLiveLoop, modEzBoosters, modLiveWidgets, modTakes, modScript].forEach((m) => {
           if (m && m.parentElement !== rightDock) rightDock.appendChild(m);
         });
       }
@@ -9392,6 +9850,12 @@
 
         if (leftTabLayersBtn) {
           leftTabLayersBtn.textContent = isLive ? "Layers" : "Captions";
+        }
+        if (ezMusicControlWrap) {
+          ezMusicControlWrap.style.display = isLive ? "flex" : "none";
+        }
+        if (scenePresetBar) {
+          scenePresetBar.classList.toggle("ws-hidden", !isLive);
         }
 
         const hideSetupForFullChat = isLive && leftChatMaximized;
@@ -9408,6 +9872,7 @@
 
         if (modLiveSync) modLiveSync.classList.toggle("ws-hidden", !isLive);
         if (modLiveLoop) modLiveLoop.classList.toggle("ws-hidden", !isLive);
+        if (modEzBoosters) modEzBoosters.classList.toggle("ws-hidden", !isLive);
         if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
         if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
         if (modScript) modScript.classList.remove("ws-hidden");
@@ -9520,14 +9985,24 @@
         btn.addEventListener("click", () => setMultiCamLayout(btn.getAttribute("data-cam-layout") || "cam1"));
       });
 
+      window.xlAttachCustomCam2Stream = async function (customStream) {
+        if (streamCam2) {
+          try { streamCam2.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        }
+        streamCam2 = customStream;
+        rawVideo2.srcObject = customStream;
+        await rawVideo2.play().catch(() => {});
+      };
+
       if (cam2Select) {
         cam2Select.addEventListener("change", async () => {
+          const devId = cam2Select.value;
+          if (devId === "__screen_share__" || devId === "__phone_qr__") return;
           if (streamCam2) {
             try { streamCam2.getTracks().forEach((t) => t.stop()); } catch (e) {}
             streamCam2 = null;
             rawVideo2.srcObject = null;
           }
-          const devId = cam2Select.value;
           if (!devId) {
             setMultiCamLayout("cam1");
             return;
@@ -11759,6 +12234,7 @@
 
       async function stopDirectLiveStream() {
         isLiveBroadcasting = false;
+        window.__xlV3IsLiveActive = false;
         if (liveStatusPollTimer) {
           clearInterval(liveStatusPollTimer);
           liveStatusPollTimer = null;
@@ -11767,21 +12243,31 @@
           try { liveStreamRecorder.stop(); } catch (e) {}
         }
         liveStreamRecorder = null;
+        let stopData = null;
         try {
-          await fetch(`${baseHost}/live-stream/stop`, { method: "POST" });
+          const sr = await fetch(`${baseHost}/live-stream/stop`, { method: "POST" });
+          stopData = await sr.json();
         } catch (e) {}
         if (tallyBox) tallyBox.classList.remove("recording");
         if (goLiveStreamBtn) {
-          goLiveStreamBtn.textContent = "Go LIVE (RTMPS)";
+          goLiveStreamBtn.textContent = "Go LIVE";
           goLiveStreamBtn.style.background = "";
         }
         if (statusPrompt) statusPrompt.textContent = "Stream Ended • Ready";
+        if (stopData && stopData.scorecard && typeof window.showPostLiveScorecardModal === "function") {
+          window.showPostLiveScorecardModal(stopData.scorecard);
+        }
       }
 
       async function startDirectLiveStream() {
         const rtmpsUrl = rtmpsUrlInput ? rtmpsUrlInput.value.trim() : "";
         const streamKey = rtmpsKeyInput ? rtmpsKeyInput.value.trim() : "";
         const bitrateKbps = streamBitrateSelect ? Number(streamBitrateSelect.value) || 4200 : 4200;
+        const probed = window.__xlProbedStreamProfile || {};
+        const width = bitrateKbps <= 2500 ? 720 : (probed.width || 1080);
+        const height = width === 720 ? 1280 : 1920;
+        const fps = bitrateKbps <= 1600 ? 24 : 30;
+        const denoise = Boolean(bitrateKbps <= 1600 || probed.denoise);
         const recordLocalBackup = Boolean(recordStreamBackupCheck && recordStreamBackupCheck.checked);
 
         if (!rtmpsUrl || !/^rtmps?:\/\//i.test(rtmpsUrl)) {
@@ -11809,14 +12295,14 @@
           const res = await fetch(`${baseHost}/live-stream/start`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ rtmpsUrl, streamKey, bitrateKbps, recordLocalBackup })
+            body: JSON.stringify({ rtmpsUrl, streamKey, bitrateKbps, width, height, fps, denoise, recordLocalBackup })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) {
             throw new Error((data && data.error) || "Unable to start RTMPS encoder.");
           }
 
-          const pubStream = camCanvas.captureStream(30);
+          const pubStream = camCanvas.captureStream(fps);
           window.xlActiveCanvasVideoTrack = pubStream.getVideoTracks()[0] || null;
           if (window.xlLiveBroadcastDest && window.xlLiveBroadcastDest.stream.getAudioTracks().length > 0) {
             window.xlLiveBroadcastDest.stream.getAudioTracks().forEach((t) => pubStream.addTrack(t));
@@ -11825,8 +12311,8 @@
           }
 
           const mimeCandidates = [
-            "video/webm;codecs=h264,opus",
             "video/webm;codecs=vp8,opus",
+            "video/webm;codecs=h264,opus",
             "video/webm"
           ];
           const chosenMime =
@@ -11836,18 +12322,23 @@
           liveStreamRecorder = new MediaRecorder(
             pubStream,
             chosenMime
-              ? { mimeType: chosenMime, videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 160000 }
-              : { videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 160000 }
+              ? { mimeType: chosenMime, videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 128000 }
+              : { videoBitsPerSecond: bitrateKbps * 1000, audioBitsPerSecond: 128000 }
           );
 
+          // Strict FIFO Sequential Chunk Queue (Prevents out-of-order WebM cluster corruption!)
+          let chunkUploadChain = Promise.resolve();
           liveStreamRecorder.ondataavailable = (ev) => {
             if (!isLiveBroadcasting || !ev.data || ev.data.size === 0) return;
-            ev.data.arrayBuffer().then((buf) => {
-              fetch(`${baseHost}/live-stream/chunk`, { method: "POST", body: buf }).catch(() => {});
-            });
+            const blob = ev.data;
+            chunkUploadChain = chunkUploadChain
+              .then(() => blob.arrayBuffer())
+              .then((buf) => fetch(`${baseHost}/live-stream/chunk`, { method: "POST", body: buf }))
+              .catch(() => {});
           };
 
           isLiveBroadcasting = true;
+          window.__xlV3IsLiveActive = true;
           liveStreamRecorder.start(250);
           closeGoLiveModal();
 
@@ -11856,7 +12347,7 @@
             goLiveStreamBtn.textContent = "End LIVE Stream";
             goLiveStreamBtn.style.background = "#be123c";
           }
-          if (statusPrompt) statusPrompt.textContent = `LIVE • Connecting (${data.encoder || "H.264"})`;
+          if (statusPrompt) statusPrompt.textContent = `LIVE • ${data.tierBadge || "1080p HD"} (${data.encoder || "H.264"})`;
           startVoiceFollow();
 
           liveStatusPollTimer = setInterval(async () => {
@@ -11874,7 +12365,11 @@
               const upS = String((sj.uptimeSec || 0) % 60).padStart(2, "0");
               if (timerDisplay) timerDisplay.textContent = `${upM}:${upS} • LIVE`;
               if (statusPrompt) {
-                statusPrompt.textContent = `LIVE • ${sj.kbps || bitrateKbps} kbps • ${sj.fps || 30} fps`;
+                if (sj.reconnecting) {
+                  statusPrompt.textContent = `Shield Reconnecting (#${sj.reconnectCount || 1}) • Local 1080p Safe`;
+                } else {
+                  statusPrompt.textContent = `LIVE • ${sj.kbps || bitrateKbps} kbps • ${sj.fps || fps} fps`;
+                }
               }
             } catch (e) {}
           }, 1500);
@@ -11886,7 +12381,7 @@
         } finally {
           if (confirmStartStreamBtn) {
             confirmStartStreamBtn.disabled = false;
-            confirmStartStreamBtn.textContent = "Start Stream";
+            confirmStartStreamBtn.textContent = "Start Direct Stream";
           }
         }
       }
@@ -11946,5 +12441,6 @@
     updateTimerUI(0);
     connectCameraAndMic().catch(() => {});
   </script>
+  <script src="/public/js/v3-studio-upgrade.js"></script>
 </body>
 </html>

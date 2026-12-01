@@ -75,6 +75,9 @@ function execFfmpegWithCpuFallback(buildArgsFn, opts, cb) {
 
 const { EPISODES, buildKaraokePhrases } = require('./illustration_episodes.js');
 const { renderIllustrationMp4 } = require('./render_illustration_video.js');
+const { runPreLiveNetworkProbe, buildAdaptiveStreamEncoderArgs } = require('./lib/network-shield.js');
+const { DEFAULT_AUTO_REPLY_RULES, evaluateAutoReplyRules } = require('./lib/tiktok-dom-bridge.js');
+const { LiveSessionScorecardTracker } = require('./lib/live-ring-buffer.js');
 
 fs.mkdirSync(scratchDir, { recursive: true });
 const scratchFontsDir = path.join(scratchDir, 'fonts');
@@ -260,6 +263,17 @@ let liveStreamSession = {
   proc: null,
   backupStream: null,
   backupWebmPath: null,
+  shouldStream: false,
+  targetUrl: '',
+  streamOpts: null,
+  webmInitHeader: null,
+  awaitingClusterSync: false,
+  reconnectCount: 0,
+  reconnecting: false,
+  reconnectTimer: null,
+  congested: false,
+  backpressureHits: 0,
+  tierBadge: '1080p HD',
   startedAt: 0,
   fps: 0,
   kbps: 0,
@@ -269,6 +283,153 @@ let liveStreamSession = {
   recordLocalBackup: false,
   lastError: null
 };
+
+const scorecardTracker = new LiveSessionScorecardTracker(scratchDir);
+const sseClients = new Set();
+let latestMobileCamJpeg = null;
+let latestMobileCamTs = 0;
+
+function broadcastSseEvent(eventName, dataObj) {
+  if (sseClients.size === 0) return;
+  const payload = `event: ${eventName}\ndata: ${JSON.stringify(dataObj)}\n\n`;
+  for (const resClient of sseClients) {
+    try {
+      resClient.write(payload);
+    } catch (e) {
+      sseClients.delete(resClient);
+    }
+  }
+}
+
+function findWebmClusterOffset(buf) {
+  if (!buf || buf.length < 16) return -1;
+  // Matroska Cluster Element ID = 0x1F 0x43 0xB6 0x75
+  for (let i = 0; i <= buf.length - 4; i++) {
+    if (buf[i] === 0x1f && buf[i + 1] === 0x43 && buf[i + 2] === 0xb6 && buf[i + 3] === 0x75) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function spawnResilientRtmpsProcess() {
+  if (!liveStreamSession.shouldStream || !liveStreamSession.targetUrl) return null;
+  const opts = liveStreamSession.streamOpts || {};
+  const { vfChain, encArgs, usedEncoder } = buildAdaptiveStreamEncoderArgs({
+    hwEncoder: HW_H264_ENCODER,
+    bitrateKbps: opts.bitrateKbps || 4200,
+    fps: opts.fps || 30,
+    width: opts.width || 1080,
+    height: opts.height || 1920,
+    denoise: Boolean(opts.denoise),
+    forceCpu: Boolean(opts.forceCpu)
+  });
+
+  const ffArgs = [
+    '-hide_banner',
+    '-loglevel', 'info',
+    '-fflags', '+genpts+nobuffer',
+    '-flags', 'low_delay',
+    '-f', 'webm',
+    '-i', 'pipe:0',
+    '-vf', vfChain,
+    ...encArgs,
+    '-c:a', 'aac',
+    '-b:a', '128k', // Audio-first rock-solid 128k CBR
+    '-ar', '48000',
+    '-ac', '2',
+    '-flvflags', 'no_duration_filesize',
+    '-f', 'flv',
+    liveStreamSession.targetUrl
+  ];
+
+  const proc = spawn(ffmpegBin, ffArgs, {
+    cwd: scratchDir,
+    windowsHide: true,
+    stdio: ['pipe', 'ignore', 'pipe']
+  });
+
+  liveStreamSession.proc = proc;
+  liveStreamSession.streaming = true;
+  liveStreamSession.reconnecting = false;
+  liveStreamSession.encoder = usedEncoder;
+  proc.stdin.on('error', () => {});
+
+  // If reconnecting mid-stream, immediately prime FFmpeg with the saved WebM EBML + Tracks header!
+  if (liveStreamSession.webmInitHeader && liveStreamSession.reconnectCount > 0) {
+    try {
+      proc.stdin.write(liveStreamSession.webmInitHeader);
+      liveStreamSession.awaitingClusterSync = true;
+    } catch (e) {}
+  }
+
+  let errTail = '';
+  let slowSpeedTicks = 0;
+  proc.stderr.on('data', (buf) => {
+    const line = buf.toString('utf8');
+    errTail = (errTail + line).slice(-1200);
+    const fpsM = line.match(/fps=\s*([\d.]+)/);
+    const brM = line.match(/bitrate=\s*([\d.]+)kbits\/s/);
+    const spM = line.match(/speed=\s*([\d.]+)x/);
+    const drM = line.match(/drop=\s*(\d+)/);
+    if (fpsM) liveStreamSession.fps = Math.round(Number(fpsM[1]) || 0);
+    if (brM) liveStreamSession.kbps = Math.round(Number(brM[1]) || 0);
+    if (spM) {
+      const spVal = parseFloat(spM[1]) || 1.0;
+      liveStreamSession.speed = `${spVal.toFixed(2)}x`;
+      if (spVal < 0.94) slowSpeedTicks += 1;
+      else slowSpeedTicks = Math.max(0, slowSpeedTicks - 1);
+      const nextCongested = slowSpeedTicks >= 2 || liveStreamSession.backpressureHits >= 3;
+      if (nextCongested !== liveStreamSession.congested) {
+        liveStreamSession.congested = nextCongested;
+        broadcastSseEvent('network_shield', {
+          congested: nextCongested,
+          speed: liveStreamSession.speed,
+          kbps: liveStreamSession.kbps
+        });
+      }
+    }
+    if (drM) liveStreamSession.droppedFrames = Number(drM[1]) || 0;
+  });
+
+  proc.on('close', (code) => {
+    if (liveStreamSession.proc !== proc) return;
+    liveStreamSession.proc = null;
+
+    // Smart Network Shield: Auto-reconnect within TikTok's 60s grace window if stream was not manually stopped!
+    if (liveStreamSession.shouldStream && liveStreamSession.reconnectCount < 8) {
+      liveStreamSession.reconnectCount += 1;
+      liveStreamSession.reconnecting = true;
+      scorecardTracker.recordReconnect();
+      const delayMs = Math.min(5000, 800 * Math.pow(1.6, liveStreamSession.reconnectCount - 1));
+      broadcastSseEvent('stream_status', {
+        streaming: true,
+        reconnecting: true,
+        reconnectCount: liveStreamSession.reconnectCount
+      });
+      liveStreamSession.reconnectTimer = setTimeout(() => {
+        if (liveStreamSession.shouldStream) {
+          spawnResilientRtmpsProcess();
+        }
+      }, delayMs);
+      return;
+    }
+
+    liveStreamSession.streaming = false;
+    liveStreamSession.reconnecting = false;
+    if (code && code !== 0 && code !== 255) {
+      const cleanErr = errTail
+        .replace(/rtmps?:\/\/[^\s"']+/gi, 'rtmps://[redacted]')
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .slice(-2)
+        .join(' • ');
+      liveStreamSession.lastError = cleanErr || `Stream disconnected (code ${code})`;
+    }
+  });
+
+  return proc;
+}
 
 function buildLiveStreamEncoderArgs(bitrateKbps = 4200, forceCpu = false) {
   const kbps = Math.max(1500, Math.min(8500, Number(bitrateKbps) || 4200));
@@ -319,6 +480,12 @@ function buildLiveStreamEncoderArgs(bitrateKbps = 4200, forceCpu = false) {
 }
 
 function stopLiveStreamInternal(cb) {
+  liveStreamSession.shouldStream = false;
+  liveStreamSession.reconnecting = false;
+  if (liveStreamSession.reconnectTimer) {
+    clearTimeout(liveStreamSession.reconnectTimer);
+    liveStreamSession.reconnectTimer = null;
+  }
   const proc = liveStreamSession.proc;
   const bStream = liveStreamSession.backupStream;
   const bWebm = liveStreamSession.backupWebmPath;
@@ -328,6 +495,8 @@ function stopLiveStreamInternal(cb) {
   liveStreamSession.proc = null;
   liveStreamSession.backupStream = null;
   liveStreamSession.backupWebmPath = null;
+  liveStreamSession.webmInitHeader = null;
+  liveStreamSession.awaitingClusterSync = false;
 
   if (bStream) {
     try { bStream.end(); } catch (e) {}
@@ -1492,8 +1661,8 @@ function buildCalibratedProfileFromTelemetry(ffStats, clientHint = {}) {
 function analyzeSilenceAndDuration(filePath, cb, coldOpenTrim = true) {
   execFile(
     ffmpegBin,
-    ['-i', filePath, '-af', 'dynaudnorm=f=150:g=11:m=20,silencedetect=noise=-36dB:d=0.45', '-f', 'null', '-'],
-    { cwd: scratchDir, timeout: 30000 },
+    ['-i', filePath, '-af', 'dynaudnorm=f=150:g=11:m=20,silencedetect=noise=-34dB:d=0.38', '-f', 'null', '-'],
+    { cwd: scratchDir, timeout: 30000, windowsHide: true },
     (err, stdout, stderr) => {
       const log = (stdout || '') + '\n' + (stderr || '');
       let duration = 0;
@@ -1543,14 +1712,14 @@ function analyzeSilenceAndDuration(filePath, cb, coldOpenTrim = true) {
       const merged = [];
       for (const seg of speechSegments) {
         const isFirstSeg = merged.length === 0;
-      const leadPad = (isFirstSeg && coldOpenTrim) ? 0.04 : 0.12;
-      const paddedStart = Math.max(0, seg.start - leadPad);
-        const paddedEnd = Math.min(duration, seg.end + 0.35);
+        const leadPad = (isFirstSeg && coldOpenTrim) ? 0.04 : 0.06;
+        const paddedStart = Math.max(0, seg.start - leadPad);
+        const paddedEnd = Math.min(duration, seg.end + 0.09);
         if (merged.length === 0) {
           merged.push({ start: paddedStart, end: paddedEnd });
         } else {
           const prev = merged[merged.length - 1];
-          if (paddedStart - prev.end < 0.40) {
+          if (paddedStart - prev.end < 0.14) {
             prev.end = Math.max(prev.end, paddedEnd);
           } else {
             merged.push({ start: paddedStart, end: paddedEnd });
@@ -3921,13 +4090,186 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 404, { ok: false, error: 'Layer not found' });
   }
 
-  // Direct RTMPS Live Broadcaster Endpoints (GPU NVENC / AMF / QSV / libx264 -> TikTok LIVE)
+  // Serve modular v3 frontend assets (/public/js/*, /public/mobile-cam.html)
+  if (req.method === 'GET' && cleanUrl.startsWith('/public/')) {
+    req.resume();
+    const rel = cleanUrl.replace(/^\/public\//, '').replace(/\.\./g, '');
+    const full = path.join(__dirname, 'public', rel);
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      const ext = path.extname(full).toLowerCase();
+      const mime = ext === '.js' ? 'application/javascript; charset=utf-8'
+        : ext === '.css' ? 'text/css; charset=utf-8'
+        : ext === '.html' ? 'text/html; charset=utf-8'
+        : 'application/octet-stream';
+      const data = fs.readFileSync(full);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': data.length,
+        'Cache-Control': 'no-store',
+        'Connection': 'close'
+      });
+      res.end(data);
+      return;
+    }
+    return sendJson(res, 404, { ok: false, error: 'Asset not found' });
+  }
+
+  // Real-Time Server-Sent Events (SSE) Push Channel (<100ms UI Sync)
+  if (req.method === 'GET' && cleanUrl === '/events/stream') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, latestSeq: liveTelemetryChatSeq })}\n\n`);
+    sseClients.add(res);
+    req.on('close', () => sseClients.delete(res));
+    return;
+  }
+
+  // Pre-LIVE 2.5s Upload & Jitter Speed Probe (Smart Network Shield)
+  if (req.method === 'POST' && cleanUrl === '/network/speed-check') {
+    req.resume();
+    runPreLiveNetworkProbe()
+      .then((report) => sendJson(res, 200, report))
+      .catch((e) => sendJson(res, 200, {
+        ok: true,
+        online: true,
+        uploadMbps: 4.5,
+        pingMs: 24,
+        jitterMs: 8,
+        profile: {
+          tier: 'crisp_720p',
+          width: 720,
+          height: 1280,
+          fps: 30,
+          bitrateKbps: 2200,
+          denoise: false,
+          badge: '720p Crisp Shield • 2.2 Mbps',
+          ezSummary: 'Auto-set to 720p Crisp Shield',
+          warn: false
+        }
+      }));
+    return;
+  }
+
+  // Keyless WebRTC Virtual Camera Signaling Relay (Studio -> TikTok LIVE Manager Preload)
+  if (req.method === 'POST' && cleanUrl === '/vcam/signal-to-mgr') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const sent = Boolean(
+          global.xlLiveManagerController &&
+          typeof global.xlLiveManagerController.sendVcamSignal === 'function' &&
+          global.xlLiveManagerController.sendVcamSignal(payload)
+        );
+        return sendJson(res, 200, { ok: true, sent });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // Desktop Window & Screen Capture Picker Endpoints
+  if (req.method === 'GET' && cleanUrl === '/capture-sources') {
+    req.resume();
+    if (global.xlDesktopSourcesController && typeof global.xlDesktopSourcesController.listSources === 'function') {
+      global.xlDesktopSourcesController.listSources().then((sources) => {
+        sendJson(res, 200, { ok: true, sources });
+      });
+    } else {
+      sendJson(res, 200, { ok: true, sources: [] });
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/select-capture-source') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (global.xlDesktopSourcesController && typeof global.xlDesktopSourcesController.setPreferredSource === 'function') {
+          const st = global.xlDesktopSourcesController.setPreferredSource(body.id || '');
+          return sendJson(res, 200, st);
+        }
+        return sendJson(res, 200, { ok: true });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // Wireless Phone Macro Camera (Camera 2 Wi-Fi QR Receiver)
+  if (req.method === 'GET' && cleanUrl === '/mobile-cam') {
+    req.resume();
+    const mHtml = path.join(__dirname, 'public', 'mobile-cam.html');
+    if (fs.existsSync(mHtml)) {
+      const data = fs.readFileSync(mHtml);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': data.length, 'Cache-Control': 'no-store' });
+      res.end(data);
+      return;
+    }
+    return sendJson(res, 404, { ok: false });
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/mobile-cam/qr') {
+    req.resume();
+    const lanUrl = `http://${getLanIp()}:${STUDIO_LISTEN_PORT}/mobile-cam`;
+    return sendJson(res, 200, {
+      ok: true,
+      url: lanUrl,
+      qrSvg: generateQrSvg(lanUrl)
+    });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/mobile-cam/frame') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const buf = Buffer.concat(chunks);
+      if (buf && buf.length > 128) {
+        latestMobileCamJpeg = buf;
+        latestMobileCamTs = Date.now();
+      }
+      return sendJson(res, 200, { ok: true });
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/mobile-cam/latest') {
+    req.resume();
+    if (latestMobileCamJpeg && Date.now() - latestMobileCamTs < 15000) {
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Content-Length': latestMobileCamJpeg.length,
+        'Cache-Control': 'no-store',
+        'Connection': 'close'
+      });
+      res.end(latestMobileCamJpeg);
+      return;
+    }
+    res.writeHead(204, { 'Connection': 'close' });
+    res.end();
+    return;
+  }
+
+  // Direct RTMPS Live Broadcaster + Smart Network Shield + Instant 30s Highlight Clipper
   if (req.method === 'GET' && cleanUrl === '/live-stream/status') {
     req.resume();
     return sendJson(res, 200, {
       ok: true,
-      streaming: liveStreamSession.streaming,
-      uptimeSec: liveStreamSession.streaming ? Math.floor((Date.now() - liveStreamSession.startedAt) / 1000) : 0,
+      streaming: liveStreamSession.streaming || liveStreamSession.reconnecting,
+      reconnecting: Boolean(liveStreamSession.reconnecting),
+      reconnectCount: liveStreamSession.reconnectCount || 0,
+      congested: Boolean(liveStreamSession.congested),
+      tierBadge: liveStreamSession.tierBadge || '1080p HD',
+      uptimeSec: liveStreamSession.startedAt ? Math.floor((Date.now() - liveStreamSession.startedAt) / 1000) : 0,
       fps: liveStreamSession.fps,
       kbps: liveStreamSession.kbps,
       speed: liveStreamSession.speed,
@@ -3953,35 +4295,14 @@ const server = http.createServer((req, res) => {
           ? `${rawUrl.replace(/\/+$/, '')}/${rawKey.replace(/^\/+/, '')}`
           : rawUrl;
         const bitrateKbps = Number(body.bitrateKbps) || 4200;
+        const fps = Number(body.fps) || 30;
+        const width = Number(body.width) || (bitrateKbps < 2500 ? 720 : 1080);
+        const height = Number(body.height) || (width === 720 ? 1280 : 1920);
+        const denoise = Boolean(body.denoise || bitrateKbps < 1800);
         const recordBackup = Boolean(body.recordLocalBackup);
         const forceCpu = Boolean(body.forceCpu);
 
         stopLiveStreamInternal(() => {
-          const encArgs = buildLiveStreamEncoderArgs(bitrateKbps, forceCpu);
-          const usedEnc = encArgs[1] || 'libx264';
-          const ffArgs = [
-            '-hide_banner',
-            '-loglevel', 'info',
-            '-fflags', '+genpts+nobuffer',
-            '-f', 'webm',
-            '-i', 'pipe:0',
-            '-vf', 'scale=1080:1920:flags=lanczos,fps=30',
-            ...encArgs,
-            '-c:a', 'aac',
-            '-b:a', '160k',
-            '-ar', '48000',
-            '-ac', '2',
-            '-flvflags', 'no_duration_filesize',
-            '-f', 'flv',
-            targetUrl
-          ];
-
-          const proc = spawn(ffmpegBin, ffArgs, {
-            cwd: scratchDir,
-            windowsHide: true,
-            stdio: ['pipe', 'ignore', 'pipe']
-          });
-
           let backupWebmPath = null;
           let backupStream = null;
           if (recordBackup) {
@@ -3991,58 +4312,37 @@ const server = http.createServer((req, res) => {
             } catch (e) {}
           }
 
-          liveStreamSession = {
-            streaming: true,
-            proc,
+          Object.assign(liveStreamSession, {
+            shouldStream: true,
+            targetUrl,
+            streamOpts: { bitrateKbps, fps, width, height, denoise, forceCpu },
+            webmInitHeader: null,
+            awaitingClusterSync: false,
+            reconnectCount: 0,
+            reconnecting: false,
+            congested: false,
+            backpressureHits: 0,
+            tierBadge: `${width === 720 ? '720p' : '1080p'}${fps === 24 ? '24' : ''} • ${(bitrateKbps / 1000).toFixed(1)}M`,
             backupStream,
             backupWebmPath,
             startedAt: Date.now(),
-            fps: 30,
+            fps,
             kbps: bitrateKbps,
             speed: '1.0x',
             droppedFrames: 0,
-            encoder: usedEnc,
             recordLocalBackup: recordBackup,
             lastError: null
-          };
-
-          proc.stdin.on('error', () => {});
-
-          let errTail = '';
-          proc.stderr.on('data', (buf) => {
-            const line = buf.toString('utf8');
-            errTail = (errTail + line).slice(-1200);
-            const fpsM = line.match(/fps=\s*([\d.]+)/);
-            const brM = line.match(/bitrate=\s*([\d.]+)kbits\/s/);
-            const spM = line.match(/speed=\s*([\d.]+x)/);
-            const drM = line.match(/drop=\s*(\d+)/);
-            if (fpsM) liveStreamSession.fps = Math.round(Number(fpsM[1]) || 0);
-            if (brM) liveStreamSession.kbps = Math.round(Number(brM[1]) || 0);
-            if (spM) liveStreamSession.speed = spM[1];
-            if (drM) liveStreamSession.droppedFrames = Number(drM[1]) || 0;
           });
 
-          proc.on('close', (code) => {
-            if (liveStreamSession.proc === proc) {
-              liveStreamSession.streaming = false;
-              liveStreamSession.proc = null;
-              if (code && code !== 0 && code !== 255) {
-                const cleanErr = errTail
-                  .replace(/rtmps?:\/\/[^\s"']+/gi, 'rtmps://[redacted]')
-                  .split(/\r?\n/)
-                  .filter(Boolean)
-                  .slice(-2)
-                  .join(' • ');
-                liveStreamSession.lastError = cleanErr || `Stream disconnected (code ${code})`;
-              }
-            }
-          });
+          scorecardTracker.start('rtmps', liveTelemetryState);
+          spawnResilientRtmpsProcess();
 
           return sendJson(res, 200, {
             ok: true,
             streaming: true,
-            encoder: usedEnc,
-            bitrateKbps
+            encoder: liveStreamSession.encoder,
+            bitrateKbps,
+            tierBadge: liveStreamSession.tierBadge
           });
         });
       } catch (e) {
@@ -4057,24 +4357,173 @@ const server = http.createServer((req, res) => {
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
       const buf = Buffer.concat(chunks);
-      if (liveStreamSession.streaming && liveStreamSession.proc && liveStreamSession.proc.stdin && !liveStreamSession.proc.stdin.destroyed) {
-        try {
-          liveStreamSession.proc.stdin.write(buf);
-        } catch (e) {}
-        if (liveStreamSession.backupStream) {
-          try { liveStreamSession.backupStream.write(buf); } catch (e) {}
+      if (!buf || buf.length === 0) return sendJson(res, 200, { ok: true });
+
+      // Capture EBML + Tracks init header from first WebM chunk so mid-stream auto-reconnects never fail!
+      if (!liveStreamSession.webmInitHeader && buf[0] === 0x1a && buf[1] === 0x45) {
+        const clIdx = findWebmClusterOffset(buf);
+        if (clIdx > 0) {
+          liveStreamSession.webmInitHeader = Buffer.from(buf.subarray(0, clIdx));
         }
-        return sendJson(res, 200, { ok: true });
       }
-      return sendJson(res, 200, { ok: false, streaming: false });
+
+      // Always keep local backup recording continuous even while upstream RTMPS is reconnecting!
+      if (liveStreamSession.backupStream) {
+        try { liveStreamSession.backupStream.write(buf); } catch (e) {}
+      }
+
+      if (liveStreamSession.proc && liveStreamSession.proc.stdin && !liveStreamSession.proc.stdin.destroyed) {
+        let toWrite = buf;
+        if (liveStreamSession.awaitingClusterSync) {
+          const clIdx = findWebmClusterOffset(buf);
+          if (clIdx === -1) {
+            return sendJson(res, 200, { ok: true, syncing: true });
+          }
+          toWrite = buf.subarray(clIdx);
+          liveStreamSession.awaitingClusterSync = false;
+        }
+        try {
+          const okWrite = liveStreamSession.proc.stdin.write(toWrite);
+          if (!okWrite) {
+            liveStreamSession.backpressureHits = Math.min(10, (liveStreamSession.backpressureHits || 0) + 1);
+          } else {
+            liveStreamSession.backpressureHits = Math.max(0, (liveStreamSession.backpressureHits || 0) - 1);
+          }
+        } catch (e) {}
+        return sendJson(res, 200, {
+          ok: true,
+          congested: Boolean(liveStreamSession.congested || liveStreamSession.backpressureHits >= 3)
+        });
+      }
+
+      return sendJson(res, 200, {
+        ok: liveStreamSession.shouldStream,
+        streaming: liveStreamSession.shouldStream,
+        reconnecting: Boolean(liveStreamSession.reconnecting)
+      });
     });
     return;
   }
 
   if (req.method === 'POST' && cleanUrl === '/live-stream/stop') {
     req.resume();
+    const scorecard = scorecardTracker.active ? scorecardTracker.finish(liveTelemetryState) : scorecardTracker.lastScorecard;
     stopLiveStreamInternal((vaultFile) => {
-      return sendJson(res, 200, { ok: true, streaming: false, vaultFile });
+      return sendJson(res, 200, { ok: true, streaming: false, vaultFile, scorecard });
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/live-stream/scorecard') {
+    req.resume();
+    return sendJson(res, 200, { ok: true, scorecard: scorecardTracker.lastScorecard });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/session-start') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let mode = 'keyless_vcam';
+      try {
+        const b = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (b.mode) mode = String(b.mode);
+      } catch (e) {}
+      scorecardTracker.start(mode, liveTelemetryState);
+      return sendJson(res, 200, { ok: true });
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/session-stop') {
+    req.resume();
+    const scorecard = scorecardTracker.finish(liveTelemetryState);
+    return sendJson(res, 200, { ok: true, scorecard });
+  }
+
+  // Instant "Clip Last 30s -> Captioned 9:16 Short Video + Phone QR"
+  if (req.method === 'POST' && cleanUrl === '/live-stream/instant-clip') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const buf = Buffer.concat(chunks);
+      if (!buf || buf.length < 512) {
+        return sendJson(res, 400, { ok: false, error: 'Wait a few seconds for the rolling clip buffer to fill.' });
+      }
+      const ts = Date.now();
+      const rawClipName = `live_clip_${ts}.webm`;
+      const outClipName = `live_highlight_${ts}.mp4`;
+      const fullRawClip = path.join(scratchDir, rawClipName);
+      try {
+        fs.writeFileSync(fullRawClip, buf);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: 'Could not save highlight buffer' });
+      }
+
+      transcribeAudioFileWithWindowsSpeech(fullRawClip, (spokenArr) => {
+        const cleanSpoken = Array.isArray(spokenArr) && spokenArr.length > 0 ? spokenArr : [];
+        const hookInfo = analyzeVideoContentForHook(cleanSpoken);
+        const hookTxt = hookInfo.primaryHook || (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.title ? liveTelemetryState.pinnedProduct.title.slice(0, 26) : '');
+        const finishClipResponse = (mp4Url, finalDur) => {
+          try { fs.unlinkSync(fullRawClip); } catch (e) {}
+          scorecardTracker.recordClipSaved();
+          const cleanMp4Path = mp4Url.split('?')[0];
+          const lanDownloadUrl = `http://${getLanIp()}:${STUDIO_LISTEN_PORT}${cleanMp4Path}?download=1`;
+          return sendJson(res, 200, {
+            ok: true,
+            masteredMp4: mp4Url,
+            duration: finalDur || 25,
+            hookText: hookTxt,
+            captionsCount: cleanSpoken.length,
+            lanDownloadUrl,
+            qrSvg: generateQrSvg(lanDownloadUrl),
+            takeHistory: loadTakeHistory()
+          });
+        };
+        processSingleTake(
+          {
+            inFile: rawClipName,
+            outFile: outClipName,
+            preset: 'auto',
+            trimSilence: false,
+            coldOpenTrim: false,
+            burnCaptions: cleanSpoken.length > 0,
+            burnHookBanner: Boolean(hookTxt),
+            hookBannerText: hookTxt,
+            saveToVault: true,
+            mode: 'free',
+            freeLines: cleanSpoken,
+            visualFormat: 'webcam'
+          },
+          (err, mp4Url, finalDur) => {
+            if (!err && mp4Url) {
+              return finishClipResponse(mp4Url, finalDur);
+            }
+            // Fast fallback H.264 1080x1920 MP4 transcode if raw clip lacked an audio track
+            const fullOutMp4 = path.join(scratchDir, outClipName);
+            execFile(
+              ffmpegBin,
+              [
+                '-y',
+                '-i', fullRawClip,
+                '-vf', 'scale=1080:1920:flags=lanczos,fps=30,format=yuv420p',
+                '-c:v', 'libx264',
+                '-preset', 'veryfast',
+                '-crf', '20',
+                '-movflags', '+faststart',
+                fullOutMp4
+              ],
+              { windowsHide: true, timeout: 25000 },
+              (fbErr) => {
+                if (fbErr || !fs.existsSync(fullOutMp4)) {
+                  try { fs.unlinkSync(fullRawClip); } catch (e) {}
+                  return sendJson(res, 500, { ok: false, error: 'Failed to master 30s highlight clip' });
+                }
+                return finishClipResponse(`/takes/${outClipName}?t=${Date.now()}`, 25);
+              }
+            );
+          }
+        );
+      });
     });
     return;
   }
@@ -4186,6 +4635,120 @@ const server = http.createServer((req, res) => {
     liveTelemetryChatBuffer.length = 0;
     seenChatDedupKeys.clear();
     return sendJson(res, 200, { ok: true, latestSeq: liveTelemetryChatSeq });
+  }
+
+  // In-App Shop Bag Action (Pin / Unpin / Flash) -> Background LIVE Manager Bridge
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/shop-action') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const action = String(body.action || 'pin').toLowerCase();
+        const idx = String(body.index || '').trim();
+        const title = String(body.title || '').trim();
+        const price = String(body.price || '').trim();
+
+        // Update local Studio Shop Bag state immediately for instant UI responsiveness
+        if (Array.isArray(liveTelemetryState.shopProducts) && liveTelemetryState.shopProducts.length > 0) {
+          liveTelemetryState.shopProducts.forEach((p) => {
+            const match = (idx && String(p.index) === idx) || (title && p.title === title);
+            if (action === 'pin') {
+              p.isPinned = Boolean(match);
+              if (match) {
+                liveTelemetryState.pinnedProduct = { index: p.index, title: p.title, price: p.price || price };
+              }
+            } else if (action === 'unpin' && match) {
+              p.isPinned = false;
+            } else if (action === 'flash' && match) {
+              p.hasFlash = true;
+              liveTelemetryState.flashSaleEndsAtEpochMs = Date.now() + 180 * 1000;
+            }
+          });
+        } else if (action === 'pin' && title) {
+          liveTelemetryState.pinnedProduct = { index: idx || '1', title, price };
+        }
+
+        let relay = { relayed: false, note: 'Updated in Studio' };
+        if (global.xlLiveManagerController && typeof global.xlLiveManagerController.triggerShopAction === 'function') {
+          relay = await global.xlLiveManagerController.triggerShopAction({ action, index: idx, title });
+        }
+        broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+        return sendJson(res, 200, {
+          ok: true,
+          relayed: Boolean(relay && relay.relayed),
+          note: (relay && relay.note) || 'Updated',
+          telemetry: liveTelemetryState
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid shop action' });
+      }
+    });
+    return;
+  }
+
+  // Keyword Auto-Reply Bot Rules Endpoints
+  if (req.method === 'GET' && cleanUrl === '/live-telemetry/auto-reply') {
+    req.resume();
+    return sendJson(res, 200, { ok: true, enabled: autoReplyBotEnabled, rules: autoReplyRules });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/auto-reply') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (typeof body.enabled === 'boolean') autoReplyBotEnabled = body.enabled;
+        if (Array.isArray(body.rules)) autoReplyRules = body.rules;
+        try {
+          fs.writeFileSync(
+            path.join(scratchDir, 'auto_reply_rules.json'),
+            JSON.stringify({ enabled: autoReplyBotEnabled, rules: autoReplyRules }, null, 2),
+            'utf8'
+          );
+        } catch (e) {}
+        return sendJson(res, 200, { ok: true, enabled: autoReplyBotEnabled, rules: autoReplyRules });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false });
+      }
+    });
+    return;
+  }
+
+  // Offline Practice / Rehearsal Simulator Burst
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/practice-sim') {
+    req.resume();
+    if (!liveTelemetryState.shopProducts || liveTelemetryState.shopProducts.length === 0) {
+      liveTelemetryState.shopProducts = [
+        { index: '1', title: 'Insulated 30oz Slate Tumbler', price: '$29.99', stock: 84, sold: 24, isPinned: true, hasFlash: true },
+        { index: '2', title: '2-Pack Family Bundle + Straw Lid', price: '$49.99', stock: 42, sold: 14, isPinned: false, hasFlash: false },
+        { index: '3', title: 'Magnetic Silicone Boot Sleeve', price: '$12.99', stock: 120, sold: 9, isPinned: false, hasFlash: false }
+      ];
+      liveTelemetryState.bagProductCount = 3;
+      liveTelemetryState.pinnedProduct = { index: '1', title: 'Insulated 30oz Slate Tumbler', price: '$29.99' };
+    }
+    liveTelemetryState.connected = true;
+    liveTelemetryState.handle = liveTelemetryState.handle || '@practice_rehearsal';
+    liveTelemetryState.statusText = 'Practice Sim Active';
+    liveTelemetryState.viewers = Math.max(145, (liveTelemetryState.viewers || 140) + Math.floor(Math.random() * 18) - 4);
+    liveTelemetryState.ordersTotal = (liveTelemetryState.ordersTotal || 0) + 1;
+    const estGmv = liveTelemetryState.ordersTotal * 32;
+    liveTelemetryState.gmvText = `$${estGmv.toLocaleString()}`;
+
+    const simSamples = [
+      { u: 'kaitlyn_m', c: 'Does #1 fit in a standard Honda cupholder?' },
+      { u: 'derek_runs', c: 'A' },
+      { u: 'ashley_home', c: 'How fast does shipping take to California?' },
+      { u: 'tyler_99', c: 'placed a TikTok Shop order', k: 'order' },
+      { u: 'brooke_styles', c: 'B' },
+      { u: 'jenna_gift', c: 'Is the straw lid leakproof if tipped over?' }
+    ];
+    const pick = simSamples[Math.floor(Math.random() * simSamples.length)];
+    pushTelemetryChat(pick.u, pick.u, pick.c, pick.k);
+    scorecardTracker.recordSample(liveTelemetryState);
+    broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
+    return sendJson(res, 200, { ok: true, telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
   }
 
   if (req.method === 'POST' && cleanUrl === '/live-telemetry/ingest') {
@@ -4350,6 +4913,18 @@ let liveTelemetryChatSeq = 0;
 const liveTelemetryChatBuffer = [];
 const seenChatDedupKeys = new Set();
 
+let autoReplyBotEnabled = false;
+let autoReplyRules = DEFAULT_AUTO_REPLY_RULES.map((r) => ({ ...r }));
+const autoReplyCooldownMap = new Map();
+try {
+  const savedArPath = path.join(scratchDir, 'auto_reply_rules.json');
+  if (fs.existsSync(savedArPath)) {
+    const parsedAr = JSON.parse(fs.readFileSync(savedArPath, 'utf8'));
+    if (typeof parsedAr.enabled === 'boolean') autoReplyBotEnabled = parsedAr.enabled;
+    if (Array.isArray(parsedAr.rules) && parsedAr.rules.length > 0) autoReplyRules = parsedAr.rules;
+  }
+} catch (e) {}
+
 const liveTelemetryState = {
   connected: false,
   webcastConnected: false,
@@ -4363,6 +4938,7 @@ const liveTelemetryState = {
   buyersTotal: 0,
   gmvText: '',
   bagProductCount: 0,
+  shopProducts: [],
   pinnedProduct: {
     index: '',
     title: '',
@@ -4403,16 +4979,31 @@ function pushTelemetryChat(uniqueId, nickname, comment, explicitKind) {
     }
   }
   liveTelemetryChatSeq += 1;
-  liveTelemetryChatBuffer.push({
+  const chatObj = {
     seq: liveTelemetryChatSeq,
     uniqueId: uid,
     nickname: String(nickname || uid),
     comment: cleanComment,
     kind,
     ts: Date.now()
-  });
+  };
+  liveTelemetryChatBuffer.push(chatObj);
   if (liveTelemetryChatBuffer.length > 220) {
     liveTelemetryChatBuffer.splice(0, liveTelemetryChatBuffer.length - 220);
+  }
+  broadcastSseEvent('chat', chatObj);
+
+  // Evaluate Keyword Auto-Reply Bot (with 45s per-rule anti-spam cooldown)
+  if (autoReplyBotEnabled && kind !== 'host' && kind !== 'order' && kind !== 'gift' && kind !== 'join') {
+    const autoText = evaluateAutoReplyRules(chatObj, autoReplyRules, autoReplyCooldownMap, 45000);
+    if (autoText) {
+      setTimeout(async () => {
+        pushTelemetryChat('auto_bot', 'Auto-Reply Bot', autoText, 'host');
+        if (global.xlLiveManagerController && typeof global.xlLiveManagerController.sendChatMessage === 'function') {
+          try { await global.xlLiveManagerController.sendChatMessage(autoText); } catch (e) {}
+        }
+      }, 450);
+    }
   }
 }
 
@@ -4485,13 +5076,29 @@ function ingestExternalLiveTelemetry(patch) {
   if (typeof patch.detectedStreamKey === 'string' && patch.detectedStreamKey.trim()) {
     liveTelemetryState.detectedStreamKey = patch.detectedStreamKey.trim();
   }
-  if (Array.isArray(patch.newChats)) {
-    patch.newChats.forEach((c) => {
-      if (c && c.comment) pushTelemetryChat(c.uniqueId || c.author, c.nickname || c.author, c.comment, c.kind);
+  if (Array.isArray(patch.shopProducts) && patch.shopProducts.length > 0) {
+    liveTelemetryState.shopProducts = patch.shopProducts;
+    liveTelemetryState.bagProductCount = patch.shopProducts.length;
+  }
+  const incomingChats = Array.isArray(patch.newChats)
+    ? patch.newChats
+    : Array.isArray(patch.chats)
+    ? patch.chats
+    : null;
+  if (incomingChats) {
+    incomingChats.forEach((c) => {
+      const txt = c && (c.comment || c.text);
+      if (txt) {
+        const uid = c.uniqueId || c.user || c.author || 'viewer';
+        const nick = c.nickname || c.user || c.author || uid;
+        pushTelemetryChat(uid, nick, txt, c.kind);
+      }
     });
   }
   liveTelemetryState.lastUpdatedAt = Date.now();
   recomputeTelemetrySource();
+  scorecardTracker.recordSample(liveTelemetryState);
+  broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
 }
 
 global.xlIngestLiveTelemetry = ingestExternalLiveTelemetry;

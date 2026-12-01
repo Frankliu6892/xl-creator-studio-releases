@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XL Wireless Phone Macro Camera</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #06090f;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+    }
+    .top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .badge { padding: 4px 10px; border-radius: 999px; background: rgba(37, 244, 238, 0.16); color: #25f4ee; font-size: 11px; }
+    video {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #0f172a;
+    }
+    .controls { width: 100%; max-width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #111827;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    button.primary { background: #fe2c55; border-color: #ff5c7c; }
+    .note { font-size: 11.5px; color: #94a3b8; text-align: center; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <span>XL Macro Cam (Camera 2)</span>
+    <span class="badge" id="statusBadge">Ready</span>
+  </div>
+  <video id="camVid" autoplay playsinline muted></video>
+  <canvas id="sendCanvas" width="540" height="960" style="display:none;"></canvas>
+  <div class="controls">
+    <button id="startBtn" class="primary" type="button">Start Rear Cam</button>
+    <button id="flipBtn" type="button">Switch Lens</button>
+  </div>
+  <div class="note" id="noteText">Streams live 9:16 close-up video over Wi-Fi straight into XL Creator Studio Camera 2.</div>
+  <script>
+    const vid = document.getElementById('camVid');
+    const canvas = document.getElementById('sendCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('statusBadge');
+    const noteText = document.getElementById('noteText');
+    let facing = 'environment';
+    let currentStream = null;
+    let pumpTimer = null;
+    let inFlight = false;
+
+    async function startCam() {
+      try {
+        if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          noteText.textContent = 'Tip: On iOS/Android HTTP LAN, use USB tether or enable insecure origin in Chrome flags, or select DroidCam/Camo in XL Studio.';
+          statusBadge.textContent = 'HTTPS Needed';
+          return;
+        }
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+          audio: false
+        });
+        vid.srcObject = currentStream;
+        await vid.play();
+        statusBadge.textContent = 'LIVE -> Studio';
+        if (pumpTimer) clearInterval(pumpTimer);
+        pumpTimer = setInterval(() => {
+          if (inFlight || vid.readyState < 2) return;
+          const vw = vid.videoWidth || 540;
+          const vh = vid.videoHeight || 960;
+          const sc = Math.max(540 / vw, 960 / vh);
+          ctx.drawImage(vid, (540 - vw * sc) / 2, (960 - vh * sc) / 2, vw * sc, vh * sc);
+          inFlight = true;
+          canvas.toBlob((blob) => {
+            if (!blob) { inFlight = false; return; }
+            fetch('/mobile-cam/frame', { method: 'POST', body: blob })
+              .catch(() => {})
+              .finally(() => { inFlight = false; });
+          }, 'image/jpeg', 0.76);
+        }, 65);
+      } catch (err) {
+        statusBadge.textContent = 'Permission Needed';
+        noteText.textContent = err && err.message ? err.message : 'Allow camera access to stream macro feed.';
+      }
+    }
+
+    document.getElementById('startBtn').addEventListener('click', startCam);
+    document.getElementById('flipBtn').addEventListener('click', () => {
+      facing = facing === 'environment' ? 'user' : 'environment';
+      startCam();
+    });
+  </script>
+</body>
+</html>
