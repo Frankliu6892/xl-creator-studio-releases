@@ -4687,6 +4687,41 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Persistent Multi-Profile Store (Widget Locations, Sizes & Settings)
+  const profilesFilePath = path.join(scratchDir, 'studio_profiles.json');
+  if (req.method === 'GET' && cleanUrl === '/studio-profiles') {
+    req.resume();
+    try {
+      if (fs.existsSync(profilesFilePath)) {
+        const parsed = JSON.parse(fs.readFileSync(profilesFilePath, 'utf8'));
+        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+          return sendJson(res, 200, Object.assign({ ok: true }, parsed));
+        }
+      }
+    } catch (e) {}
+    return sendJson(res, 200, { ok: true, activeProfileId: 'default', profiles: [] });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/studio-profiles') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const payload = {
+          activeProfileId: String(body.activeProfileId || 'default'),
+          profiles: Array.isArray(body.profiles) ? body.profiles.slice(0, 50) : [],
+          updatedAt: Date.now()
+        };
+        fs.writeFileSync(profilesFilePath, JSON.stringify(payload, null, 2), 'utf8');
+        return sendJson(res, 200, Object.assign({ ok: true }, payload));
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid profile payload' });
+      }
+    });
+    return;
+  }
+
   // Keyword Auto-Reply Bot Rules Endpoints
   if (req.method === 'GET' && cleanUrl === '/live-telemetry/auto-reply') {
     req.resume();

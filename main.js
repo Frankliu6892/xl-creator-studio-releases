@@ -332,16 +332,26 @@ async function createWindow() {
   await ensureBackendServer();
   configurePermissions();
 
-  let savedNormalBounds = { width: 1520, height: 940 };
+  const primaryDisp = screen.getPrimaryDisplay();
+  const wa = primaryDisp ? primaryDisp.workArea : { x: 0, y: 0, width: 1520, height: 940 };
+  const shouldAutoMaximize = wa.width <= 1600 || wa.height <= 960;
+  const initW = Math.min(1520, Math.max(920, wa.width - 20));
+  const initH = Math.min(940, Math.max(580, wa.height - 20));
+  const initX = wa.x + Math.max(0, Math.round((wa.width - initW) / 2));
+  const initY = wa.y + Math.max(0, Math.round((wa.height - initH) / 2));
+
+  let savedNormalBounds = { x: initX, y: initY, width: initW, height: initH };
   let currentWindowMode = "normal";
   let currentStripOpacity = 0.94;
 
   mainWindow = new BrowserWindow({
     title: "XL Creator Studio",
-    width: 1520,
-    height: 940,
-    minWidth: 960,
-    minHeight: 680,
+    x: initX,
+    y: initY,
+    width: initW,
+    height: initH,
+    minWidth: 920,
+    minHeight: 580,
     backgroundColor: "#06090f",
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icon.ico"),
@@ -352,6 +362,9 @@ async function createWindow() {
     }
   });
 
+  if (shouldAutoMaximize) {
+    mainWindow.maximize();
+  }
   savedNormalBounds = mainWindow.getBounds();
 
   global.xlWindowController = {
@@ -390,12 +403,12 @@ async function createWindow() {
         currentWindowMode = "normal";
         mainWindow.setAlwaysOnTop(false);
         mainWindow.setOpacity(1.0);
-        mainWindow.setMinimumSize(960, 680);
-        if (savedNormalBounds && savedNormalBounds.width >= 960 && savedNormalBounds.height >= 680) {
+        mainWindow.setMinimumSize(920, 580);
+        if (savedNormalBounds && savedNormalBounds.width >= 920 && savedNormalBounds.height >= 580) {
           mainWindow.setBounds(savedNormalBounds, true);
         } else {
-          mainWindow.setSize(1520, 940, true);
-          mainWindow.center();
+          const d = screen.getPrimaryDisplay().workArea;
+          mainWindow.setBounds({ x: d.x, y: d.y, width: Math.min(1520, d.width), height: Math.min(940, d.height) }, true);
         }
       }
       return { mode: currentWindowMode, opacity: currentStripOpacity };
@@ -412,7 +425,7 @@ async function createWindow() {
         `if (typeof connectCameraAndMic === "function") {
           var _savedVid = "";
           try { _savedVid = localStorage.getItem("xl_preferred_video_id") || ""; } catch (e) {}
-          connectCameraAndMic(_savedVid === "__none__" ? "__none__" : undefined).catch(function() {});
+          connectCameraAndMic(undefined, _savedVid === "__none__" ? "__none__" : undefined, false).catch(function() {});
         }`
       )
       .catch(() => {});

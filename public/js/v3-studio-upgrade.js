@@ -21,17 +21,41 @@
   const realMusicSelect = document.getElementById("liveMusicSourceSelect");
   const goLiveStreamBtn = document.getElementById("goLiveStreamBtn");
 
+  let lastSyncedCamSig = "";
+  let lastSyncedMicSig = "";
+
+  function getSelectOptionsSig(sel) {
+    if (!sel || !sel.options) return "";
+    return Array.from(sel.options)
+      .map((o) => `${o.value}::${o.textContent}`)
+      .join("||");
+  }
+
   function syncEzQuickDropdownsFromReal() {
-    if (ezQuickCamSelect && realCamSelect) {
-      ezQuickCamSelect.innerHTML = realCamSelect.innerHTML;
-      ezQuickCamSelect.value = realCamSelect.value;
+    if (ezQuickCamSelect && realCamSelect && document.activeElement !== ezQuickCamSelect) {
+      const sig = getSelectOptionsSig(realCamSelect);
+      if (sig !== lastSyncedCamSig) {
+        ezQuickCamSelect.innerHTML = realCamSelect.innerHTML;
+        lastSyncedCamSig = sig;
+      }
+      if (realCamSelect.value && ezQuickCamSelect.value !== realCamSelect.value) {
+        ezQuickCamSelect.value = realCamSelect.value;
+      }
     }
-    if (ezQuickMicSelect && realMicSelect) {
-      ezQuickMicSelect.innerHTML = realMicSelect.innerHTML;
-      ezQuickMicSelect.value = realMicSelect.value;
+    if (ezQuickMicSelect && realMicSelect && document.activeElement !== ezQuickMicSelect) {
+      const mSig = getSelectOptionsSig(realMicSelect);
+      if (mSig !== lastSyncedMicSig) {
+        ezQuickMicSelect.innerHTML = realMicSelect.innerHTML;
+        lastSyncedMicSig = mSig;
+      }
+      if (realMicSelect.value && ezQuickMicSelect.value !== realMicSelect.value) {
+        ezQuickMicSelect.value = realMicSelect.value;
+      }
     }
-    if (ezQuickMusicSelect && realMusicSelect) {
-      ezQuickMusicSelect.value = realMusicSelect.value;
+    if (ezQuickMusicSelect && realMusicSelect && document.activeElement !== ezQuickMusicSelect) {
+      if (ezQuickMusicSelect.value !== realMusicSelect.value) {
+        ezQuickMusicSelect.value = realMusicSelect.value;
+      }
     }
   }
 
@@ -75,7 +99,8 @@
     });
   }
 
-  setInterval(syncEzQuickDropdownsFromReal, 1600);
+  setInterval(syncEzQuickDropdownsFromReal, 900);
+  window.addEventListener("xl-devices-updated", syncEzQuickDropdownsFromReal);
   applyUiLevel(uiLevel);
 
   // 2. EZ Mode 4-Card 1-Click Deal Boosters <-> Synced Two-Way with Real Stream Widgets
@@ -1110,7 +1135,631 @@
     }
   }, 300);
 
-  // Expose v3 test helpers
+  // ============================================================================
+  // 11. INTERACTIVE WIDGET MOVE & RESIZE + MULTI-PROFILE PERSISTENCE ENGINE
+  // ============================================================================
+  const PROFILES_STORAGE_KEY = "xl_v31_profiles_store";
+  const WIDGET_FIELD_IDS = [
+    "wSpotlightBadgeInput",
+    "wSpotlightInput",
+    "wGroupLabelInput",
+    "wGroupCountInput",
+    "wGroupGoalInput",
+    "wVotePromptInput",
+    "wVoteAInput",
+    "wVoteBInput",
+    "wVoteACountInput",
+    "wVoteBCountInput",
+    "wFlashLabelInput",
+    "wFlashMinsInput",
+    "wFlashSecsInput",
+    "wBundleBadgeInput",
+    "wBundleInput",
+    "wProofTagInput",
+    "wProofInput",
+    "wProofDurSelect",
+    "wCtaTargetSelect",
+    "wCtaTextInput",
+    "wCtaDurSelect",
+    "wUpNextTagInput",
+    "wUpNextInput",
+    "widgetStackPosSelect"
+  ];
+
+  let widgetTransforms = {};
+  let selectedWidgetKey = "spotlight";
+  let stageHoverActive = false;
+  let widgetDragState = null;
+  let isApplyingProfile = false;
+  let profileSaveTimer = null;
+
+  let profilesStore = {
+    activeProfileId: "default",
+    profiles: [
+      {
+        id: "default",
+        name: "Default Studio",
+        widgetTransforms: {},
+        widgetSettings: {},
+        activeWidgets: [],
+        studioPrefs: {}
+      }
+    ]
+  };
+
+  function resolveTransformKeyForWidgetId(wId) {
+    if (wId === "cta_arrow") {
+      const tgt = document.getElementById("wCtaTargetSelect")?.value || "bag";
+      return `cta_arrow:${tgt}`;
+    }
+    return wId || "spotlight";
+  }
+
+  window.xlGetWidgetTransform = function (tKey) {
+    const rec = widgetTransforms[tKey];
+    if (!rec) return { dx: 0, dy: 0, scale: 1 };
+    return {
+      dx: Number(rec.dx) || 0,
+      dy: Number(rec.dy) || 0,
+      scale: Math.max(0.55, Math.min(1.65, Number(rec.scale) || 1))
+    };
+  };
+
+  function setWidgetTransform(tKey, patch, skipSave = false) {
+    if (!tKey) return;
+    const prev = window.xlGetWidgetTransform(tKey);
+    const next = {
+      dx: patch.dx !== undefined ? Math.max(-440, Math.min(440, Math.round(Number(patch.dx) || 0))) : prev.dx,
+      dy: patch.dy !== undefined ? Math.max(-820, Math.min(820, Math.round(Number(patch.dy) || 0))) : prev.dy,
+      scale: patch.scale !== undefined ? Math.max(0.55, Math.min(1.65, Number(Number(patch.scale).toFixed(2)) || 1)) : prev.scale
+    };
+    widgetTransforms[tKey] = next;
+    syncWidgetScaleSlidersUI();
+    if (!skipSave) scheduleSaveActiveProfile();
+  }
+
+  function resetWidgetTransform(tKey) {
+    if (!tKey) return;
+    delete widgetTransforms[tKey];
+    syncWidgetScaleSlidersUI();
+    scheduleSaveActiveProfile();
+  }
+
+  const previewFrameEl = document.getElementById("previewFrame");
+  const widgetTransformBox = document.getElementById("widgetTransformBox");
+  const ezWidgetScaleRange = document.getElementById("ezWidgetScaleRange");
+  const ezWidgetScaleVal = document.getElementById("ezWidgetScaleVal");
+  const ezResetWidgetsLayoutBtn = document.getElementById("ezResetWidgetsLayoutBtn");
+  const advWidgetScaleRange = document.getElementById("advWidgetScaleRange");
+  const advWidgetScaleVal = document.getElementById("advWidgetScaleVal");
+  const advResetWidgetPosBtn = document.getElementById("advResetWidgetPosBtn");
+
+  function getActiveStagedTransformKey() {
+    if (window.xlStudioV2 && typeof window.xlStudioV2.getStagedWidgetId === "function") {
+      return resolveTransformKeyForWidgetId(window.xlStudioV2.getStagedWidgetId());
+    }
+    return selectedWidgetKey || "spotlight";
+  }
+
+  function syncWidgetScaleSlidersUI() {
+    const advKey = getActiveStagedTransformKey();
+    const advTf = window.xlGetWidgetTransform(advKey);
+    const advPct = Math.round(advTf.scale * 100);
+    if (advWidgetScaleRange && document.activeElement !== advWidgetScaleRange) {
+      advWidgetScaleRange.value = String(advPct);
+    }
+    if (advWidgetScaleVal) advWidgetScaleVal.textContent = `${advPct}%`;
+
+    const ezKey = selectedWidgetKey && window.xlLastWidgetBounds && window.xlLastWidgetBounds[selectedWidgetKey]
+      ? selectedWidgetKey
+      : "spotlight";
+    const ezTf = window.xlGetWidgetTransform(ezKey);
+    const ezPct = Math.round(ezTf.scale * 100);
+    if (ezWidgetScaleRange && document.activeElement !== ezWidgetScaleRange) {
+      ezWidgetScaleRange.value = String(ezPct);
+    }
+    if (ezWidgetScaleVal) ezWidgetScaleVal.textContent = `${ezPct}%`;
+  }
+
+  window.xlSyncWidgetTransformBoxDom = function () {
+    if (!widgetTransformBox) return;
+    const boundsMap = window.xlLastWidgetBounds || {};
+    const keys = Object.keys(boundsMap);
+    if (!keys.length) {
+      widgetTransformBox.style.display = "none";
+      return;
+    }
+    if (!boundsMap[selectedWidgetKey]) {
+      selectedWidgetKey = keys[keys.length - 1];
+    }
+    const b = boundsMap[selectedWidgetKey];
+    const shouldShow = Boolean(b && (stageHoverActive || widgetDragState));
+    if (!shouldShow) {
+      widgetTransformBox.style.display = "none";
+      return;
+    }
+    widgetTransformBox.style.display = "block";
+    widgetTransformBox.style.left = `${(b.x / 540) * 100}%`;
+    widgetTransformBox.style.top = `${(b.y / 960) * 100}%`;
+    widgetTransformBox.style.width = `${(b.w / 540) * 100}%`;
+    widgetTransformBox.style.height = `${(b.h / 960) * 100}%`;
+  };
+
+  if (previewFrameEl) {
+    previewFrameEl.addEventListener("mouseenter", () => {
+      stageHoverActive = true;
+      window.xlSyncWidgetTransformBoxDom();
+    });
+    previewFrameEl.addEventListener("mouseleave", () => {
+      stageHoverActive = false;
+      window.xlSyncWidgetTransformBoxDom();
+    });
+
+    // Capture-phase mousedown so active widgets on top of background layers grab pointer cleanly
+    previewFrameEl.addEventListener(
+      "mousedown",
+      (e) => {
+        if (e.target.closest("#liveHookBannerPreview") || e.target.closest("#widgetTransformBox") || e.target.closest("#layerTransformBox")) {
+          return;
+        }
+        const boundsMap = window.xlLastWidgetBounds || {};
+        const keys = Object.keys(boundsMap);
+        if (!keys.length) return;
+        const rect = previewFrameEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const lx = ((e.clientX - rect.left) / rect.width) * 540;
+        const ly = ((e.clientY - rect.top) / rect.height) * 960;
+
+        for (let i = keys.length - 1; i >= 0; i--) {
+          const b = boundsMap[keys[i]];
+          if (b && lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
+            selectedWidgetKey = b.tKey;
+            if (b.wId && b.wId !== "pinned_qa" && window.xlStudioV2 && typeof window.xlStudioV2.selectStagedPad === "function") {
+              window.xlStudioV2.selectStagedPad(b.wId);
+            }
+            syncWidgetScaleSlidersUI();
+            const curTf = window.xlGetWidgetTransform(b.tKey);
+            widgetDragState = {
+              mode: "move",
+              tKey: b.tKey,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              startDx: curTf.dx,
+              startDy: curTf.dy,
+              frameW: rect.width,
+              frameH: rect.height
+            };
+            window.xlSyncWidgetTransformBoxDom();
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+          }
+        }
+      },
+      true
+    );
+
+    previewFrameEl.addEventListener("dblclick", (e) => {
+      const boundsMap = window.xlLastWidgetBounds || {};
+      const keys = Object.keys(boundsMap);
+      if (!keys.length) return;
+      const rect = previewFrameEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const lx = ((e.clientX - rect.left) / rect.width) * 540;
+      const ly = ((e.clientY - rect.top) / rect.height) * 960;
+      for (let i = keys.length - 1; i >= 0; i--) {
+        const b = boundsMap[keys[i]];
+        if (b && lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
+          resetWidgetTransform(b.tKey);
+          e.preventDefault();
+          return;
+        }
+      }
+    });
+  }
+
+  if (widgetTransformBox && previewFrameEl) {
+    widgetTransformBox.addEventListener("mousedown", (e) => {
+      const boundsMap = window.xlLastWidgetBounds || {};
+      const b = boundsMap[selectedWidgetKey];
+      if (!b) return;
+      const rect = previewFrameEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (b.wId && b.wId !== "pinned_qa" && window.xlStudioV2 && typeof window.xlStudioV2.selectStagedPad === "function") {
+        window.xlStudioV2.selectStagedPad(b.wId);
+      }
+      const curTf = window.xlGetWidgetTransform(b.tKey);
+      const corner = e.target.closest("[data-wresize-corner]");
+      if (corner) {
+        const centerClientX = rect.left + (b.cx / 540) * rect.width;
+        const centerClientY = rect.top + (b.cy / 960) * rect.height;
+        const startDist = Math.max(18, Math.hypot(e.clientX - centerClientX, e.clientY - centerClientY));
+        widgetDragState = {
+          mode: "resize",
+          tKey: b.tKey,
+          centerClientX,
+          centerClientY,
+          startDist,
+          startScale: curTf.scale
+        };
+      } else {
+        widgetDragState = {
+          mode: "move",
+          tKey: b.tKey,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          startDx: curTf.dx,
+          startDy: curTf.dy,
+          frameW: rect.width,
+          frameH: rect.height
+        };
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    widgetTransformBox.addEventListener("dblclick", (e) => {
+      if (selectedWidgetKey) resetWidgetTransform(selectedWidgetKey);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    widgetTransformBox.addEventListener(
+      "wheel",
+      (e) => {
+        if (!selectedWidgetKey) return;
+        e.preventDefault();
+        const curTf = window.xlGetWidgetTransform(selectedWidgetKey);
+        const step = e.deltaY < 0 ? 0.05 : -0.05;
+        setWidgetTransform(selectedWidgetKey, { scale: curTf.scale + step });
+      },
+      { passive: false }
+    );
+  }
+
+  window.addEventListener("mousemove", (e) => {
+    if (!widgetDragState) return;
+    if (widgetDragState.mode === "move") {
+      const ddx = ((e.clientX - widgetDragState.startClientX) / widgetDragState.frameW) * 540;
+      const ddy = ((e.clientY - widgetDragState.startClientY) / widgetDragState.frameH) * 960;
+      setWidgetTransform(
+        widgetDragState.tKey,
+        {
+          dx: widgetDragState.startDx + ddx,
+          dy: widgetDragState.startDy + ddy
+        },
+        true
+      );
+    } else if (widgetDragState.mode === "resize") {
+      const dist = Math.max(12, Math.hypot(e.clientX - widgetDragState.centerClientX, e.clientY - widgetDragState.centerClientY));
+      const nextScale = widgetDragState.startScale * (dist / widgetDragState.startDist);
+      setWidgetTransform(widgetDragState.tKey, { scale: nextScale }, true);
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (widgetDragState) {
+      widgetDragState = null;
+      scheduleSaveActiveProfile();
+      window.xlSyncWidgetTransformBoxDom();
+    }
+  });
+
+  if (advWidgetScaleRange) {
+    advWidgetScaleRange.addEventListener("input", () => {
+      const tKey = getActiveStagedTransformKey();
+      selectedWidgetKey = tKey;
+      const sc = Number(advWidgetScaleRange.value) / 100;
+      if (advWidgetScaleVal) advWidgetScaleVal.textContent = `${Math.round(sc * 100)}%`;
+      setWidgetTransform(tKey, { scale: sc });
+    });
+  }
+  if (advResetWidgetPosBtn) {
+    advResetWidgetPosBtn.addEventListener("click", () => {
+      resetWidgetTransform(getActiveStagedTransformKey());
+    });
+  }
+
+  if (ezWidgetScaleRange) {
+    ezWidgetScaleRange.addEventListener("input", () => {
+      const sc = Number(ezWidgetScaleRange.value) / 100;
+      if (ezWidgetScaleVal) ezWidgetScaleVal.textContent = `${Math.round(sc * 100)}%`;
+      const boundsMap = window.xlLastWidgetBounds || {};
+      if (selectedWidgetKey && boundsMap[selectedWidgetKey]) {
+        setWidgetTransform(selectedWidgetKey, { scale: sc });
+      } else {
+        ["spotlight", "group_deal", "flash_timer", "cta_arrow:bag"].forEach((k) => {
+          setWidgetTransform(k, { scale: sc }, true);
+        });
+        scheduleSaveActiveProfile();
+      }
+    });
+  }
+  if (ezResetWidgetsLayoutBtn) {
+    ezResetWidgetsLayoutBtn.addEventListener("click", () => {
+      ["spotlight", "group_deal", "flash_timer", "cta_arrow:bag", "cta_arrow:card", "cta_arrow:follow", "cta_arrow:flash_bag"].forEach((k) => {
+        delete widgetTransforms[k];
+      });
+      syncWidgetScaleSlidersUI();
+      scheduleSaveActiveProfile();
+    });
+  }
+
+  // Keep scale slider synced when clicking any MIDI pad or changing Action Pointer target
+  document.querySelectorAll("[data-pad-select], #wCtaTargetSelect").forEach((el) => {
+    el.addEventListener("click", () => setTimeout(syncWidgetScaleSlidersUI, 20));
+    el.addEventListener("change", () => setTimeout(syncWidgetScaleSlidersUI, 20));
+  });
+
+  // Multi-Profile Snapshot Capture, Apply & Disk/LocalStorage Sync
+  const studioProfileSelect = document.getElementById("studioProfileSelect");
+  const newStudioProfileBtn = document.getElementById("newStudioProfileBtn");
+  const deleteStudioProfileBtn = document.getElementById("deleteStudioProfileBtn");
+  const newStudioProfileForm = document.getElementById("newStudioProfileForm");
+  const newStudioProfileInput = document.getElementById("newStudioProfileInput");
+  const cancelNewProfileBtn = document.getElementById("cancelNewProfileBtn");
+
+  function captureCurrentProfileSnapshot(existingId, existingName) {
+    const settings = {};
+    WIDGET_FIELD_IDS.forEach((fid) => {
+      const el = document.getElementById(fid);
+      if (el) settings[fid] = el.value;
+    });
+    const curActive = window.xlStudioV2 && typeof window.xlStudioV2.getActiveWidgets === "function"
+      ? window.xlStudioV2.getActiveWidgets().filter((w) => {
+          if (w === "cta_arrow") return document.getElementById("wCtaDurSelect")?.value === "0";
+          if (w === "proof_badge") return document.getElementById("wProofDurSelect")?.value === "0";
+          return true;
+        })
+      : [];
+    const camTiltEl = document.getElementById("camTiltRange");
+    return {
+      id: existingId || "default",
+      name: existingName || "Default Studio",
+      widgetTransforms: JSON.parse(JSON.stringify(widgetTransforms || {})),
+      widgetSettings: settings,
+      activeWidgets: curActive,
+      studioPrefs: {
+        uiLevel,
+        camTilt: camTiltEl ? camTiltEl.value : "0",
+        musicSource: realMusicSelect ? realMusicSelect.value : "off"
+      },
+      updatedAt: Date.now()
+    };
+  }
+
+  function applyProfileSnapshotToUI(prof) {
+    if (!prof) return;
+    isApplyingProfile = true;
+    try {
+      widgetTransforms = JSON.parse(JSON.stringify(prof.widgetTransforms || {}));
+      const ws = prof.widgetSettings || {};
+      WIDGET_FIELD_IDS.forEach((fid) => {
+        if (ws[fid] !== undefined) {
+          const el = document.getElementById(fid);
+          if (el) {
+            el.value = ws[fid];
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      });
+      if (ws.wGroupCountInput !== undefined || ws.wGroupGoalInput !== undefined) {
+        const cnt = Math.max(0, parseInt(ws.wGroupCountInput ?? "18", 10) || 0);
+        const goal = Math.max(1, parseInt(ws.wGroupGoalInput ?? "25", 10) || 25);
+        if (window.xlStudioV2 && typeof window.xlStudioV2.setGroupDealCustom === "function") {
+          window.xlStudioV2.setGroupDealCustom(cnt, goal);
+        }
+      }
+      if (ws.wVoteACountInput !== undefined || ws.wVoteBCountInput !== undefined) {
+        const va = Math.max(0, parseInt(ws.wVoteACountInput ?? "12", 10) || 0);
+        const vb = Math.max(0, parseInt(ws.wVoteBCountInput ?? "9", 10) || 0);
+        if (window.xlStudioV2 && typeof window.xlStudioV2.setVoteCustom === "function") {
+          window.xlStudioV2.setVoteCustom(va, vb);
+        }
+      }
+      if (Array.isArray(prof.activeWidgets) && window.xlStudioV2 && typeof window.xlStudioV2.setActiveWidgets === "function") {
+        window.xlStudioV2.setActiveWidgets(prof.activeWidgets);
+      }
+      if (prof.studioPrefs) {
+        if (prof.studioPrefs.uiLevel === "ez" || prof.studioPrefs.uiLevel === "advanced") {
+          applyUiLevel(prof.studioPrefs.uiLevel);
+        }
+        const tiltEl = document.getElementById("camTiltRange");
+        if (tiltEl && prof.studioPrefs.camTilt !== undefined) {
+          tiltEl.value = String(prof.studioPrefs.camTilt);
+          tiltEl.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+      syncWidgetScaleSlidersUI();
+    } finally {
+      isApplyingProfile = false;
+    }
+  }
+
+  function renderProfileSelectOptions() {
+    if (!studioProfileSelect) return;
+    studioProfileSelect.innerHTML = profilesStore.profiles
+      .map((p) => `<option value="${esc(p.id)}" ${p.id === profilesStore.activeProfileId ? "selected" : ""}>${esc(p.name)}</option>`)
+      .join("");
+    if (deleteStudioProfileBtn) {
+      deleteStudioProfileBtn.textContent = profilesStore.activeProfileId === "default" ? "Reset" : "Del";
+      deleteStudioProfileBtn.title =
+        profilesStore.activeProfileId === "default"
+          ? "Reset Default Studio profile to factory defaults"
+          : "Delete selected custom profile";
+    }
+  }
+
+  function flushPersistProfilesStore() {
+    if (isApplyingProfile) return;
+    const idx = profilesStore.profiles.findIndex((p) => p.id === profilesStore.activeProfileId);
+    if (idx !== -1) {
+      profilesStore.profiles[idx] = captureCurrentProfileSnapshot(
+        profilesStore.profiles[idx].id,
+        profilesStore.profiles[idx].name
+      );
+    } else if (profilesStore.profiles.length > 0) {
+      profilesStore.activeProfileId = profilesStore.profiles[0].id;
+    }
+    try {
+      localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profilesStore));
+    } catch (e) {}
+    fetch(`${baseHost}/studio-profiles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(profilesStore)
+    }).catch(() => {});
+  }
+
+  function scheduleSaveActiveProfile() {
+    if (isApplyingProfile) return;
+    if (profileSaveTimer) clearTimeout(profileSaveTimer);
+    profileSaveTimer = setTimeout(flushPersistProfilesStore, 300);
+  }
+
+  function createNewStudioProfile(rawName) {
+    const cleanName = String(rawName || "").trim().slice(0, 40);
+    if (!cleanName) return null;
+    flushPersistProfilesStore();
+    const newId = `prof_${Date.now().toString(36)}`;
+    const snap = captureCurrentProfileSnapshot(newId, cleanName);
+    profilesStore.profiles.push(snap);
+    profilesStore.activeProfileId = newId;
+    renderProfileSelectOptions();
+    flushPersistProfilesStore();
+    return snap;
+  }
+
+  function switchStudioProfile(targetId) {
+    const found = profilesStore.profiles.find((p) => p.id === targetId);
+    if (!found) return false;
+    flushPersistProfilesStore();
+    profilesStore.activeProfileId = found.id;
+    applyProfileSnapshotToUI(found);
+    renderProfileSelectOptions();
+    try {
+      localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profilesStore));
+    } catch (e) {}
+    fetch(`${baseHost}/studio-profiles`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(profilesStore)
+    }).catch(() => {});
+    return true;
+  }
+
+  if (studioProfileSelect) {
+    studioProfileSelect.addEventListener("change", () => {
+      switchStudioProfile(studioProfileSelect.value);
+    });
+  }
+
+  if (newStudioProfileBtn && newStudioProfileForm) {
+    newStudioProfileBtn.addEventListener("click", () => {
+      const open = newStudioProfileForm.style.display === "grid";
+      newStudioProfileForm.style.display = open ? "none" : "grid";
+      if (!open && newStudioProfileInput) {
+        newStudioProfileInput.value = "";
+        newStudioProfileInput.focus();
+      }
+    });
+  }
+  if (cancelNewProfileBtn && newStudioProfileForm) {
+    cancelNewProfileBtn.addEventListener("click", () => {
+      newStudioProfileForm.style.display = "none";
+    });
+  }
+  if (newStudioProfileForm) {
+    newStudioProfileForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = newStudioProfileInput ? newStudioProfileInput.value.trim() : "";
+      if (!val) return;
+      createNewStudioProfile(val);
+      if (newStudioProfileInput) newStudioProfileInput.value = "";
+      newStudioProfileForm.style.display = "none";
+    });
+  }
+
+  if (deleteStudioProfileBtn) {
+    deleteStudioProfileBtn.addEventListener("click", () => {
+      if (profilesStore.activeProfileId === "default") {
+        // Reset Default Studio profile cleanly
+        widgetTransforms = {};
+        if (window.xlStudioV2 && typeof window.xlStudioV2.setActiveWidgets === "function") {
+          window.xlStudioV2.setActiveWidgets([]);
+        }
+        syncWidgetScaleSlidersUI();
+        flushPersistProfilesStore();
+        return;
+      }
+      profilesStore.profiles = profilesStore.profiles.filter((p) => p.id !== profilesStore.activeProfileId);
+      if (!profilesStore.profiles.length) {
+        profilesStore.profiles.push(captureCurrentProfileSnapshot("default", "Default Studio"));
+      }
+      profilesStore.activeProfileId = profilesStore.profiles[0].id;
+      applyProfileSnapshotToUI(profilesStore.profiles[0]);
+      renderProfileSelectOptions();
+      flushPersistProfilesStore();
+    });
+  }
+
+  // Auto-save whenever any widget field, pad toggle, or UI level changes
+  WIDGET_FIELD_IDS.concat(["ezSpotlightInput", "ezGroupGoalInput", "ezFlashMinsInput", "ezCtaTextInput", "camTiltRange"]).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", scheduleSaveActiveProfile);
+    el.addEventListener("change", scheduleSaveActiveProfile);
+  });
+  document.querySelectorAll("[data-toggle-widget], [data-ez-toggle-widget], #stagingTakeLiveBtn, [data-ui-level-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(scheduleSaveActiveProfile, 40));
+  });
+  window.addEventListener("beforeunload", flushPersistProfilesStore);
+
+  // Hydrate saved profiles on boot (LocalStorage immediately, then Disk JSON fallback/sync)
+  (function initHydrateProfiles() {
+    let hydratedLocal = false;
+    try {
+      const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+          profilesStore = parsed;
+          const act = profilesStore.profiles.find((p) => p.id === profilesStore.activeProfileId) || profilesStore.profiles[0];
+          profilesStore.activeProfileId = act.id;
+          applyProfileSnapshotToUI(act);
+          renderProfileSelectOptions();
+          hydratedLocal = true;
+        }
+      }
+    } catch (e) {}
+
+    fetch(`${baseHost}/studio-profiles`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && Array.isArray(d.profiles) && d.profiles.length > 0) {
+          if (!hydratedLocal || (d.updatedAt && (!profilesStore.updatedAt || d.updatedAt > profilesStore.updatedAt))) {
+            profilesStore = {
+              activeProfileId: d.activeProfileId || d.profiles[0].id,
+              profiles: d.profiles,
+              updatedAt: d.updatedAt
+            };
+            const act = profilesStore.profiles.find((p) => p.id === profilesStore.activeProfileId) || profilesStore.profiles[0];
+            profilesStore.activeProfileId = act.id;
+            applyProfileSnapshotToUI(act);
+            renderProfileSelectOptions();
+          }
+        } else {
+          // Initialize default snapshot onto disk
+          renderProfileSelectOptions();
+          flushPersistProfilesStore();
+        }
+      })
+      .catch(() => {
+        renderProfileSelectOptions();
+      });
+  })();
+
+  // Expose v3/v3.1 test helpers
   window.xlStudioV3 = {
     setUiLevel: applyUiLevel,
     getUiLevel: () => uiLevel,
@@ -1118,6 +1767,13 @@
     activateSceneSlot,
     triggerShopBagAction,
     runModalSpeedProbe,
+    setWidgetTransform,
+    resetWidgetTransform,
+    getWidgetTransform: window.xlGetWidgetTransform,
+    getWidgetBounds: () => JSON.parse(JSON.stringify(window.xlLastWidgetBounds || {})),
+    createProfile: createNewStudioProfile,
+    switchProfile: switchStudioProfile,
+    getProfilesStore: () => JSON.parse(JSON.stringify(profilesStore)),
     loadBlueprint: (k) => {
       if (!scriptBlueprintSelect) return;
       scriptBlueprintSelect.value = k;

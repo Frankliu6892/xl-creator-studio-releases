@@ -411,14 +411,71 @@
     }
 
     .workspace-grid {
-      --left-pane-w: 330px;
-      --right-pane-w: 360px;
+      --left-pane-w: clamp(260px, 22.6vw, 330px);
+      --right-pane-w: clamp(278px, 24.6vw, 360px);
       width: 100%;
       height: calc(100vh - 48px);
       display: grid;
       grid-template-columns: var(--left-pane-w) 1fr var(--right-pane-w);
       overflow: hidden;
       position: relative;
+    }
+
+    @media (max-width: 1440px) {
+      .top-bar {
+        padding: 0 7px !important;
+        gap: 5px !important;
+      }
+      .header-left,
+      .sync-actions {
+        gap: 4px !important;
+      }
+      .ws-mode-btn {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+      }
+      .ui-level-btn {
+        padding: 3px 7px !important;
+        font-size: 10.5px !important;
+      }
+      .tally-status {
+        flex: 0 1 118px !important;
+        min-width: 56px !important;
+        padding: 3px 6px !important;
+        font-size: 10.5px !important;
+      }
+      .timer-text {
+        padding: 3px 6px !important;
+        font-size: 11px !important;
+      }
+      .role-tab {
+        padding: 3px 7px !important;
+        font-size: 10.5px !important;
+      }
+      .engineering-column,
+      .operator-column {
+        padding: 7px !important;
+        gap: 6px !important;
+      }
+      .deck-card {
+        padding: 8px 9px !important;
+        gap: 5px !important;
+      }
+      .monitor-column {
+        padding: 6px 10px 8px !important;
+        gap: 5px !important;
+      }
+    }
+
+    @media (max-height: 760px) {
+      .teleprompter-card {
+        max-height: 68px !important;
+        padding: 4px 10px 5px !important;
+      }
+      .ez-booster-row {
+        padding: 5px 7px !important;
+        gap: 3px !important;
+      }
     }
 
     body[data-role="talent"] .workspace-grid {
@@ -3015,9 +3072,9 @@
         <div class="control-group">
           <div class="control-label">
             <label for="camTiltRange">Vertical Framing</label>
-            <span id="camTiltVal" class="mono-readout">+8%</span>
+            <span id="camTiltVal" class="mono-readout">0%</span>
           </div>
-          <input id="camTiltRange" type="range" min="-25" max="25" step="1" value="8" />
+          <input id="camTiltRange" type="range" min="-25" max="25" step="1" value="0" />
         </div>
 
         <div class="btn-row">
@@ -3386,6 +3443,13 @@
             <span data-resize-corner="sw" style="position:absolute;bottom:-5px;left:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nesw-resize;"></span>
             <span data-resize-corner="se" style="position:absolute;bottom:-5px;right:-5px;width:10px;height:10px;background:#38bdf8;border:1.5px solid #ffffff;border-radius:2px;cursor:nwse-resize;"></span>
           </div>
+          <!-- Private Host Interactive Commerce Widget Move & Corner-Resize Box (Never Encoded Into Stream) -->
+          <div id="widgetTransformBox" title="Drag widget to move • Drag corner or scroll wheel to resize • Double-click to reset" style="position:absolute;display:none;border:1.5px dashed rgba(37,244,238,0.95);border-radius:8px;box-shadow:0 0 0 1px rgba(6,9,15,0.7);pointer-events:auto;cursor:move;user-select:none;touch-action:none;z-index:17;">
+            <span data-wresize-corner="nw" style="position:absolute;top:-5px;left:-5px;width:10px;height:10px;background:#25f4ee;border:1.5px solid #090d16;border-radius:2px;cursor:nwse-resize;"></span>
+            <span data-wresize-corner="ne" style="position:absolute;top:-5px;right:-5px;width:10px;height:10px;background:#25f4ee;border:1.5px solid #090d16;border-radius:2px;cursor:nesw-resize;"></span>
+            <span data-wresize-corner="sw" style="position:absolute;bottom:-5px;left:-5px;width:10px;height:10px;background:#25f4ee;border:1.5px solid #090d16;border-radius:2px;cursor:nesw-resize;"></span>
+            <span data-wresize-corner="se" style="position:absolute;bottom:-5px;right:-5px;width:10px;height:10px;background:#25f4ee;border:1.5px solid #090d16;border-radius:2px;cursor:nwse-resize;"></span>
+          </div>
           <div id="liveHookBannerPreview" title="Drag freely anywhere on the 9:16 video" style="position:absolute;top:17.45%;left:50%;transform:translate(-50%,-50%);width:63%;display:none;justify-content:center;pointer-events:auto;cursor:grab;user-select:none;touch-action:none;z-index:16;">
             <span id="liveHookBannerPill" style="background:#ffffff;color:#111111;font-family:var(--font-caption);font-weight:700;font-size:13.5px;line-height:1.22;letter-spacing:0.01em;padding:6px 13px;border-radius:6px;text-align:center;box-shadow:-4px -4px 0 #25F4EE, 4px 4px 0 #FE2C55, 0 8px 20px rgba(0,0,0,0.45);max-width:100%;word-break:break-word;"></span>
           </div>
@@ -3413,13 +3477,15 @@
               <rect x="0" y="0" width="360" height="108" fill="url(#xl-cs-live-top)" />
               <rect x="0" y="368" width="360" height="272" fill="url(#xl-cs-live-bot)" />
 
-              <!-- Row 1 Left: Official Smoked Host Capsule (Avatar + Handle + Heart 999K) -->
+              <!-- Row 1 Left: Official Smoked Host Capsule (Avatar + Handle + Heart 999K + Pink Follow Pill) -->
               <rect x="10" y="8" width="146" height="30" rx="15" fill="rgba(12, 16, 24, 0.56)" />
               <circle cx="25" cy="23" r="12.5" fill="#bae6fd" />
               <text x="25" y="26.5" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="900" font-family="Georgia, serif">S</text>
-              <text id="liveGuideHandleText" x="42" y="20" fill="#ffffff" font-size="8.6" font-weight="800" font-family="sans-serif">@shop_live</text>
+              <text id="liveGuideHandleText" x="42" y="20" fill="#ffffff" font-size="8.2" font-weight="800" font-family="sans-serif">@shop_live</text>
               <path d="M45.2 26.2 C44.2 24.8, 42 25.2, 42 26.9 C42 28.5, 45.2 30.4, 45.2 30.4 C45.2 30.4, 48.4 28.5, 48.4 26.9 C48.4 25.2, 46.2 24.8, 45.2 26.2 Z" fill="#ffffff" />
-              <text x="51" y="30.2" fill="#ffffff" font-size="7.4" font-weight="700" font-family="sans-serif">999K</text>
+              <text x="51" y="30.2" fill="#ffffff" font-size="7.2" font-weight="700" font-family="sans-serif">999K</text>
+              <rect x="114" y="14" width="38" height="18" rx="9" fill="#fe2c55" />
+              <text x="133" y="25.6" text-anchor="middle" fill="#ffffff" font-size="6.8" font-weight="800" font-family="sans-serif">+ Follow</text>
 
               <!-- Row 1 Right: Overlapping Top Gifter Circles (2K+, 167) + Viewer Count Pill (278) -->
               <circle cx="283" cy="22" r="9" fill="#334155" stroke="rgba(255,255,255,0.55)" stroke-width="0.9" />
@@ -3490,8 +3556,8 @@
               <path d="M17.2 488.5 L20 484.5 L22.8 488.5" fill="none" stroke="#99f6e4" stroke-width="1.3" stroke-linecap="round" />
               <text x="33" y="490" fill="rgba(226, 232, 240, 0.76)" font-size="7.6" font-weight="600" font-family="sans-serif">zero_taeyeon <tspan fill="#ffffff" font-weight="700">joined</tspan></text>
 
-              <!-- Translucent White Pinned TikTok Shop Product Card Footprint (y = 504..578) -->
-              <g opacity="0.92">
+              <!-- Translucent Pinned TikTok Shop Product Card Guide Footprint (y = 504..578) -->
+              <g opacity="0.36">
                 <rect x="10" y="504" width="340" height="74" rx="10" fill="rgba(255, 255, 255, 0.94)" stroke="rgba(226, 232, 240, 0.9)" stroke-width="0.8" />
                 <rect x="15" y="509" width="56" height="64" rx="6" fill="#f1f2f4" />
                 <rect x="18" y="512" width="15" height="12" rx="3.5" fill="#52525b" />
@@ -3710,8 +3776,25 @@
 
     </section>
 
-    <!-- RIGHT DOCKED PANE: LIVE LOOP, 8 COMMERCE WIDGETS & SCRIPT BEATS -->
+    <!-- RIGHT DOCKED PANE: PROFILES, LIVE LOOP, 8 COMMERCE WIDGETS & SCRIPT BEATS -->
     <aside id="rightDock" class="operator-column director-only" data-dock="right">
+
+      <!-- STUDIO PROFILES BAR (Saves All Widget Locations, Sizes & Settings Automatically) -->
+      <div class="deck-card" id="module-studio-profiles" style="padding:6px 9px;gap:5px;flex-shrink:0;">
+        <div style="display:grid;grid-template-columns:auto 1fr auto auto;gap:5px;align-items:center;">
+          <span style="font-size:10.5px;font-weight:800;color:#cbd5e1;letter-spacing:0.03em;">PROFILE</span>
+          <select id="studioProfileSelect" title="Switch saved widget layout, sizes &amp; settings profile" style="font-size:11px;padding:3px 6px;height:25px;">
+            <option value="default">Default Studio</option>
+          </select>
+          <button type="button" id="newStudioProfileBtn" class="seg-mini-btn" style="padding:3px 7px;font-size:10px;color:#6ee7b7;border-color:rgba(16,185,129,0.4);" title="Save current widget layout &amp; settings as a new profile">+ New</button>
+          <button type="button" id="deleteStudioProfileBtn" class="seg-mini-btn" style="padding:3px 7px;font-size:10px;" title="Delete selected custom profile">Del</button>
+        </div>
+        <form id="newStudioProfileForm" style="display:none;grid-template-columns:1fr auto auto;gap:4px;align-items:center;" autocomplete="off">
+          <input id="newStudioProfileInput" type="text" placeholder="Profile name (e.g. Brand A LIVE)..." style="font-size:10.5px;padding:3px 7px;height:25px;" />
+          <button type="submit" class="btn-secondary" style="flex:0 0 auto;min-height:25px;padding:2px 8px;font-size:10px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;font-weight:700;">Save</button>
+          <button type="button" id="cancelNewProfileBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:10px;">Cancel</button>
+        </form>
+      </div>
 
       <!-- TIKTOK LIVE & LIVE MANAGER REAL-TIME TELEMETRY SYNC CARD -->
       <div class="deck-card" id="module-live-sync">
@@ -3759,9 +3842,14 @@
 
       <!-- EZ MODE: 4 PLAIN-ENGLISH 1-CLICK DEAL BOOSTERS (Shown in EZ Mode Instead of 2x4 MIDI Matrix) -->
       <div class="deck-card ez-only" id="module-ez-boosters">
-        <div class="card-title">
+        <div class="card-title" style="gap:6px;flex-wrap:wrap;">
           <span>1-Click Deal Boosters</span>
-          <span class="mono-readout">Tap to Show on Stream</span>
+          <div style="display:inline-flex;align-items:center;gap:4px;" title="Drag any widget on video to move • Adjust size slider or click Reset">
+            <span style="font-size:9.5px;color:#94a3b8;text-transform:none;letter-spacing:0;">Size</span>
+            <input id="ezWidgetScaleRange" type="range" min="60" max="150" step="5" value="100" style="width:54px;padding:0;" />
+            <span id="ezWidgetScaleVal" class="mono-readout" style="font-size:9.8px;min-width:28px;text-align:right;">100%</span>
+            <button type="button" id="ezResetWidgetsLayoutBtn" class="seg-mini-btn" style="padding:1px 6px;font-size:9.5px;text-transform:none;letter-spacing:0;" title="Reset widget positions and sizes to default">Reset</button>
+          </div>
         </div>
 
         <div class="ez-booster-row">
@@ -3900,9 +3988,14 @@
         <!-- Option B Single Contextual Staging Inspector (Configure Staged Pad Before Sending LIVE) -->
         <div class="staging-inspector-box" id="stagingInspectorBox">
           <div class="staging-inspector-head">
-            <div style="display:flex;flex-direction:column;min-width:0;">
-              <span style="font-size:9.2px;font-weight:700;color:#25f4ee;letter-spacing:0.05em;">STAGED PAD</span>
+            <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+              <span style="font-size:9.2px;font-weight:700;color:#25f4ee;letter-spacing:0.05em;">STAGED PAD • DRAG ON STAGE TO MOVE</span>
               <span id="stagingPadTitle" style="font-size:11.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1. Active Item Pill</span>
+            </div>
+            <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" title="Widget Size (or drag corners / scroll wheel on 9:16 stage)">
+              <input id="advWidgetScaleRange" type="range" min="55" max="160" step="5" value="100" style="width:48px;padding:0;" />
+              <span id="advWidgetScaleVal" class="mono-readout" style="font-size:9.8px;min-width:28px;text-align:right;">100%</span>
+              <button type="button" id="advResetWidgetPosBtn" class="seg-mini-btn" style="padding:2px 5px;font-size:9.5px;" title="Reset staged widget position &amp; size">Reset</button>
             </div>
             <button type="button" class="staging-take-btn" id="stagingTakeLiveBtn">Send LIVE</button>
           </div>
@@ -4006,6 +4099,7 @@
                 <option value="bag" selected>To Shop Bag</option>
                 <option value="card">To Pinned Card</option>
                 <option value="follow">To + Follow</option>
+                <option value="flash_bag">To Top Flash Bag</option>
               </select>
               <input id="wCtaTextInput" type="text" value="TAP ORANGE SHOP BAG BELOW" style="font-size:10.5px;padding:3px 6px;" />
               <select id="wCtaDurSelect" title="Auto-hide duration" style="width:auto;font-size:10px;padding:3px 5px;">
@@ -4469,7 +4563,11 @@
             const zMin = caps.zoom.min || 1;
             const zMax = caps.zoom.max || 1;
             const desired = Math.min(zMax, Math.max(zMin, zMin * targetFactor));
-            await vTrack.applyConstraints({ advanced: [{ zoom: desired }] });
+            const curSet = typeof vTrack.getSettings === "function" ? vTrack.getSettings() : {};
+            // Only apply hardware zoom constraints if zooming > 1.0x OR resetting a camera that booted zoomed-in back out to widest 1.0x
+            if (targetFactor > 1.01 || (typeof curSet.zoom === "number" && curSet.zoom > zMin + 0.01)) {
+              await vTrack.applyConstraints({ advanced: [{ zoom: desired }] });
+            }
           } else {
             hwZoomSupported = false;
           }
@@ -5248,13 +5346,15 @@
                   srcImg = rotCanvas;
                 }
 
-                const tiltPct = camTiltRange ? Number(camTiltRange.value) / 100 : 0.08;
+                const tiltPct = camTiltRange ? Number(camTiltRange.value) / 100 : 0;
 
-                // Full-sensor 9:16 optical framing (NO digital zoom crop)
-                let baseH = vh * 0.86;
+                // True 1.0x Full-Sensor 9:16 Optical Framing (ZERO automatic vertical zoom-in!)
+                // Only introduces slight vertical pan room if the user manually moves Vertical Framing away from 0%
+                const hasManualTilt = Math.abs(tiltPct) > 0.005;
+                let baseH = hasManualTilt ? vh * Math.max(0.84, 1 - Math.abs(tiltPct) * 0.55) : vh;
                 let baseW = baseH * (9 / 16);
                 if (baseW > vw) {
-                  baseW = vw * 0.92;
+                  baseW = vw;
                   baseH = baseW * (16 / 9);
                 }
                 const cropW = baseW;
@@ -7138,23 +7238,82 @@
       } catch (e) {}
     }
 
+    const VIRTUAL_OR_PHONE_CAM_RE = /windows virtual camera|virtual|obs|vcam|phone link|pixel|iphone|galaxy|android|continuity|droidcam|iriun|camo|epoccam|ndi|snap camera|manycam|xsplit/i;
+    const DSLR_CAPTURE_CAM_RE = /canon|eos|sony|nikon|fuji|panasonic|lumix|cam link|elgato|capture|hdmi|blackmagic/i;
+
+    function sortPhysicalCamerasFirst(videoInputs) {
+      const dslr = [];
+      const phys = [];
+      const virt = [];
+      for (const d of videoInputs || []) {
+        const lbl = d.label || "";
+        if (DSLR_CAPTURE_CAM_RE.test(lbl)) dslr.push(d);
+        else if (VIRTUAL_OR_PHONE_CAM_RE.test(lbl)) virt.push(d);
+        else phys.push(d);
+      }
+      return [...dslr, ...phys, ...virt];
+    }
+
+    async function probeVideoStreamHasLivePicture(vStream) {
+      try {
+        const probeVid = document.createElement("video");
+        probeVid.muted = true;
+        probeVid.playsInline = true;
+        probeVid.srcObject = vStream;
+        await probeVid.play().catch(() => {});
+        for (let w = 0; w < 10 && probeVid.readyState < 2; w++) {
+          await new Promise((r) => setTimeout(r, 45));
+        }
+        await new Promise((r) => setTimeout(r, 180));
+        if (!probeVid.videoWidth || !probeVid.videoHeight) {
+          probeVid.srcObject = null;
+          return false;
+        }
+        const pc = document.createElement("canvas");
+        pc.width = 28;
+        pc.height = 28;
+        const pctx = pc.getContext("2d", { willReadFrequently: true });
+        pctx.drawImage(probeVid, 0, 0, 28, 28);
+        probeVid.srcObject = null;
+        const data = pctx.getImageData(0, 0, 28, 28).data;
+        const totalPx = 28 * 28;
+        let nearBlackCount = 0;
+        let colorPixels = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          if (r < 18 && g < 18 && b < 18) nearBlackCount++;
+          if (Math.max(Math.abs(r - g), Math.abs(g - b), Math.abs(r - b)) >= 8) colorPixels++;
+        }
+        // Windows Virtual Camera standby / closed shutter produces >85% pure black with 0 chromatic color pixels
+        if (nearBlackCount / totalPx > 0.85 && colorPixels < 6) {
+          return false;
+        }
+        return true;
+      } catch (e) {
+        return true;
+      }
+    }
+
     if (camSelect) {
       camSelect.addEventListener("change", () => {
         if (quickCamSelect) quickCamSelect.value = camSelect.value;
-        connectCameraAndMic(micSelect ? micSelect.value || undefined : undefined, camSelect.value || undefined);
+        connectCameraAndMic(micSelect ? micSelect.value || undefined : undefined, camSelect.value || undefined, true);
       });
     }
     if (quickCamSelect) {
       quickCamSelect.addEventListener("change", () => {
         if (camSelect) camSelect.value = quickCamSelect.value;
-        connectCameraAndMic(micSelect ? micSelect.value || undefined : undefined, quickCamSelect.value || undefined);
+        connectCameraAndMic(micSelect ? micSelect.value || undefined : undefined, quickCamSelect.value || undefined, true);
       });
     }
 
     let cameraConnectInFlight = null;
 
     function populateDeviceDropdowns(devices, activeVideoLabel, activeVideoId, activeAudioLabel, activeAudioId) {
-      const videoInputs = (devices || []).filter((d) => d.kind === "videoinput");
+      const rawVideoInputs = (devices || []).filter((d) => d.kind === "videoinput");
+      const videoInputs = sortPhysicalCamerasFirst(rawVideoInputs);
       const isNoneSel = activeVideoId === "__none__";
       const noneOpt = `<option value="__none__" ${isNoneSel ? "selected" : ""}>Camera Off (Let OBS / External App Own Cam)</option>`;
       const camOpts =
@@ -7203,6 +7362,9 @@
           .map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === curSink ? "selected" : ""}>${d.label || "Output " + (i + 1)}</option>`)
           .join("");
       }
+      try {
+        window.dispatchEvent(new Event("xl-devices-updated"));
+      } catch (e) {}
     }
 
     if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === "function") {
@@ -7224,9 +7386,12 @@
       });
     }
 
-    async function connectCameraAndMic(preferredAudioId, preferredVideoId) {
+    async function connectCameraAndMic(preferredAudioId, preferredVideoId, isExplicitUserChoice = false) {
       if (cameraConnectInFlight) {
-        return cameraConnectInFlight;
+        if (!preferredAudioId && !preferredVideoId && !isExplicitUserChoice) {
+          return cameraConnectInFlight;
+        }
+        await cameraConnectInFlight.catch(() => {});
       }
       cameraConnectInFlight = (async () => {
         try {
@@ -7269,8 +7434,18 @@
             initialDevices = await navigator.mediaDevices.enumerateDevices();
             if (!preferredVideoId) {
               const savedVid = localStorage.getItem("xl_preferred_video_id");
-              if (savedVid && initialDevices.some((d) => d.kind === "videoinput" && d.deviceId === savedVid)) {
-                preferredVideoId = savedVid;
+              const explicitUserVid = localStorage.getItem("xl_user_explicit_cam");
+              if (savedVid === "__none__") {
+                preferredVideoId = "__none__";
+              } else if (savedVid) {
+                const matchedSaved = initialDevices.find((d) => d.kind === "videoinput" && d.deviceId === savedVid);
+                const hasRealPhysicalAlternative = initialDevices.some(
+                  (d) => d.kind === "videoinput" && d.deviceId && d.deviceId !== savedVid && !VIRTUAL_OR_PHONE_CAM_RE.test(d.label || "")
+                );
+                const savedIsVirtual = matchedSaved && VIRTUAL_OR_PHONE_CAM_RE.test(matchedSaved.label || "");
+                if (matchedSaved && (!savedIsVirtual || explicitUserVid === savedVid || !hasRealPhysicalAlternative)) {
+                  preferredVideoId = savedVid;
+                }
               }
             }
             if (!preferredAudioId) {
@@ -7305,19 +7480,11 @@
             ensureMediaPipeLoaded().then(() => initSegmenter()).catch(() => {});
 
             const videoInputs = initialDevices.filter((d) => d.kind === "videoinput" && d.deviceId);
-            const dslrCams = videoInputs.filter((d) => /canon|eos|sony|nikon|fuji|panasonic|lumix|cam link|elgato|capture|hdmi|blackmagic/i.test(d.label || ""));
-            const physicalCams = videoInputs.filter((d) => !/android|virtual|obs|vcam|link/i.test(d.label || "") && !dslrCams.includes(d));
-            const virtualCams = videoInputs.filter((d) => /android|virtual|obs|vcam|link/i.test(d.label || "") && !dslrCams.includes(d));
+            const sortedInputs = sortPhysicalCamerasFirst(videoInputs);
 
             const candidateVideoIds = [];
             if (preferredVideoId) candidateVideoIds.push(preferredVideoId);
-            for (const c of dslrCams) {
-              if (!candidateVideoIds.includes(c.deviceId)) candidateVideoIds.push(c.deviceId);
-            }
-            for (const c of physicalCams) {
-              if (!candidateVideoIds.includes(c.deviceId)) candidateVideoIds.push(c.deviceId);
-            }
-            for (const c of virtualCams) {
+            for (const c of sortedInputs) {
               if (!candidateVideoIds.includes(c.deviceId)) candidateVideoIds.push(c.deviceId);
             }
 
@@ -7385,6 +7552,58 @@
                 return;
               }
               throw lastVideoError || new Error("No available webcam stream");
+            }
+
+            // Post-Permission Real-Label & Standby-Screen Guard:
+            // On first boot (before getUserMedia), Chromium hides device labels so Windows 11 may hand back
+            // "Pixel 7 Pro (Windows Virtual Camera)" (device[0], showing a black phone+i standby screen) instead of the real webcam.
+            // Now that getUserMedia unlocked real labels, automatically switch to a live physical webcam unless the user explicitly chose this device!
+            if (!isExplicitUserChoice) {
+              try {
+                const unlockedDevs = await navigator.mediaDevices.enumerateDevices();
+                const allVids = sortPhysicalCamerasFirst(unlockedDevs.filter((d) => d.kind === "videoinput" && d.deviceId));
+                const openedTrack = videoStream.getVideoTracks()[0];
+                const openedLabel = (openedTrack && openedTrack.label) || "";
+                const openedId = (openedTrack && openedTrack.getSettings && openedTrack.getSettings().deviceId) || "";
+                const openedIsVirtual = VIRTUAL_OR_PHONE_CAM_RE.test(openedLabel);
+                const physicalAlternatives = allVids.filter(
+                  (d) => d.deviceId !== openedId && !VIRTUAL_OR_PHONE_CAM_RE.test(d.label || "")
+                );
+
+                let shouldSwitchToPhysical = openedIsVirtual && physicalAlternatives.length > 0;
+                if (!shouldSwitchToPhysical && allVids.length > 1) {
+                  const hasPicture = await probeVideoStreamHasLivePicture(videoStream);
+                  if (!hasPicture && physicalAlternatives.length > 0) {
+                    shouldSwitchToPhysical = true;
+                  }
+                }
+
+                if (shouldSwitchToPhysical) {
+                  for (const physCam of physicalAlternatives) {
+                    let altStream = null;
+                    try {
+                      altStream = await navigator.mediaDevices.getUserMedia({
+                        video: { deviceId: { exact: physCam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                        audio: false
+                      });
+                    } catch (eAlt1) {
+                      try {
+                        altStream = await navigator.mediaDevices.getUserMedia({
+                          video: { deviceId: { exact: physCam.deviceId } },
+                          audio: false
+                        });
+                      } catch (eAlt2) {}
+                    }
+                    if (altStream) {
+                      const altHasPic = physicalAlternatives.length > 1 ? await probeVideoStreamHasLivePicture(altStream) : true;
+                      try { videoStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+                      videoStream = altStream;
+                      preferredVideoId = physCam.deviceId;
+                      if (altHasPic) break;
+                    }
+                  }
+                }
+              } catch (eGuard) {}
             }
 
             // Hardware-agnostic silent-dongle check: if no explicit mic was selected and the system default mic is outputting 0.0 digital silence,
@@ -7458,8 +7677,13 @@
           const resolvedVidId = currentVSettings.deviceId || preferredVideoId || "";
           const resolvedAudId = currentASettings.deviceId || preferredAudioId || "";
 
-          if (resolvedVidId && preferredVideoId) {
-            try { localStorage.setItem("xl_preferred_video_id", resolvedVidId); } catch (e) {}
+          if (resolvedVidId) {
+            try {
+              localStorage.setItem("xl_preferred_video_id", resolvedVidId);
+              if (isExplicitUserChoice) {
+                localStorage.setItem("xl_user_explicit_cam", resolvedVidId);
+              }
+            } catch (e) {}
           }
           if (resolvedAudId && preferredAudioId) {
             try { localStorage.setItem("xl_preferred_audio_id", resolvedAudId); } catch (e) {}
@@ -9821,6 +10045,7 @@
       const liveChatExpandBtn = document.getElementById("liveChatExpandBtn");
       const scenePresetBar = document.getElementById("scenePresetBar");
 
+      const modStudioProfiles = document.getElementById("module-studio-profiles");
       const modLiveSync = document.getElementById("module-live-sync");
       const modLiveLoop = document.getElementById("module-live-loop");
       const modEzBoosters = document.getElementById("module-ez-boosters");
@@ -9838,7 +10063,7 @@
         });
       }
       if (rightDock) {
-        [modLiveSync, modLiveLoop, modEzBoosters, modLiveWidgets, modTakes, modScript].forEach((m) => {
+        [modStudioProfiles, modLiveSync, modLiveLoop, modEzBoosters, modLiveWidgets, modTakes, modScript].forEach((m) => {
           if (m && m.parentElement !== rightDock) rightDock.appendChild(m);
         });
       }
@@ -11050,6 +11275,7 @@
           if (tgt === "bag") wCtaTextInput.value = "TAP ORANGE SHOP BAG BELOW";
           else if (tgt === "card") wCtaTextInput.value = "TAP RED BUY BUTTON BELOW";
           else if (tgt === "follow") wCtaTextInput.value = "TAP + FOLLOW FOR LIVE DROPS";
+          else if (tgt === "flash_bag") wCtaTextInput.value = "TAP FLASH DEAL BAG";
         });
       }
 
@@ -11688,12 +11914,59 @@
         }
 
         // C. 8 Customizable, Native TikTok-Themed Commerce Widgets + Pinned Buyer Q&A Sticker
-        if (!activeWidgets.length && !pinnedViewerQuestion) return;
+        //    Supports per-widget movable (dx, dy) & scalable (0.55x..1.65x) transforms persisted per Studio Profile!
+        if (tCtx.canvas === camCanvas) {
+          window.xlLastWidgetBounds = {};
+        }
+        if (!activeWidgets.length && !pinnedViewerQuestion) {
+          if (tCtx.canvas === camCanvas && typeof window.xlSyncWidgetTransformBoxDom === "function") {
+            window.xlSyncWidgetTransformBoxDom();
+          }
+          return;
+        }
 
         const stackPos = widgetStackPosSelect ? widgetStackPosSelect.value : "top";
         let slotY = stackPos === "low" ? 465 * s : stackPos === "mid" ? 325 * s : 168 * s;
         const padSide = 22 * s;
         const maxCardW = W - padSide * 2;
+
+        const applyWidgetBoxTransform = (tKey, wIdRef, bx540, by960, bw540, bh960) => {
+          const wt = typeof window.xlGetWidgetTransform === "function"
+            ? window.xlGetWidgetTransform(tKey)
+            : { dx: 0, dy: 0, scale: 1 };
+          const sc = Math.max(0.5, Math.min(1.8, Number(wt.scale) || 1));
+          const dx = Number(wt.dx) || 0;
+          const dy = Number(wt.dy) || 0;
+          const cx0 = bx540 + bw540 / 2;
+          const cy0 = by960 + bh960 / 2;
+          const cx = cx0 + dx;
+          const cy = cy0 + dy;
+          const sw = bw540 * sc;
+          const sh = bh960 * sc;
+          if (tCtx.canvas === camCanvas && window.xlLastWidgetBounds) {
+            window.xlLastWidgetBounds[tKey] = {
+              tKey,
+              wId: wIdRef,
+              x: cx - sw / 2,
+              y: cy - sh / 2,
+              w: sw,
+              h: sh,
+              cx,
+              cy,
+              cx0,
+              cy0,
+              dx,
+              dy,
+              scale: sc
+            };
+          }
+          if (dx !== 0 || dy !== 0 || Math.abs(sc - 1) > 0.001) {
+            tCtx.translate(cx * s, cy * s);
+            tCtx.scale(sc, sc);
+            tCtx.translate(-cx0 * s, -cy0 * s);
+          }
+          return sh * s;
+        };
 
         activeWidgets.forEach((wId) => {
           tCtx.save();
@@ -11710,6 +11983,7 @@
             const badgeTxt = (document.getElementById("wSpotlightBadgeInput")?.value || "LIVE").trim().toUpperCase();
             const txt = (document.getElementById("wSpotlightInput")?.value || "ITEM #01 • Featured Drop").trim();
             const bh = 40 * s;
+            const advH = applyWidgetBoxTransform("spotlight", wId, padSide / s, slotY / s, maxCardW / s, 40);
             tCtx.save();
             applyTikTokGlassShadow();
             roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 20 * s);
@@ -11739,11 +12013,12 @@
             tCtx.textBaseline = "middle";
             tCtx.font = `700 ${Math.round(14.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.fillText(txt, textStartX, slotY + bh / 2 + 0.5 * s, padSide + maxCardW - textStartX - 14 * s);
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "group_deal") {
             // 2. Native TikTok LIVE Goal Capsule (#FE2C55 -> #FF6428 Progress Bar, Mint #00C49A on Unlock)
             const lbl = (document.getElementById("wGroupLabelInput")?.value || "Unlocks Flash Price on #01").trim();
             const bh = 62 * s;
+            const advH = applyWidgetBoxTransform("group_deal", wId, padSide / s, slotY / s, maxCardW / s, 62);
             const pct = groupDealUnlocked ? 1 : Math.max(0, Math.min(1, groupDealCount / Math.max(1, groupDealGoal)));
             tCtx.save();
             applyTikTokGlassShadow();
@@ -11811,7 +12086,7 @@
               tCtx.fillStyle = grad;
               tCtx.fill();
             }
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "ab_vote") {
             // 3. Native TikTok PK / Live Poll Bar (#25F4EE Cyan vs. #FE2C55 Crimson)
             const promptTxt = (document.getElementById("wVotePromptInput")?.value || "").trim();
@@ -11821,7 +12096,9 @@
             const pctA = tot > 0 ? Math.round((voteACount / tot) * 100) : 50;
             const pctB = 100 - pctA;
             const hasPrompt = Boolean(promptTxt);
-            const bh = (hasPrompt ? 74 : 58) * s;
+            const rawBh = hasPrompt ? 74 : 58;
+            const bh = rawBh * s;
+            const advH = applyWidgetBoxTransform("ab_vote", wId, padSide / s, slotY / s, maxCardW / s, rawBh);
 
             tCtx.save();
             applyTikTokGlassShadow();
@@ -11882,7 +12159,7 @@
             tCtx.lineTo(splitX - 4 * s, barY + barH + 1 * s);
             tCtx.stroke();
             tCtx.restore();
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "flash_timer") {
             // 4. Native TikTok Shop Flash Sale Gradient Pill (#FE2C55 -> #FF6428 + Lightning Icon)
             const lbl = (document.getElementById("wFlashLabelInput")?.value || "FLASH PRICE ENDS IN").trim();
@@ -11892,6 +12169,7 @@
             const bh = 40 * s;
             const pillW = Math.min(maxCardW, 336 * s);
             const px = (W - pillW) / 2;
+            const advH = applyWidgetBoxTransform("flash_timer", wId, px / s, slotY / s, pillW / s, 40);
 
             tCtx.save();
             applyTikTokGlassShadow();
@@ -11933,12 +12211,13 @@
             tCtx.textAlign = "center";
             tCtx.font = `800 ${Math.round(13.5 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.fillText(`${mm}:${ss}`, clkX + clkW / 2, slotY + bh / 2 + 0.5 * s);
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "bundle_math") {
             // 5. Crisp Pure-White TikTok Shop Promo Card (Matches White Pinned Product Card!)
             const badgeTxt = (document.getElementById("wBundleBadgeInput")?.value || "").trim().toUpperCase();
             const txt = (document.getElementById("wBundleInput")?.value || "2-Pack Bundle + Free US Ship").trim();
             const bh = 42 * s;
+            const advH = applyWidgetBoxTransform("bundle_math", wId, padSide / s, slotY / s, maxCardW / s, 42);
             tCtx.save();
             applyTikTokGlassShadow();
             roundRectPath(tCtx, padSide, slotY, maxCardW, bh, 11 * s);
@@ -11969,7 +12248,7 @@
               tCtx.font = `800 ${Math.round(14.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
               tCtx.fillText(txt, W / 2, slotY + bh / 2 + 0.5 * s, maxCardW - 24 * s);
             }
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "proof_badge") {
             // 6. Native TikTok Shop Trust / Verified Capsule (#25F4EE Check Circle + Smoked Glass)
             const tagTxt = (document.getElementById("wProofTagInput")?.value || "VERIFIED").trim().toUpperCase();
@@ -11977,6 +12256,7 @@
             const bh = 38 * s;
             const cardW = maxCardW - 24 * s;
             const cardX = padSide + 12 * s;
+            const advH = applyWidgetBoxTransform("proof_badge", wId, cardX / s, slotY / s, cardW / s, 38);
             tCtx.save();
             applyTikTokGlassShadow();
             roundRectPath(tCtx, cardX, slotY, cardW, bh, 19 * s);
@@ -12011,7 +12291,7 @@
             tCtx.textBaseline = "middle";
             tCtx.font = `700 ${Math.round(13.2 * s)}px 'Plus Jakarta Sans', sans-serif`;
             tCtx.fillText(fullCopy, cardX + 35 * s, cy + 0.5 * s, cardW - 48 * s);
-            slotY += bh + 9 * s;
+            slotY += advH + 9 * s;
           } else if (wId === "up_next") {
             // 8. Native TikTok Chromatic Dual-Edge Pill (-2.5px #25F4EE Cyan / +2.5px #FE2C55 Crimson)
             const tagTxt = (document.getElementById("wUpNextTagInput")?.value || "NEXT DROP").trim().toUpperCase();
@@ -12019,6 +12299,7 @@
             const bh = 38 * s;
             const cardW = maxCardW - 28 * s;
             const cardX = padSide + 14 * s;
+            const advH = applyWidgetBoxTransform("up_next", wId, cardX / s, slotY / s, cardW / s, 38);
 
             // Chromatic Cyan offset
             roundRectPath(tCtx, cardX - 2.5 * s, slotY - 1.5 * s, cardW, bh, 10 * s);
@@ -12039,92 +12320,95 @@
             tCtx.textAlign = "center";
             tCtx.textBaseline = "middle";
             tCtx.fillText(fullTxt, W / 2, slotY + bh / 2 + 0.5 * s, cardW - 24 * s);
-            slotY += bh + 11 * s;
+            slotY += advH + 11 * s;
           } else if (wId === "cta_arrow") {
-            // 7. Customizable TikTok Action Pointer (Shop Bag Bottom-Left | Pinned Card | + Follow Top-Left)
+            // 7. Customizable TikTok Action Pointer (All 4 Targets Pixel-Calibrated 1.5x to 360x640 LIVE Guide SVG!)
+            //    - "bag": Bottom-Left Orange Shop Bag (SVG x=86, y=590 -> 540x960: 129, 885)
+            //    - "card": Pinned Card Red Buy Button Column (SVG x=316.5, card top y=504 -> 540x960: 475, 756)
+            //    - "follow": Top-Left Host/+Follow Pill (SVG x=133, y=38 -> 540x960: 199.5, 57)
+            //    - "flash_bag": Top-Left Pink 4:59 Flash Deal Bag (SVG x=45, y=85 -> 540x960: 68, 128)
             const tgt = wCtaTargetSelect ? wCtaTargetSelect.value : "bag";
             const ctaTxt = (wCtaTextInput?.value || "TAP ORANGE SHOP BAG BELOW").trim();
-            const bounce = Math.sin(performance.now() / 140) * 7 * s;
+            const bounce = Math.sin(performance.now() / 140) * 5 * s;
             const accent = tgt === "bag" ? "#ff6428" : "#fe2c55";
+            const arrowKey = `cta_arrow:${tgt}`;
+
+            const drawOutlinedArrow = (x1, y1, x2, y2) => {
+              const ang = Math.atan2(y2 - y1, x2 - x1);
+              const headLen = 17 * s;
+              const hx1 = x2 - headLen * Math.cos(ang - Math.PI / 5.5);
+              const hy1 = y2 - headLen * Math.sin(ang - Math.PI / 5.5);
+              const hx2 = x2 - headLen * Math.cos(ang + Math.PI / 5.5);
+              const hy2 = y2 - headLen * Math.sin(ang + Math.PI / 5.5);
+
+              tCtx.save();
+              tCtx.lineCap = "round";
+              tCtx.lineJoin = "round";
+              tCtx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+              tCtx.lineWidth = 7.6 * s;
+              tCtx.beginPath();
+              tCtx.moveTo(x1, y1);
+              tCtx.lineTo(x2, y2);
+              tCtx.moveTo(hx1, hy1);
+              tCtx.lineTo(x2, y2);
+              tCtx.lineTo(hx2, hy2);
+              tCtx.stroke();
+
+              tCtx.strokeStyle = accent;
+              tCtx.lineWidth = 4.6 * s;
+              tCtx.beginPath();
+              tCtx.moveTo(x1, y1);
+              tCtx.lineTo(x2, y2);
+              tCtx.moveTo(hx1, hy1);
+              tCtx.lineTo(x2, y2);
+              tCtx.lineTo(hx2, hy2);
+              tCtx.stroke();
+              tCtx.restore();
+            };
+
+            const drawPointerPill = (cxPx, topPx, widthPx) => {
+              tCtx.save();
+              applyTikTokGlassShadow();
+              roundRectPath(tCtx, cxPx - widthPx / 2, topPx, widthPx, 36 * s, 18 * s);
+              tCtx.fillStyle = accent;
+              tCtx.fill();
+              roundRectPath(tCtx, cxPx - widthPx / 2, topPx, widthPx, 36 * s, 18 * s);
+              tCtx.lineWidth = 1.5 * s;
+              tCtx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+              tCtx.stroke();
+              tCtx.restore();
+              tCtx.fillStyle = "#ffffff";
+              tCtx.font = `800 ${Math.round(12.4 * s)}px 'Plus Jakarta Sans', sans-serif`;
+              tCtx.textAlign = "center";
+              tCtx.textBaseline = "middle";
+              tCtx.fillText(ctaTxt, cxPx, topPx + 18.5 * s, widthPx - 20 * s);
+            };
 
             if (tgt === "follow") {
-              const pillCx = 212 * s;
-              const baseY = 178 * s - bounce;
-              tCtx.save();
-              applyTikTokGlassShadow();
-              roundRectPath(tCtx, pillCx - 126 * s, baseY, 252 * s, 36 * s, 18 * s);
-              tCtx.fillStyle = accent;
-              tCtx.fill();
-              tCtx.restore();
-              tCtx.fillStyle = "#ffffff";
-              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
-              tCtx.textAlign = "center";
-              tCtx.textBaseline = "middle";
-              tCtx.fillText(ctaTxt, pillCx, baseY + 18.5 * s, 232 * s);
-
-              tCtx.strokeStyle = accent;
-              tCtx.lineWidth = 4.8 * s;
-              tCtx.lineCap = "round";
-              tCtx.lineJoin = "round";
-              tCtx.beginPath();
-              tCtx.moveTo(pillCx + 8 * s, baseY - 4 * s);
-              tCtx.lineTo(pillCx + 24 * s, baseY - 30 * s);
-              tCtx.lineTo(pillCx + 8 * s, baseY - 24 * s);
-              tCtx.moveTo(pillCx + 24 * s, baseY - 30 * s);
-              tCtx.lineTo(pillCx + 28 * s, baseY - 13 * s);
-              tCtx.stroke();
+              applyWidgetBoxTransform(arrowKey, wId, 82, 60, 252, 82);
+              const pillCx = 208 * s;
+              const pillTop = 104 * s - bounce;
+              drawPointerPill(pillCx, pillTop, 252 * s);
+              drawOutlinedArrow(204 * s, pillTop - 5 * s, 199 * s, 61 * s - bounce * 0.5);
+            } else if (tgt === "flash_bag") {
+              applyWidgetBoxTransform(arrowKey, wId, 72, 108, 290, 38);
+              const pillCx = 240 * s + bounce * 0.5;
+              const pillTop = 109 * s;
+              drawPointerPill(pillCx, pillTop, 240 * s);
+              drawOutlinedArrow(pillCx - 125 * s, 127 * s, 74 * s + bounce * 0.4, 127 * s);
             } else if (tgt === "card") {
-              const pillCx = W * 0.56;
-              const baseY = 538 * s + bounce;
-              tCtx.save();
-              applyTikTokGlassShadow();
-              roundRectPath(tCtx, pillCx - 126 * s, baseY - 44 * s, 252 * s, 36 * s, 18 * s);
-              tCtx.fillStyle = accent;
-              tCtx.fill();
-              tCtx.restore();
-              tCtx.fillStyle = "#ffffff";
-              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
-              tCtx.textAlign = "center";
-              tCtx.textBaseline = "middle";
-              tCtx.fillText(ctaTxt, pillCx, baseY - 25.5 * s, 232 * s);
-
-              tCtx.strokeStyle = accent;
-              tCtx.lineWidth = 4.8 * s;
-              tCtx.lineCap = "round";
-              tCtx.lineJoin = "round";
-              tCtx.beginPath();
-              tCtx.moveTo(pillCx + 42 * s, baseY - 4 * s);
-              tCtx.lineTo(pillCx + 76 * s, baseY + 26 * s);
-              tCtx.lineTo(pillCx + 58 * s, baseY + 25 * s);
-              tCtx.moveTo(pillCx + 76 * s, baseY + 26 * s);
-              tCtx.lineTo(pillCx + 74 * s, baseY + 8 * s);
-              tCtx.stroke();
+              applyWidgetBoxTransform(arrowKey, wId, 228, 668, 256, 84);
+              const pillCx = 356 * s;
+              const pillTop = 668 * s + bounce;
+              drawPointerPill(pillCx, pillTop, 256 * s);
+              drawOutlinedArrow(430 * s, pillTop + 41 * s, 474 * s, 750 * s + bounce * 0.6);
             } else {
-              const pillCx = 204 * s;
-              const baseY = 538 * s + bounce;
-              tCtx.save();
-              applyTikTokGlassShadow();
-              roundRectPath(tCtx, pillCx - 126 * s, baseY - 44 * s, 252 * s, 36 * s, 18 * s);
-              tCtx.fillStyle = accent;
-              tCtx.fill();
-              tCtx.restore();
-              tCtx.fillStyle = "#ffffff";
-              tCtx.font = `800 ${Math.round(12.8 * s)}px 'Plus Jakarta Sans', sans-serif`;
-              tCtx.textAlign = "center";
-              tCtx.textBaseline = "middle";
-              tCtx.fillText(ctaTxt, pillCx, baseY - 25.5 * s, 232 * s);
-
-              tCtx.strokeStyle = accent;
-              tCtx.lineWidth = 4.8 * s;
-              tCtx.lineCap = "round";
-              tCtx.lineJoin = "round";
-              tCtx.beginPath();
-              tCtx.moveTo(pillCx - 38 * s, baseY - 4 * s);
-              tCtx.lineTo(pillCx - 74 * s, baseY + 26 * s);
-              tCtx.lineTo(pillCx - 56 * s, baseY + 25 * s);
-              tCtx.moveTo(pillCx - 74 * s, baseY + 26 * s);
-              tCtx.lineTo(pillCx - 72 * s, baseY + 8 * s);
-              tCtx.stroke();
+              // Default "bag": Points directly onto TikTok LIVE's bottom-left Orange Shop Bag (129*s, 885*s)
+              applyWidgetBoxTransform(arrowKey, wId, 66, 798, 264, 84);
+              const pillCx = 198 * s;
+              const pillTop = 798 * s + bounce;
+              drawPointerPill(pillCx, pillTop, 264 * s);
+              drawOutlinedArrow(154 * s, pillTop + 41 * s, 129 * s, 880 * s + bounce * 0.6);
             }
           }
           tCtx.restore();
@@ -12153,8 +12437,10 @@
             displayLines[1] = displayLines[1].slice(0, Math.max(8, displayLines[1].length - 3)) + "...";
           }
 
-          const cardH = (displayLines.length > 1 ? 74 : 58) * s;
+          const rawCardH = displayLines.length > 1 ? 74 : 58;
+          const cardH = rawCardH * s;
           const qY = Math.min(486 * s, slotY);
+          applyWidgetBoxTransform("pinned_qa", "pinned_qa", padSide / s, qY / s, maxCardW / s, rawCardH);
 
           tCtx.save();
           tCtx.shadowColor = "rgba(0, 0, 0, 0.38)";
@@ -12186,6 +12472,10 @@
             tCtx.fillText(ln, padSide + 12 * s, qY + (38 + idx * 17.5) * s, innerMaxW);
           });
           tCtx.restore();
+        }
+
+        if (tCtx.canvas === camCanvas && typeof window.xlSyncWidgetTransformBoxDom === "function") {
+          window.xlSyncWidgetTransformBoxDom();
         }
       };
 
@@ -12407,6 +12697,17 @@
           applyWorkspaceAndTabUI();
         },
         setWidgetActive,
+        getActiveWidgets: () => activeWidgets.slice(),
+        setActiveWidgets: (arr) => {
+          Object.keys(widgetAutoHideTimers).forEach((k) => {
+            clearTimeout(widgetAutoHideTimers[k]);
+            delete widgetAutoHideTimers[k];
+          });
+          activeWidgets = Array.isArray(arr) ? arr.slice(0, 2) : [];
+          syncWidgetButtonsUI();
+        },
+        getStagedWidgetId: () => stagedWidgetId,
+        selectStagedPad,
         setGroupDealCustom: (cnt, goal) => {
           groupDealCount = cnt;
           groupDealGoal = goal;
