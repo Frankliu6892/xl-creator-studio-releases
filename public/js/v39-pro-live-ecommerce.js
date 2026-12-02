@@ -10,6 +10,8 @@
 (function initXlV39ProLiveEcommerce() {
   "use strict";
 
+  window.__xlV39UniversalDockActive = true;
+
   const V39_PREFS_KEY = "xl_v39_workstation_prefs_v1";
   const V39_DOCK_KEY = "xl_v39_universal_docks_v1";
 
@@ -459,8 +461,22 @@
         cursor: grab !important;
       }
 
+      /* Prevent Accidental Text Highlighting & Native HTML5 Text Drag on Window Headers */
+      .deck-card .card-title,
+      .v39-prompter-header,
+      body.v39-dragging-window,
+      body.v39-dragging-window * {
+        user-select: none !important;
+        -webkit-user-select: none !important;
+      }
+      .mod-ctrl-btn[data-mod-action="float"] {
+        display: none !important;
+      }
+
       /* When Chat & Shop (or Other Module) Is Docked in Center Eye-Line Column! */
       .monitor-column {
+        min-height: 100% !important;
+        height: 100% !important;
         overflow-y: auto !important;
         align-items: stretch !important;
       }
@@ -471,8 +487,11 @@
         flex-shrink: 0;
       }
       .monitor-column > #module-live-chat {
+        display: flex !important;
+        flex-direction: column !important;
         flex: 1 1 0 !important;
         min-height: 360px !important;
+        max-height: none !important;
         width: 100% !important;
         max-width: 900px !important;
         margin: 0 auto !important;
@@ -864,11 +883,78 @@
     return document.getElementById("rightDock");
   }
 
-  function getDockNameOfElement(dockEl) {
+  function getDockNameOfElement(dockEl, fallbackMod = null) {
     if (!dockEl) return "right";
     if (dockEl.id === "leftDock") return "left";
-    if (dockEl.classList.contains("monitor-column")) return "center";
+    if (dockEl.classList && dockEl.classList.contains("monitor-column")) return "center";
+    if (dockEl.id === "floatingModulesLayer" && fallbackMod) {
+      return fallbackMod.dataset.v39Docked || fallbackMod.dataset.homeDock || "right";
+    }
     return "right";
+  }
+
+  function clearFloatingStylesFromModule(mod) {
+    if (!mod) return;
+    mod.classList.remove("is-floating-module");
+    mod.style.left = "";
+    mod.style.top = "";
+    mod.style.width = "";
+    mod.style.position = "";
+    mod.style.zIndex = "";
+  }
+
+  function healStrandedFloatingModules(savedV39Map = null) {
+    // 1. Scrub stale floating flags from legacy v33 layout storage so restarts never re-float windows
+    try {
+      const LEGACY_KEY = "xl_tiktok_live_studio_layout_v33";
+      const legacyRaw = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null");
+      if (legacyRaw && legacyRaw.modules && typeof legacyRaw.modules === "object") {
+        let dirty = false;
+        Object.values(legacyRaw.modules).forEach((cfg) => {
+          if (cfg && cfg.floating) {
+            cfg.floating = false;
+            dirty = true;
+          }
+        });
+        if (dirty) localStorage.setItem(LEGACY_KEY, JSON.stringify(legacyRaw));
+      }
+    } catch (_) {}
+
+    // 2. Recover any DOM module stranded in #floatingModulesLayer or carrying .is-floating-module
+    const centerEl = getDockElement("center");
+    const stageMod = document.getElementById("module-stage-monitor");
+    const stageMovedOutOfCenter = Boolean(stageMod && centerEl && stageMod.parentElement !== centerEl);
+
+    const stranded = Array.from(
+      document.querySelectorAll(".is-floating-module, #floatingModulesLayer > [data-module-id]")
+    );
+    stranded.forEach((mod) => {
+      clearFloatingStylesFromModule(mod);
+      const mid = mod.getAttribute("data-module-id") || mod.id;
+      let targetName =
+        (savedV39Map && savedV39Map[mid] && savedV39Map[mid].dock) ||
+        mod.dataset.v39Docked ||
+        "";
+      if (!targetName || (mid === "module-live-chat" && stageMovedOutOfCenter)) {
+        if (mid === "module-live-chat" && stageMovedOutOfCenter) {
+          targetName = "center";
+        } else {
+          targetName = mod.dataset.homeDock === "left" ? "left" : "right";
+        }
+      }
+      const dest = getDockElement(targetName) || getDockElement("right");
+      if (dest && mod.parentElement !== dest) {
+        mod.dataset.v39Docked = getDockNameOfElement(dest);
+        dest.appendChild(mod);
+      }
+    });
+
+    if (centerEl) {
+      const prompter = document.getElementById("prompterCard");
+      if (prompter && prompter.parentElement === centerEl && centerEl.firstElementChild !== prompter) {
+        centerEl.insertBefore(prompter, centerEl.firstElementChild);
+      }
+    }
   }
 
   function recomputeDynamicDockColumns() {
@@ -931,21 +1017,26 @@
   }
 
   function restoreUniversalDockState() {
+    let raw = null;
     try {
-      const raw = JSON.parse(localStorage.getItem(V39_DOCK_KEY) || "null");
-      if (!raw || typeof raw !== "object") return;
-      const entries = Object.entries(raw).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
-      entries.forEach(([mid, cfg]) => {
-        const mod = document.querySelector(`[data-module-id="${mid}"]`) || document.getElementById(mid);
-        const dest = getDockElement(cfg.dock);
-        if (mod && dest) {
-          mod.dataset.v39Docked = cfg.dock;
-          dest.appendChild(mod);
-        }
-      });
+      raw = JSON.parse(localStorage.getItem(V39_DOCK_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        const entries = Object.entries(raw).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
+        entries.forEach(([mid, cfg]) => {
+          const mod = document.querySelector(`[data-module-id="${mid}"]`) || document.getElementById(mid);
+          const dest = getDockElement(cfg.dock);
+          if (mod && dest) {
+            clearFloatingStylesFromModule(mod);
+            mod.dataset.v39Docked = cfg.dock;
+            dest.appendChild(mod);
+          }
+        });
+      }
     } catch (_) {}
+    healStrandedFloatingModules(raw);
     applyHiddenWindowsState();
     recomputeDynamicDockColumns();
+    persistUniversalDockState();
   }
 
   function dockWindowTo(moduleId, targetDockName, beforeEl = null, performSmartSwap = true) {
@@ -954,7 +1045,7 @@
     if (!mod || !destDock) return false;
 
     const prevDock = mod.parentElement;
-    const prevDockName = getDockNameOfElement(prevDock);
+    const prevDockName = getDockNameOfElement(prevDock, mod);
 
     // Smart Swap: if a major panel (e.g. Chat & Shop) is dropped into Center while Stage Monitor is in Center,
     // automatically stow Stage Monitor into the sidebar the panel came from!
@@ -969,6 +1060,7 @@
       if (stageMod && stageMod.parentElement === destDock) {
         const returnSidebar = getDockElement(prevDockName) || getDockElement("right");
         if (returnSidebar) {
+          clearFloatingStylesFromModule(stageMod);
           stageMod.dataset.v39Docked = getDockNameOfElement(returnSidebar);
           returnSidebar.insertBefore(stageMod, returnSidebar.firstChild);
         }
@@ -984,16 +1076,14 @@
       if (centerChat) {
         const returnSidebar = getDockElement(prevDockName) || getDockElement("right");
         if (returnSidebar) {
+          clearFloatingStylesFromModule(centerChat);
           centerChat.dataset.v39Docked = getDockNameOfElement(returnSidebar);
           returnSidebar.appendChild(centerChat);
         }
       }
     }
 
-    mod.classList.remove("is-floating-module");
-    mod.style.left = "";
-    mod.style.top = "";
-    mod.style.width = "";
+    clearFloatingStylesFromModule(mod);
     mod.dataset.v39Docked = targetDockName;
 
     if (beforeEl && beforeEl.parentElement === destDock && beforeEl !== mod) {
@@ -1029,7 +1119,10 @@
     savePrefs();
     applyHiddenWindowsState();
 
+    healStrandedFloatingModules();
+
     if (presetName === "chat_center" || presetName === "copilot") {
+      [prompter, chatMod, stageMod, syncMod, ezBoostMod].forEach(clearFloatingStylesFromModule);
       if (prompter) { prompter.dataset.v39Docked = "center"; centerDock.appendChild(prompter); }
       if (chatMod) { chatMod.dataset.v39Docked = "center"; centerDock.appendChild(chatMod); }
       if (stageMod) { stageMod.dataset.v39Docked = "right"; rightDock.insertBefore(stageMod, rightDock.firstChild); }
@@ -1049,7 +1142,10 @@
       // Default Camera-Center Layout
       try { localStorage.removeItem(V39_DOCK_KEY); } catch (_) {}
       [stageMod, prompter, chatMod, syncMod, ezBoostMod].forEach((el) => {
-        if (el) delete el.dataset.v39Docked;
+        if (el) {
+          clearFloatingStylesFromModule(el);
+          delete el.dataset.v39Docked;
+        }
       });
       if (prompter) centerDock.appendChild(prompter);
       if (stageMod) centerDock.appendChild(stageMod);
@@ -1094,7 +1190,23 @@
       return { mod, mid, titleText: (hdr.textContent || mid).replace(/⋮⋮/g, "").trim().slice(0, 28) };
     };
 
+    const computeInsertionBefore = (dockEl, y) => {
+      if (!dockEl) return null;
+      const cards = Array.from(dockEl.children).filter(
+        (c) => c.hasAttribute("data-module-id") && getComputedStyle(c).display !== "none" && c !== dragState?.mod
+      );
+      for (const c of cards) {
+        const cr = c.getBoundingClientRect();
+        if (y < cr.top + cr.height / 2) {
+          return c;
+        }
+      }
+      return null;
+    };
+
     const resolveDropTargetAtPoint = (x, y) => {
+      if (y < 36) return null;
+
       const leftEdge = document.getElementById("v39LeftEdgeDropZone");
       if (leftEdge && getComputedStyle(leftEdge).display !== "none") {
         const er = leftEdge.getBoundingClientRect();
@@ -1103,31 +1215,44 @@
         }
       }
 
-      const candidates = [
-        { name: "left", el: getDockElement("left") },
-        { name: "center", el: getDockElement("center") },
-        { name: "right", el: getDockElement("right") }
-      ].filter((d) => d.el && getComputedStyle(d.el).display !== "none" && d.el.getBoundingClientRect().width > 30);
+      const leftEl = getDockElement("left");
+      const centerEl = getDockElement("center");
+      const rightEl = getDockElement("right");
 
-      for (const d of candidates) {
-        const r = d.el.getBoundingClientRect();
-        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-          const cards = Array.from(d.el.children).filter(
-            (c) => c.hasAttribute("data-module-id") && getComputedStyle(c).display !== "none" && c !== dragState?.mod
-          );
-          let beforeEl = null;
-          for (const c of cards) {
-            const cr = c.getBoundingClientRect();
-            if (y < cr.top + cr.height / 2) {
-              beforeEl = c;
-              break;
-            }
-          }
-          return { dockName: d.name, dockEl: d.el, beforeEl };
+      const leftActive = Boolean(leftEl && getComputedStyle(leftEl).display !== "none" && leftEl.getBoundingClientRect().width > 30);
+      const rightActive = Boolean(rightEl && getComputedStyle(rightEl).display !== "none" && rightEl.getBoundingClientRect().width > 30);
+
+      if (leftActive) {
+        const lr = leftEl.getBoundingClientRect();
+        if (x >= lr.left - 8 && x <= lr.right + 4) {
+          return { dockName: "left", dockEl: leftEl, beforeEl: computeInsertionBefore(leftEl, y) };
         }
       }
+
+      if (rightActive) {
+        const rr = rightEl.getBoundingClientRect();
+        if (x >= rr.left - 4 && x <= rr.right + 8) {
+          return { dockName: "right", dockEl: rightEl, beforeEl: computeInsertionBefore(rightEl, y) };
+        }
+      }
+
+      if (centerEl && getComputedStyle(centerEl).display !== "none") {
+        return { dockName: "center", dockEl: centerEl, beforeEl: computeInsertionBefore(centerEl, y) };
+      }
+
       return null;
     };
+
+    // Block native HTML5 text/link drag from firing pointercancel when dragging window headers
+    window.addEventListener(
+      "dragstart",
+      (e) => {
+        if (dragState || resolveHeaderModule(e.target)) {
+          e.preventDefault();
+        }
+      },
+      true
+    );
 
     window.addEventListener(
       "pointerdown",
@@ -1158,8 +1283,11 @@
         if (!dragState || e.pointerId !== dragState.pointerId) return;
         const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
         if (!dragState.started) {
-          if (dist < 7) return;
+          if (dist < 5) return;
           dragState.started = true;
+          try {
+            window.getSelection()?.removeAllRanges();
+          } catch (_) {}
           document.body.classList.add("v39-dragging-window");
           const g = document.createElement("div");
           g.id = "v39DragGhost";
@@ -2307,6 +2435,8 @@
       setChatScalePct: (pct) => { prefs.chatScalePct = Number(pct) || 115; savePrefs(); applyAppearancePrefs(); },
       setMonitorSide: (side) => { prefs.monitorSide = side === "left" ? "left" : "right"; savePrefs(); applyAppearancePrefs(); },
       dockWindowTo,
+      restoreUniversalDockState,
+      healStrandedFloatingModules,
       applyWorkspaceLayoutPreset,
       openSettingsModal,
       closeSettingsModal,

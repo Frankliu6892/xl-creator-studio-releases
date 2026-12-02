@@ -11324,7 +11324,7 @@
         forceLeftDockCollapsed = Boolean(parsed.forceLeftDockCollapsed);
         forceRightDockCollapsed = Boolean(parsed.forceRightDockCollapsed);
 
-        if (parsed.modules && typeof parsed.modules === "object") {
+        if (parsed.modules && typeof parsed.modules === "object" && !window.__xlV39UniversalDockActive) {
           const entries = Object.entries(parsed.modules).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
           for (const [id, cfg] of entries) {
             const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
@@ -11339,6 +11339,14 @@
             } else {
               setModuleFloating(mod, false, null, null, null, targetDock);
             }
+          }
+        } else if (parsed.modules && typeof parsed.modules === "object" && window.__xlV39UniversalDockActive) {
+          for (const [id, cfg] of Object.entries(parsed.modules)) {
+            const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
+            if (mod) setModuleCollapsed(mod, Boolean(cfg && cfg.collapsed));
+          }
+          if (window.xlStudioV39 && typeof window.xlStudioV39.restoreUniversalDockState === "function") {
+            window.xlStudioV39.restoreUniversalDockState();
           }
         }
       } catch (e) {}
@@ -11357,6 +11365,19 @@
       if (workspaceGrid) {
         workspaceGrid.style.removeProperty("--left-pane-w");
         workspaceGrid.style.removeProperty("--right-pane-w");
+      }
+      if (window.__xlV39UniversalDockActive && window.xlStudioV39 && typeof window.xlStudioV39.applyWorkspaceLayoutPreset === "function") {
+        Object.keys(DEFAULT_MODULE_DOCKS).forEach((id) => {
+          const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
+          if (mod) setModuleCollapsed(mod, false);
+        });
+        window.xlStudioV39.applyWorkspaceLayoutPreset("default");
+        syncLeftDockTabBarPlacement();
+        updateDockCollapsedClasses();
+        if (statusPrompt) {
+          statusPrompt.textContent = "Panels reset to Studio default";
+        }
+        return;
       }
       Object.entries(DEFAULT_MODULE_DOCKS).forEach(([id, side]) => {
         const mod = document.querySelector(`.deck-card[data-module-id="${id}"]`);
@@ -11638,6 +11659,7 @@
 
         // Unified mouse drag on module header (reorders inside docks, moves between Left/Right docks, or floats/re-docks)
         titleBar.addEventListener("mousedown", (e) => {
+          if (window.__xlV39UniversalDockActive) return;
           if (e.button !== 0) return;
           if (e.target.closest("button, select, input, a")) return;
           const rect = mod.getBoundingClientRect();
@@ -11656,6 +11678,7 @@
     });
 
     window.addEventListener("mousemove", (e) => {
+      if (window.__xlV39UniversalDockActive) return;
       if (!activeDragState) return;
       const { mod, startX, startY, offsetX, offsetY } = activeDragState;
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
@@ -11693,6 +11716,7 @@
     });
 
     window.addEventListener("mouseup", (e) => {
+      if (window.__xlV39UniversalDockActive) return;
       if (!activeDragState) return;
       const state = activeDragState;
       activeDragState = null;

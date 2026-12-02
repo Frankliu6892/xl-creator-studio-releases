@@ -136,7 +136,7 @@ const {
 } = require('./lib/http-utils.js');
 let STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
 const APP_PKG_VERSION = (() => {
-  try { return require('./package.json').version || '3.8.0'; } catch (_) { return '3.8.0'; }
+  try { return require('./package.json').version || '3.8.1'; } catch (_) { return '3.8.1'; }
 })();
 
 const STUDIO_CSP_HEADER =
