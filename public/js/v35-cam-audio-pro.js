@@ -228,11 +228,31 @@
 
   function ensureWebGlPipeline(w, h) {
     if (glFailed) return false;
+    if (gl && typeof gl.isContextLost === "function" && gl.isContextLost()) {
+      glFailed = true;
+      gl = null;
+      glProgram = null;
+      return false;
+    }
     try {
       if (!glCanvas) {
         glCanvas = document.createElement("canvas");
         glCanvas.width = w;
         glCanvas.height = h;
+        glCanvas.addEventListener("webglcontextlost", (ev) => {
+          ev.preventDefault();
+          glFailed = true;
+          gl = null;
+          glProgram = null;
+          glTex = null;
+        });
+        glCanvas.addEventListener("webglcontextrestored", () => {
+          glFailed = false;
+          glCanvas = null;
+          gl = null;
+          glProgram = null;
+          glTex = null;
+        });
         gl = glCanvas.getContext("webgl2", {
           alpha: false,
           antialias: false,
@@ -734,8 +754,24 @@
     }
   }
 
+  const registeredWorkletContexts = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+
   async function createStudioNoiseGateNode(audioCtx) {
     if (!audioCtx) return null;
+    // Disconnect any previous filter/gate chain before rebuilding on mic/camera reconnect (H-03)
+    if (humFilter60) {
+      try { humFilter60.disconnect(); } catch (e) {}
+      humFilter60 = null;
+    }
+    if (humFilter120) {
+      try { humFilter120.disconnect(); } catch (e) {}
+      humFilter120 = null;
+    }
+    if (audioGateWorkletNode) {
+      try { audioGateWorkletNode.disconnect(); } catch (e) {}
+      audioGateWorkletNode = null;
+    }
+
     // AC Mains 60Hz & 120Hz hum notch filters + AudioWorklet downward expander/noise-gate
     humFilter60 = audioCtx.createBiquadFilter();
     humFilter60.type = "notch";
@@ -749,59 +785,63 @@
 
     if (audioCtx.audioWorklet && typeof Blob !== "undefined" && typeof URL !== "undefined") {
       try {
-        const workletCode = `
-          class XlBroadcastNoiseGateProcessor extends AudioWorkletProcessor {
-            static get parameterDescriptors() {
-              return [
-                { name: 'thresholdLinear', defaultValue: 0.004, minValue: 0.0001, maxValue: 0.2 },
-                { name: 'floorGain', defaultValue: 0.18, minValue: 0.0, maxValue: 1.0 },
-                { name: 'enabled', defaultValue: 1, minValue: 0, maxValue: 1 }
-              ];
-            }
-            constructor() {
-              super();
-              this.env = 0;
-              this.gain = 1;
-            }
-            process(inputs, outputs, parameters) {
-              const input = inputs[0];
-              const output = outputs[0];
-              if (!input || !input[0] || !output || !output[0]) return true;
-              const enabled = parameters.enabled[0] >= 0.5;
-              const thresh = parameters.thresholdLinear[0];
-              const floorG = parameters.floorGain[0];
-              const attackCoeff = 0.015;
-              const releaseCoeff = 0.00045;
-              for (let ch = 0; ch < output.length; ch++) {
-                const inCh = input[Math.min(ch, input.length - 1)];
-                const outCh = output[ch];
-                for (let i = 0; i < inCh.length; i++) {
-                  const s = inCh[i];
-                  if (!enabled) {
-                    outCh[i] = s;
-                    continue;
-                  }
-                  const absS = Math.abs(s);
-                  this.env = absS > this.env
-                    ? this.env + (absS - this.env) * 0.08
-                    : this.env + (absS - this.env) * 0.002;
-                  const targetG = this.env >= thresh
-                    ? 1.0
-                    : Math.max(floorG, (this.env / Math.max(0.0001, thresh)) * 0.85);
-                  this.gain = targetG > this.gain
-                    ? this.gain + (targetG - this.gain) * attackCoeff
-                    : this.gain + (targetG - this.gain) * releaseCoeff;
-                  outCh[i] = s * this.gain;
-                }
+        const alreadyRegistered = registeredWorkletContexts && registeredWorkletContexts.has(audioCtx);
+        if (!alreadyRegistered) {
+          const workletCode = `
+            class XlBroadcastNoiseGateProcessor extends AudioWorkletProcessor {
+              static get parameterDescriptors() {
+                return [
+                  { name: 'thresholdLinear', defaultValue: 0.004, minValue: 0.0001, maxValue: 0.2 },
+                  { name: 'floorGain', defaultValue: 0.18, minValue: 0.0, maxValue: 1.0 },
+                  { name: 'enabled', defaultValue: 1, minValue: 0, maxValue: 1 }
+                ];
               }
-              return true;
+              constructor() {
+                super();
+                this.env = 0;
+                this.gain = 1;
+              }
+              process(inputs, outputs, parameters) {
+                const input = inputs[0];
+                const output = outputs[0];
+                if (!input || !input[0] || !output || !output[0]) return true;
+                const enabled = parameters.enabled[0] >= 0.5;
+                const thresh = parameters.thresholdLinear[0];
+                const floorG = parameters.floorGain[0];
+                const attackCoeff = 0.015;
+                const releaseCoeff = 0.00045;
+                for (let ch = 0; ch < output.length; ch++) {
+                  const inCh = input[Math.min(ch, input.length - 1)];
+                  const outCh = output[ch];
+                  for (let i = 0; i < inCh.length; i++) {
+                    const s = inCh[i];
+                    if (!enabled) {
+                      outCh[i] = s;
+                      continue;
+                    }
+                    const absS = Math.abs(s);
+                    this.env = absS > this.env
+                      ? this.env + (absS - this.env) * 0.08
+                      : this.env + (absS - this.env) * 0.002;
+                    const targetG = this.env >= thresh
+                      ? 1.0
+                      : Math.max(floorG, (this.env / Math.max(0.0001, thresh)) * 0.85);
+                    this.gain = targetG > this.gain
+                      ? this.gain + (targetG - this.gain) * attackCoeff
+                      : this.gain + (targetG - this.gain) * releaseCoeff;
+                    outCh[i] = s * this.gain;
+                  }
+                }
+                return true;
+              }
             }
-          }
-          registerProcessor('xl-broadcast-noise-gate', XlBroadcastNoiseGateProcessor);
-        `;
-        const blobUrl = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
-        await audioCtx.audioWorklet.addModule(blobUrl);
-        URL.revokeObjectURL(blobUrl);
+            registerProcessor('xl-broadcast-noise-gate', XlBroadcastNoiseGateProcessor);
+          `;
+          const blobUrl = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
+          await audioCtx.audioWorklet.addModule(blobUrl);
+          URL.revokeObjectURL(blobUrl);
+          if (registeredWorkletContexts) registeredWorkletContexts.add(audioCtx);
+        }
         audioGateWorkletNode = new AudioWorkletNode(audioCtx, "xl-broadcast-noise-gate");
       } catch (e) {
         audioGateWorkletNode = null;
@@ -925,6 +965,7 @@
     });
   }
 
+  let cachedGl2Supported = null;
   let latestBootReport = null;
   async function runBootAutoTuneSync(baseHost = "", forceRefresh = false) {
     let maxCamHeight = 0;
@@ -938,11 +979,24 @@
       detectHeadphoneTopology(devs);
     } catch (e) {}
 
-    let glSupported = false;
-    try {
-      const tc = document.createElement("canvas");
-      glSupported = Boolean(tc.getContext("webgl2"));
-    } catch (e) {}
+    if (cachedGl2Supported === null) {
+      try {
+        if (gl) {
+          cachedGl2Supported = true;
+        } else {
+          const tc = document.createElement("canvas");
+          const probeGl = tc.getContext("webgl2");
+          cachedGl2Supported = Boolean(probeGl);
+          if (probeGl) {
+            const loseExt = probeGl.getExtension("WEBGL_lose_context");
+            if (loseExt) loseExt.loseContext();
+          }
+        }
+      } catch (e) {
+        cachedGl2Supported = false;
+      }
+    }
+    const glSupported = Boolean(cachedGl2Supported && !glFailed);
 
     try {
       const res = await fetch(`${baseHost}/system/boot-benchmark`, {
@@ -990,19 +1044,18 @@
   }
 
   function updateState(patch = {}) {
-    if (patch.greyCard) {
-      state.greyCard = Object.assign({}, state.greyCard, patch.greyCard);
-      delete patch.greyCard;
+    if (!patch || typeof patch !== "object") return state;
+    const { greyCard, uvc, audio, ...rest } = patch;
+    if (greyCard && typeof greyCard === "object") {
+      state.greyCard = Object.assign({}, state.greyCard, greyCard);
     }
-    if (patch.uvc) {
-      state.uvc = Object.assign({}, state.uvc, patch.uvc);
-      delete patch.uvc;
+    if (uvc && typeof uvc === "object") {
+      state.uvc = Object.assign({}, state.uvc, uvc);
     }
-    if (patch.audio) {
-      state.audio = Object.assign({}, state.audio, patch.audio);
-      delete patch.audio;
+    if (audio && typeof audio === "object") {
+      state.audio = Object.assign({}, state.audio, audio);
     }
-    Object.assign(state, patch);
+    Object.assign(state, rest);
     persistState();
     notifyUiListeners();
     return state;

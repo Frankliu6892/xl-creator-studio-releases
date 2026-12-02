@@ -434,29 +434,33 @@
     return { ok: true };
   }
 
-  // Subscribe to Studio SSE stream for live telemetry, chats & game deltas
+  // Subscribe to shared Studio SSE stream singleton (H-02)
   try {
-    const es = new EventSource(`${baseHost}/events/stream`);
-    es.addEventListener("telemetry", (ev) => {
-      try {
-        const d = JSON.parse(ev.data || "{}");
-        if (d.telemetry) recordTelemetryForCopilot(d.telemetry);
-      } catch (e) {}
-    });
-    es.addEventListener("chat", (ev) => {
-      try {
-        const c = JSON.parse(ev.data || "{}");
-        if (c && c.kind !== "host") recentChatTimestamps.push(Date.now());
-      } catch (e) {}
-    });
-    es.addEventListener("game_delta", (ev) => {
-      try {
-        const delta = JSON.parse(ev.data || "{}");
-        if (window.xlLiveGames && typeof window.xlLiveGames.applyTelemetryDelta === "function") {
-          window.xlLiveGames.applyTelemetryDelta(delta);
-        }
-      } catch (e) {}
-    });
+    const es = typeof window.xlGetStudioEventSource === "function"
+      ? window.xlGetStudioEventSource()
+      : new EventSource(`${baseHost}/events/stream`);
+    if (es) {
+      es.addEventListener("telemetry", (ev) => {
+        try {
+          const d = JSON.parse(ev.data || "{}");
+          if (d.telemetry) recordTelemetryForCopilot(d.telemetry);
+        } catch (e) {}
+      });
+      es.addEventListener("chat", (ev) => {
+        try {
+          const c = JSON.parse(ev.data || "{}");
+          if (c && c.kind !== "host") recentChatTimestamps.push(Date.now());
+        } catch (e) {}
+      });
+      es.addEventListener("game_delta", (ev) => {
+        try {
+          const delta = JSON.parse(ev.data || "{}");
+          if (window.xlLiveGames && typeof window.xlLiveGames.applyTelemetryDelta === "function") {
+            window.xlLiveGames.applyTelemetryDelta(delta);
+          }
+        } catch (e) {}
+      });
+    }
   } catch (e) {}
 
   window.xlGrowthCopilot = {

@@ -21,8 +21,11 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install Exact Dependencies
+        run: npm ci
+
+      - name: Run Automated Security & Regression Suite
+        run: npm test
 
       - name: Build Windows NSIS Installer
         run: npm run dist

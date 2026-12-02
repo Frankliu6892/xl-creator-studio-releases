@@ -1,30 +1,58 @@
-const { app, BrowserWindow, session, shell, screen, desktopCapturer, ipcMain, globalShortcut, safeStorage } = require("electron");
+const { app, BrowserWindow, dialog, session, shell, screen, desktopCapturer, ipcMain, globalShortcut, safeStorage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
+const crypto = require("crypto");
 const { LIVE_MANAGER_OBSERVER_V3_SCRIPT, buildShopBagDomActionScript } = require("./lib/tiktok-dom-bridge");
 const { applyTikTokPartitionHardening } = require("./lib/tiktok-security-shield");
 
 global.xlSafeStorage = safeStorage;
 
-// Auto-grant webcam & microphone access at the Chromium engine level (Zero permission popups)
+function resolveUnpackedPath(p) {
+  const s = String(p || "");
+  if (!/app\.asar([\\/])/i.test(s)) return s;
+  const unpacked = s.replace(/app\.asar([\\/])/i, "app.asar.unpacked$1");
+  return fs.existsSync(unpacked) ? unpacked : s;
+}
+
+function appendMainDiagnosticLog(tag, errOrMsg) {
+  try {
+    const dir = path.join(app.getPath("userData"), "workspace");
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const logFile = path.join(dir, "server_error.log");
+    const raw = errOrMsg && errOrMsg.stack ? errOrMsg.stack : String(errOrMsg || "");
+    const clean = raw
+      .replace(/rtmps?:\/\/[^\s"'`<>]+/gi, "rtmps://[REDACTED]")
+      .replace(/\bstream-[A-Za-z0-9_-]{6,}\b/g, "stream-[REDACTED]")
+      .replace(/[A-Za-z]:\\Users\\[^\\/\s"']+/gi, "C:\\Users\\[USER]");
+    fs.appendFileSync(logFile, `[${tag}] ${new Date().toISOString()} ${clean.trim()}\n`, "utf8");
+  } catch (_) {}
+}
+
+process.on("uncaughtException", (err) => appendMainDiagnosticLog("main.uncaughtException", err));
+process.on("unhandledRejection", (err) => appendMainDiagnosticLog("main.unhandledRejection", err));
+
+// Auto-grant webcam & microphone autoplay/screen capture flags for verified local Studio origin
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.commandLine.appendSwitch("enable-usermedia-screen-capturing");
 
-const STUDIO_PORT = 3100;
-const STUDIO_URL = `http://127.0.0.1:${STUDIO_PORT}/`;
+const EXPECTED_BOOT_ID = crypto.randomBytes(16).toString("hex");
+let activeStudioPort = parseInt(process.env.XL_STUDIO_PORT || "3100", 10) || 3100;
+const getStudioUrl = () => `http://127.0.0.1:${activeStudioPort}/`;
 const DEFAULT_UPDATE_FEED_URL = "https://xlexhibitproduction.com/studio-updates/";
+const TRUSTED_UPDATE_ORIGIN = "https://xlexhibitproduction.com/";
 let mainWindow = null;
 let updatePollInterval = null;
 
-function checkServerReady() {
+function checkVerifiedStudioReady(port, expectedBootId) {
   return new Promise((resolve) => {
-    const req = http.get(`${STUDIO_URL}state`, (res) => {
+    const req = http.get(`http://127.0.0.1:${port}/state`, (res) => {
       res.resume();
-      resolve(res.statusCode === 200);
+      const hdrBoot = String(res.headers["x-xl-studio-boot"] || "");
+      resolve(res.statusCode === 200 && (!expectedBootId || hdrBoot === expectedBootId));
     });
     req.on("error", () => resolve(false));
-    req.setTimeout(900, () => {
+    req.setTimeout(700, () => {
       req.destroy();
       resolve(false);
     });
@@ -35,28 +63,67 @@ let embeddedServerMod = null;
 
 async function ensureBackendServer() {
   try {
-    process.env.XL_STUDIO_DATA_DIR = app.getPath("userData");
+    if (!process.env.XL_STUDIO_DATA_DIR) {
+      process.env.XL_STUDIO_DATA_DIR = app.getPath("userData");
+    }
+    process.env.XL_EXPECTED_BOOT_ID = EXPECTED_BOOT_ID;
   } catch (e) {}
 
-  const alreadyUp = await checkServerReady();
-  if (alreadyUp) return;
-
-  try {
-    embeddedServerMod = require(path.join(__dirname, "server.js"));
-  } catch (e) {
-    console.error("Failed to start embedded studio server:", e);
+  if (!embeddedServerMod) {
+    try {
+      embeddedServerMod = require(path.join(__dirname, "server.js"));
+    } catch (e) {
+      appendMainDiagnosticLog("main.serverRequireError", e);
+    }
   }
 
-  for (let i = 0; i < 30; i++) {
-    if (await checkServerReady()) return;
-    await new Promise((r) => setTimeout(r, 200));
+  for (let i = 0; i < 40; i++) {
+    if (embeddedServerMod && typeof embeddedServerMod.getStudioServerInfo === "function") {
+      const info = embeddedServerMod.getStudioServerInfo();
+      if (info && info.port) activeStudioPort = info.port;
+      if (info && !info.listening) {
+        await new Promise((r) => setTimeout(r, 40));
+        continue;
+      }
+    }
+    if (await checkVerifiedStudioReady(activeStudioPort, EXPECTED_BOOT_ID)) return;
+    await new Promise((r) => setTimeout(r, 80));
+  }
+}
+
+const ALLOWED_STUDIO_PERMISSIONS = new Set([
+  "media",
+  "mediaKeySystem",
+  "midi",
+  "midiSysex",
+  "clipboard-read",
+  "clipboard-sanitized-write",
+  "display-capture",
+  "fullscreen"
+]);
+
+function isTrustedStudioOrigin(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ""));
+    return (
+      u.protocol === "http:" &&
+      (u.hostname === "127.0.0.1" || u.hostname === "localhost") &&
+      String(u.port || "80") === String(activeStudioPort)
+    );
+  } catch (_) {
+    return false;
   }
 }
 
 function configurePermissions() {
-  const grantAll = (_wc, _perm, cb) => cb(true);
-  session.defaultSession.setPermissionRequestHandler(grantAll);
-  session.defaultSession.setPermissionCheckHandler(() => true);
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
+    const reqUrl = (details && (details.requestingUrl || details.securityOrigin)) || (wc && wc.getURL ? wc.getURL() : "");
+    cb(isTrustedStudioOrigin(reqUrl) && ALLOWED_STUDIO_PERMISSIONS.has(perm));
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, perm, requestingOrigin) => {
+    const reqUrl = requestingOrigin || (wc && wc.getURL ? wc.getURL() : "");
+    return isTrustedStudioOrigin(reqUrl) && ALLOWED_STUDIO_PERMISSIONS.has(perm);
+  });
 
   try {
     const mgrSes = session.fromPartition("persist:tiktok_live_manager");
@@ -130,7 +197,7 @@ function broadcastUpdateState() {
 }
 
 function setupAutoUpdater() {
-  const currentVersion = app.getVersion ? app.getVersion() : "1.0.0";
+  const currentVersion = app.getVersion ? app.getVersion() : "3.6.0";
   const feedUrl = getConfiguredUpdateFeedUrl();
 
   global.xlUpdaterState = {
@@ -233,13 +300,20 @@ function setupAutoUpdater() {
   global.xlUpdaterController = {
     getState: () => global.xlUpdaterState,
     setFeedUrl: (newUrl) => {
-      if (!newUrl || typeof newUrl !== "string" || !newUrl.startsWith("http")) return global.xlUpdaterState;
-      global.xlUpdaterState.feedUrl = newUrl;
+      const candidate = String(newUrl || "").trim();
+      const allowCustomTest = process.env.XL_ALLOW_CUSTOM_FEED_TEST === "1";
+      if (!candidate || (!allowCustomTest && !candidate.toLowerCase().startsWith(TRUSTED_UPDATE_ORIGIN))) {
+        return global.xlUpdaterState;
+      }
+      if (allowCustomTest && !/^https?:\/\//i.test(candidate)) {
+        return global.xlUpdaterState;
+      }
+      global.xlUpdaterState.feedUrl = candidate;
       try {
         const cfgDir = path.join(app.getPath("userData"), "workspace");
         if (!fs.existsSync(cfgDir)) fs.mkdirSync(cfgDir, { recursive: true });
-        fs.writeFileSync(path.join(cfgDir, "update_config.json"), JSON.stringify({ feedUrl: newUrl }, null, 2), "utf8");
-        if (autoUpdater) autoUpdater.setFeedURL({ provider: "generic", url: newUrl });
+        fs.writeFileSync(path.join(cfgDir, "update_config.json"), JSON.stringify({ feedUrl: candidate }, null, 2), "utf8");
+        if (autoUpdater) autoUpdater.setFeedURL({ provider: "generic", url: candidate });
       } catch (e) {}
       broadcastUpdateState();
       return global.xlUpdaterState;
@@ -261,9 +335,10 @@ function setupAutoUpdater() {
         } catch (e) {
           if (global.xlUpdaterState.status === "checking") {
             Object.assign(global.xlUpdaterState, {
-              status: "up-to-date",
+              status: "error",
               lastCheckedAt: new Date().toISOString(),
-              message: `v${currentVersion} Up to Date`
+              lastError: String((e && e.message) || e),
+              message: "Update check failed"
             });
             broadcastUpdateState();
           }
@@ -296,9 +371,13 @@ function setupAutoUpdater() {
       try {
         const { spawn } = require("child_process");
         const os = require("os");
-        const srcUninst = path.join(__dirname, "assets", "Uninstall XL Creator Studio.exe");
-        const tmpUninst = path.join(os.tmpdir(), "Uninstall XL Creator Studio.exe");
-        if (fs.existsSync(srcUninst)) {
+        const candidates = [
+          resolveUnpackedPath(path.join(__dirname, "assets", "Uninstall XL Creator Studio.exe")),
+          path.join(path.dirname(process.execPath), "Uninstall XL Creator Studio.exe")
+        ];
+        const srcUninst = candidates.find((c) => c && fs.existsSync(c));
+        const tmpUninst = path.join(os.tmpdir(), `XL_Creator_Studio_Uninstaller_${process.pid}.exe`);
+        if (srcUninst) {
           fs.copyFileSync(srcUninst, tmpUninst);
           const child = spawn(tmpUninst, [], { detached: true, stdio: "ignore", windowsHide: false });
           child.unref();
@@ -310,7 +389,9 @@ function setupAutoUpdater() {
           }, 250);
           return true;
         }
-      } catch (e) {}
+      } catch (e) {
+        appendMainDiagnosticLog("main.launchUninstaller", e);
+      }
       return false;
     }
   };
@@ -418,7 +499,69 @@ async function createWindow() {
   };
 
   mainWindow.setMenuBarVisibility(false);
-  mainWindow.loadURL(STUDIO_URL);
+
+  // Block accidental DevTools shortcuts in packaged builds unless XL_DEBUG=1
+  if (app.isPackaged && process.env.XL_DEBUG !== "1") {
+    mainWindow.webContents.on("before-input-event", (event, input) => {
+      const key = String(input.key || "").toLowerCase();
+      if (key === "f12" || ((input.control || input.meta) && input.shift && key === "i")) {
+        event.preventDefault();
+      }
+    });
+    mainWindow.webContents.on("devtools-opened", () => {
+      try { mainWindow.webContents.closeDevTools(); } catch (_) {}
+    });
+  }
+
+  function showCrashRecoveryScreen(reasonText) {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const safeReason = String(reasonText || "Unexpected renderer interruption").replace(/[<>&"']/g, "");
+    const targetStudioUrl = getStudioUrl();
+    const recoveryHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>XL Creator Studio — Recovery</title>
+      <style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0d0f;color:#f4f4f6;font-family:"Segoe UI",sans-serif;}
+      .card{max-width:440px;background:#161618;border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:24px;text-align:center;}
+      h2{margin:0 0 8px;font-size:18px;}p{margin:0 0 18px;font-size:13.5px;color:rgba(255,255,255,0.75);line-height:1.45;}
+      .row{display:flex;gap:10px;justify-content:center;}
+      button{border-radius:8px;padding:9px 16px;font-size:13.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.16);background:#242429;color:#fff;}
+      button.primary{background:#d91b42;border:none;}</style></head>
+      <body><div class="card"><h2>Studio View Interrupted</h2><p>${safeReason}. Your saved videos and profiles are intact.</p>
+      <div class="row"><button class="primary" onclick="location.href='${targetStudioUrl}'">Reload Studio</button>
+      <button onclick="location.href='${targetStudioUrl}?safeResetLayout=1'">Safe Reset Layout</button></div></div></body></html>`;
+    mainWindow.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(recoveryHtml)).catch(() => {});
+  }
+
+  mainWindow.webContents.on("did-fail-load", (_ev, errCode, errDesc, validatedUrl, isMainFrame) => {
+    if (!isMainFrame || errCode === -3) return;
+    appendMainDiagnosticLog("main.didFailLoad", `${errCode} ${errDesc} (${validatedUrl || ""})`);
+    showCrashRecoveryScreen(`Could not connect to local Studio engine (${errDesc || errCode})`);
+  });
+
+  mainWindow.webContents.on("render-process-gone", (_ev, details) => {
+    if (!details || details.reason === "clean-exit") return;
+    appendMainDiagnosticLog("main.renderProcessGone", `${details.reason} (exitCode=${details.exitCode})`);
+    showCrashRecoveryScreen(`Renderer process exited (${details.reason})`);
+  });
+
+  mainWindow.loadURL(getStudioUrl());
+
+  // Confirm before closing visible window during an active LIVE broadcast or active recording (UX-H04)
+  mainWindow.webContents.on("will-prevent-unload", (event) => {
+    if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) {
+      event.preventDefault();
+      return;
+    }
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: "question",
+      buttons: ["Keep Studio Open", "Exit Studio"],
+      defaultId: 0,
+      cancelId: 0,
+      title: "Active Session in Progress",
+      message: "You have an active LIVE stream or recording running. Exit XL Creator Studio anyway?"
+    });
+    if (choice === 1) {
+      event.preventDefault();
+    }
+  });
 
   // Automatically connect physical camera & studio audio on startup (clear stale session-only __none__ Camera-Off flag)
   mainWindow.webContents.on("did-finish-load", () => {
@@ -521,7 +664,7 @@ async function createWindow() {
       });
 
       chatPopoutWindow.setMenuBarVisibility(false);
-      chatPopoutWindow.loadURL(`${STUDIO_URL}chat-popout`).catch(() => {});
+      chatPopoutWindow.loadURL(`${getStudioUrl()}public/chat_popout.html`).catch(() => {});
       chatPopoutWindow.on("closed", () => {
         chatPopoutWindow = null;
         notifyMainChatPopoutState();
@@ -530,6 +673,11 @@ async function createWindow() {
       return { open: true, alwaysOnTop: chatPopoutAlwaysOnTop };
     }
   };
+
+  // Companion TikTok LIVE Manager / Seller Center LIVE Console Window + Bidirectional Bridge + Keyless Virtual Cam
+  let liveManagerWindow = null;
+  let liveManagerPollTimer = null;
+  let liveManagerPollInFlight = false;
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -540,10 +688,6 @@ async function createWindow() {
       try { liveManagerWindow.close(); } catch (e) {}
     }
   });
-
-  // Companion TikTok LIVE Manager / Seller Center LIVE Console Window + Bidirectional Bridge + Keyless Virtual Cam
-  let liveManagerWindow = null;
-  let liveManagerPollTimer = null;
 
   ipcMain.removeAllListeners("xl-vcam-signal-from-mgr");
   ipcMain.on("xl-vcam-signal-from-mgr", (_ev, payload) => {
@@ -600,8 +744,10 @@ async function createWindow() {
       liveManagerWindow.loadURL(targetUrl).catch(() => {});
 
       if (liveManagerPollTimer) clearInterval(liveManagerPollTimer);
+      liveManagerPollInFlight = false;
       liveManagerPollTimer = setInterval(() => {
-        if (!liveManagerWindow || liveManagerWindow.isDestroyed()) return;
+        if (liveManagerPollInFlight || !liveManagerWindow || liveManagerWindow.isDestroyed()) return;
+        liveManagerPollInFlight = true;
         liveManagerWindow.webContents
           .executeJavaScript(LIVE_MANAGER_OBSERVER_V3_SCRIPT)
           .then((patch) => {
@@ -609,7 +755,10 @@ async function createWindow() {
               global.xlIngestLiveTelemetry(patch);
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            liveManagerPollInFlight = false;
+          });
       }, 1400);
 
       liveManagerWindow.on("closed", () => {

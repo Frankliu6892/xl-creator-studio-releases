@@ -2,12 +2,18 @@ const { ipcRenderer, webFrame } = require("electron");
 
 // Relay signaling messages between isolated preload world and main page world via window.postMessage
 ipcRenderer.on("xl-vcam-signal-to-mgr", (_event, payload) => {
-  window.postMessage({ __xlVcamBridgeFromStudio: true, payload }, "*");
+  window.postMessage({ __xlVcamBridgeFromStudio: true, payload }, window.location.origin || "*");
 });
 
 window.addEventListener("message", (ev) => {
-  if (!ev || !ev.data || !ev.data.__xlVcamBridgeToStudio) return;
-  ipcRenderer.send("xl-vcam-signal-from-mgr", ev.data.payload);
+  if (!ev || ev.source !== window || !ev.data || !ev.data.__xlVcamBridgeToStudio) return;
+  const p = ev.data.payload;
+  if (!p || typeof p !== "object" || (p.type !== "mgr-offer" && p.type !== "mgr-ice")) return;
+  ipcRenderer.send("xl-vcam-signal-from-mgr", {
+    type: p.type,
+    sdp: p.sdp ? { type: String(p.sdp.type || ""), sdp: String(p.sdp.sdp || "") } : undefined,
+    candidate: p.candidate || undefined
+  });
 });
 
 // Inject zero-driver Virtual Camera & Mastered Audio devices into TikTok LIVE Manager's main world
@@ -56,21 +62,32 @@ const MAIN_WORLD_VCAM_SHIM = `
   window.__xlForceDefaultVirtualCam = true;
   var activePc = null;
   var cachedRemoteStream = null;
-  var pendingResolvers = [];
+  var inFlightNegotiation = null;
 
   function sendToStudio(payload) {
-    window.postMessage({ __xlVcamBridgeToStudio: true, payload: payload }, '*');
+    window.postMessage({ __xlVcamBridgeToStudio: true, payload: payload }, window.location.origin || '*');
   }
 
   function requestLoopbackStream() {
     if (cachedRemoteStream && cachedRemoteStream.active && cachedRemoteStream.getVideoTracks().length > 0) {
       return Promise.resolve(cachedRemoteStream.clone());
     }
-    return new Promise(function(resolve, reject) {
+    if (inFlightNegotiation) {
+      return inFlightNegotiation.then(function(s) { return s.clone(); });
+    }
+    inFlightNegotiation = new Promise(function(resolve, reject) {
+      var settled = false;
+      var finish = function(err, stream) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        inFlightNegotiation = null;
+        if (err) reject(err);
+        else resolve(stream);
+      };
       var timeout = setTimeout(function() {
-        reject(new Error('XL Virtual Camera timeout'));
+        finish(new Error('XL Virtual Camera timeout'));
       }, 4500);
-      pendingResolvers.push({ resolve: resolve, reject: reject, timeout: timeout });
 
       if (activePc) {
         try { activePc.close(); } catch (e) {}
@@ -87,11 +104,7 @@ const MAIN_WORLD_VCAM_SHIM = `
         }
         if (inbound.getVideoTracks().length > 0) {
           cachedRemoteStream = inbound;
-          while (pendingResolvers.length > 0) {
-            var item = pendingResolvers.shift();
-            clearTimeout(item.timeout);
-            item.resolve(inbound.clone());
-          }
+          finish(null, inbound);
         }
       };
 
@@ -113,13 +126,10 @@ const MAIN_WORLD_VCAM_SHIM = `
           });
         })
         .catch(function(err) {
-          while (pendingResolvers.length > 0) {
-            var item = pendingResolvers.shift();
-            clearTimeout(item.timeout);
-            item.reject(err);
-          }
+          finish(err);
         });
     });
+    return inFlightNegotiation.then(function(s) { return s.clone(); });
   }
 
   window.addEventListener('message', function(ev) {

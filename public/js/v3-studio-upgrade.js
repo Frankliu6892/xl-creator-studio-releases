@@ -372,11 +372,11 @@
         return `
           <div class="shop-sku-row${pinned ? " sku-pinned" : ""}" data-sku-idx="${esc(idx)}" style="${matchesSearch ? "" : "display:none;"}${lowStock ? "border-color:rgba(245,158,11,0.55);" : ""}">
             <div style="min-width:0;flex:1;">
-              <div style="display:flex;align-items:center;gap:5px;">
+              <div style="display:flex;align-items:center;gap:6px;">
                 <span class="midi-keycap">#${esc(String(idx).padStart(2, "0"))}</span>
-                <span style="font-size:11.2px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
+                <span style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
               </div>
-              <div style="font-size:10px;color:${lowStock ? "#fcd34d" : "#94a3b8"};font-family:var(--font-mono);margin-top:2px;">${esc(subMeta)}</div>
+              <div style="font-size:12px;color:${lowStock ? "#fcd34d" : "#cbd5e1"};font-family:var(--font-mono);margin-top:2px;">${esc(subMeta)}</div>
             </div>
             <div style="display:flex;gap:3px;flex-shrink:0;">
               <button type="button" class="live-chat-act-btn${pinned ? " on-air-q" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-bag-idx="${esc(idx)}" data-bag-title="${esc(p.title)}" data-bag-price="${esc(p.price || "")}">
@@ -479,7 +479,13 @@
 
   if (loadDemoBagBtn) {
     loadDemoBagBtn.addEventListener("click", async () => {
-      await fetch(`${baseHost}/live-telemetry/practice-sim`, { method: "POST" }).catch(() => {});
+      if (loadDemoBagBtn.disabled) return;
+      loadDemoBagBtn.disabled = true;
+      try {
+        await fetch(`${baseHost}/live-telemetry/practice-sim`, { method: "POST" }).catch(() => {});
+      } finally {
+        loadDemoBagBtn.disabled = false;
+      }
     });
   }
 
@@ -548,8 +554,14 @@
   if (autoReplyMasterCheck) autoReplyMasterCheck.addEventListener("change", persistAutoReplyConfig);
   if (saveAutoReplyRulesBtn) {
     saveAutoReplyRulesBtn.addEventListener("click", async () => {
-      await persistAutoReplyConfig();
-      if (autoReplyDrawer) autoReplyDrawer.style.display = "none";
+      if (saveAutoReplyRulesBtn.disabled) return;
+      saveAutoReplyRulesBtn.disabled = true;
+      try {
+        await persistAutoReplyConfig();
+        if (autoReplyDrawer) autoReplyDrawer.style.display = "none";
+      } finally {
+        saveAutoReplyRulesBtn.disabled = false;
+      }
     });
   }
   loadAutoReplyConfig();
@@ -638,24 +650,28 @@
   }
 
   try {
-    const es = new EventSource(`${baseHost}/events/stream`);
-    es.addEventListener("telemetry", (ev) => {
-      try {
-        const d = JSON.parse(ev.data || "{}");
-        if (d.telemetry) applyTelemetryUpdateV3(d.telemetry);
-      } catch (e) {}
-    });
-    es.addEventListener("network_shield", (ev) => {
-      try {
-        const d = JSON.parse(ev.data || "{}");
-        const pill = document.getElementById("networkShieldBadge");
-        if (pill) {
-          pill.style.display = "inline-flex";
-          pill.textContent = d.congested ? "Shield: Saving Bandwidth" : `Shield: ${d.kbps || 4200} kbps`;
-          pill.style.color = d.congested ? "#fde68a" : "#6ee7b7";
-        }
-      } catch (e) {}
-    });
+    const es = typeof window.xlGetStudioEventSource === "function"
+      ? window.xlGetStudioEventSource()
+      : new EventSource(`${baseHost}/events/stream`);
+    if (es) {
+      es.addEventListener("telemetry", (ev) => {
+        try {
+          const d = JSON.parse(ev.data || "{}");
+          if (d.telemetry) applyTelemetryUpdateV3(d.telemetry);
+        } catch (e) {}
+      });
+      es.addEventListener("network_shield", (ev) => {
+        try {
+          const d = JSON.parse(ev.data || "{}");
+          const pill = document.getElementById("networkShieldBadge");
+          if (pill) {
+            pill.style.display = "inline-flex";
+            pill.textContent = d.congested ? "Shield: Saving Bandwidth" : `Shield: ${d.kbps || 4200} kbps`;
+            pill.style.color = d.congested ? "#fde68a" : "#6ee7b7";
+          }
+        } catch (e) {}
+      });
+    }
   } catch (e) {}
 
   // Initial fetch of shop products if already populated
@@ -745,8 +761,11 @@
       cam2Select.appendChild(optPhone);
     }
   }
-  setInterval(ensureExtraCam2Options, 1500);
   ensureExtraCam2Options();
+  if (cam2Select && typeof MutationObserver !== "undefined") {
+    const cam2Obs = new MutationObserver(() => ensureExtraCam2Options());
+    cam2Obs.observe(cam2Select, { childList: true });
+  }
 
   if (cam2Select) {
     cam2Select.addEventListener("change", async (e) => {
@@ -763,7 +782,7 @@
               .map((s) => `
                 <button type="button" class="screen-src-card" data-src-id="${esc(s.id)}">
                   <img src="${esc(s.thumbnailDataUrl)}" alt="${esc(s.name)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#070a12;" />
-                  <span style="font-size:10.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;">${esc(s.name)}</span>
+                  <span style="font-size:12.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;">${esc(s.name)}</span>
                 </button>
               `)
               .join("");
@@ -802,8 +821,7 @@
       }).catch(() => {});
       try {
         const dispStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        const rv2 = document.getElementById("rawVideo2") || document.querySelectorAll("video")[2];
-        // Attach to secondary camera video element if exposed, or via Split/PiP
+        // Attach to secondary camera video element via Split/PiP
         if (window.xlAttachCustomCam2Stream) {
           window.xlAttachCustomCam2Stream(dispStream);
         }
@@ -988,31 +1006,37 @@
 
   if (startKeylessLiveBtn) {
     startKeylessLiveBtn.addEventListener("click", async () => {
-      const modal = document.getElementById("goLiveModal");
-      if (modal) modal.style.display = "none";
-      keylessSessionActive = true;
-      window.__xlV3IsLiveActive = true;
-      if (goLiveStreamBtn) {
-        goLiveStreamBtn.textContent = "End LIVE Session";
-        goLiveStreamBtn.style.background = "#be123c";
+      if (startKeylessLiveBtn.disabled) return;
+      startKeylessLiveBtn.disabled = true;
+      try {
+        const modal = document.getElementById("goLiveModal");
+        if (modal) modal.style.display = "none";
+        keylessSessionActive = true;
+        window.__xlV3IsLiveActive = true;
+        if (goLiveStreamBtn) {
+          goLiveStreamBtn.textContent = "End LIVE Session";
+          goLiveStreamBtn.style.background = "#be123c";
+        }
+        const statusPrompt = document.getElementById("statusPrompt");
+        if (statusPrompt) statusPrompt.textContent = "LIVE • Virtual Camera Active in LIVE Manager";
+        await fetch(`${baseHost}/live-telemetry/session-start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "keyless_virtual_cam" })
+        }).catch(() => {});
+        await fetch(`${baseHost}/vcam/signal-to-mgr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ forceDefault: true })
+        }).catch(() => {});
+        await fetch(`${baseHost}/live-telemetry/open-manager`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target: "livecenter" })
+        }).catch(() => {});
+      } finally {
+        startKeylessLiveBtn.disabled = false;
       }
-      const statusPrompt = document.getElementById("statusPrompt");
-      if (statusPrompt) statusPrompt.textContent = "LIVE • Virtual Camera Active in LIVE Manager";
-      await fetch(`${baseHost}/live-telemetry/session-start`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "keyless_virtual_cam" })
-      }).catch(() => {});
-      await fetch(`${baseHost}/vcam/signal-to-mgr`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ forceDefault: true })
-      }).catch(() => {});
-      await fetch(`${baseHost}/live-telemetry/open-manager`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target: "livecenter" })
-      }).catch(() => {});
     });
   }
 
@@ -1847,6 +1871,7 @@
   if (deleteStudioProfileBtn) {
     deleteStudioProfileBtn.addEventListener("click", () => {
       if (profilesStore.activeProfileId === "default") {
+        if (!window.confirm("Reset the Default Studio profile layout and active overlays?")) return;
         // Reset Default Studio profile cleanly
         widgetTransforms = {};
         if (window.xlStudioV2 && typeof window.xlStudioV2.setActiveWidgets === "function") {
@@ -1856,6 +1881,8 @@
         flushPersistProfilesStore();
         return;
       }
+      const activeProf = profilesStore.profiles.find((p) => p.id === profilesStore.activeProfileId);
+      if (!window.confirm(`Delete studio profile "${activeProf ? activeProf.name : "selected"}"?`)) return;
       profilesStore.profiles = profilesStore.profiles.filter((p) => p.id !== profilesStore.activeProfileId);
       if (!profilesStore.profiles.length) {
         profilesStore.profiles.push(captureCurrentProfileSnapshot("default", "Default Studio"));

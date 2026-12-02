@@ -2,7 +2,18 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 const { execFile, execFileSync, spawn } = require('child_process');
+
+function resolveUnpackedBinaryPath(p) {
+  const s = String(p || '');
+  if (!/app\.asar([\\/])/i.test(s)) return s;
+  const unpacked = s.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
+  return fs.existsSync(unpacked) ? unpacked : s;
+}
+
+const SERVER_BOOT_ID = process.env.XL_EXPECTED_BOOT_ID || crypto.randomBytes(16).toString('hex');
+const SERVER_BOOT_TS = Date.now();
 
 const appDataRoot = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
 const studioDataDir = process.env.XL_STUDIO_DATA_DIR || path.join(appDataRoot, 'XL Creator Studio');
@@ -17,35 +28,63 @@ const imgRoot = path.join(bundledAssetsDir, 'backgrounds');
 
 let ffmpegBin = 'ffmpeg';
 try {
-  const ffStatic = require('ffmpeg-static');
+  const ffStatic = resolveUnpackedBinaryPath(require('ffmpeg-static'));
   if (ffStatic && fs.existsSync(ffStatic)) ffmpegBin = ffStatic;
 } catch (e) {}
 if (ffmpegBin === 'ffmpeg') {
-  const localFf = path.join(__dirname, 'node_modules', 'ffmpeg-static', 'ffmpeg.exe');
+  const localFf = resolveUnpackedBinaryPath(path.join(__dirname, 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'));
   if (fs.existsSync(localFf)) ffmpegBin = localFf;
 }
 
-const whisperDir = path.join(bundledAssetsDir, 'whisper');
+const whisperDir = resolveUnpackedBinaryPath(path.join(bundledAssetsDir, 'whisper'));
 const whisperCliBin = path.join(whisperDir, 'whisper-cli.exe');
 const whisperModelPath = path.join(whisperDir, 'ggml-tiny.en-q5_1.bin');
+let whisperBinaryVerified = fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath);
 
-function detectHardwareH264Encoder() {
-  const candidates = ['h264_nvenc', 'h264_amf', 'h264_qsv'];
-  for (const enc of candidates) {
-    try {
-      const pixFmt = enc === 'h264_qsv' ? 'nv12' : 'yuv420p';
-      execFileSync(
-        ffmpegBin,
-        ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=256x256:d=0.04', '-frames:v', '1', '-pix_fmt', pixFmt, '-c:v', enc, '-f', 'null', '-'],
-        { timeout: 4000, windowsHide: true, stdio: 'ignore' }
-      );
-      return enc;
-    } catch (e) {}
-  }
+// Fast non-blocking GPU H.264 encoder cache + async background probe (avoids 3.5s cold-start freeze)
+const hwEncoderCachePath = path.join(scratchDir, 'hw_encoder_cache.json');
+let HW_H264_ENCODER = (() => {
+  try {
+    if (fs.existsSync(hwEncoderCachePath)) {
+      const c = JSON.parse(fs.readFileSync(hwEncoderCachePath, 'utf8'));
+      if (c && ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264'].includes(c.encoder)) {
+        return c.encoder;
+      }
+    }
+  } catch (_) {}
   return 'libx264';
-}
+})();
 
-const HW_H264_ENCODER = detectHardwareH264Encoder();
+function probeHardwareH264EncoderAsync() {
+  const candidates = ['h264_nvenc', 'h264_amf', 'h264_qsv'];
+  let idx = 0;
+  const tryNext = () => {
+    if (idx >= candidates.length) {
+      HW_H264_ENCODER = 'libx264';
+      try { fs.writeFileSync(hwEncoderCachePath, JSON.stringify({ encoder: 'libx264', ts: Date.now() }), 'utf8'); } catch (_) {}
+      return;
+    }
+    const enc = candidates[idx++];
+    const pixFmt = enc === 'h264_qsv' ? 'nv12' : 'yuv420p';
+    execFile(
+      ffmpegBin,
+      ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=256x256:d=0.04', '-frames:v', '1', '-pix_fmt', pixFmt, '-c:v', enc, '-f', 'null', '-'],
+      { timeout: 3500, windowsHide: true },
+      (err) => {
+        if (!err) {
+          HW_H264_ENCODER = enc;
+          if (typeof liveStreamSession === 'object' && liveStreamSession && !liveStreamSession.streaming) {
+            liveStreamSession.encoder = enc;
+          }
+          try { fs.writeFileSync(hwEncoderCachePath, JSON.stringify({ encoder: enc, ts: Date.now() }), 'utf8'); } catch (_) {}
+          return;
+        }
+        tryNext();
+      }
+    );
+  };
+  tryNext();
+}
 
 function getVideoEncoderArgs(crf = 20, forceCpu = false) {
   const q = String(crf);
@@ -82,36 +121,86 @@ const { auditLiveOverlayCompliance, sanitizeLiveOverlayText, validateScarcityCla
 const { createDeckHub, synthesizeEarbudSpeechWav } = require('./lib/deck-and-tts-hub.js');
 const { createBootAutoTuner } = require('./lib/boot-auto-tuner.js');
 const { createTikTokSecurityShield } = require('./lib/tiktok-security-shield.js');
+const { createWindowsMediaBridge } = require('./lib/windows-media-bridge.js');
+const { createAuctionEngine } = require('./lib/auction-engine.js');
+const {
+  isLoopbackSocket,
+  isLanCompanionRoute,
+  applyStrictCors,
+  verifyStudioRequest,
+  readBoundedBody,
+  resolveSafeChildPath,
+  streamFileWithRange
+} = require('./lib/http-utils.js');
+let STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
+const APP_PKG_VERSION = (() => {
+  try { return require('./package.json').version || '3.6.0'; } catch (_) { return '3.6.0'; }
+})();
+
+const STUDIO_CSP_HEADER =
+  "default-src 'self' blob: data: mediastream:; " +
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; " +
+  "style-src 'self' 'unsafe-inline'; " +
+  "font-src 'self' data:; " +
+  "img-src 'self' data: blob: https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.byteimg.com; " +
+  "media-src 'self' blob: data: mediastream:; " +
+  "connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:*; " +
+  "worker-src 'self' blob:; " +
+  "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
 fs.mkdirSync(scratchDir, { recursive: true });
 const scratchFontsDir = path.join(scratchDir, 'fonts');
 fs.mkdirSync(scratchFontsDir, { recursive: true });
 
-// Copy bundled fonts into workspace/fonts so FFmpeg libass (fontsdir=fonts) and /fonts/* work on any PC
-try {
-  if (fs.existsSync(bundledFontsDir)) {
-    const fontFiles = fs.readdirSync(bundledFontsDir);
-    for (const f of fontFiles) {
-      if (/\.(ttf|otf)$/i.test(f)) {
-        const destFont = path.join(scratchFontsDir, f);
-        if (!fs.existsSync(destFont)) {
-          fs.copyFileSync(path.join(bundledFontsDir, f), destFont);
-        }
+// Redacted, size-capped (512 KB) diagnostic logger — strips RTMPS keys, session tokens, and user home paths
+const serverErrorLogPath = path.join(scratchDir, 'server_error.log');
+function redactSensitiveDiagnostics(raw) {
+  return String(raw || '')
+    .replace(/rtmps?:\/\/[^\s"'`<>]+/gi, 'rtmps://[REDACTED_INGEST_URL]')
+    .replace(/\bstream-[A-Za-z0-9_-]{6,}\b/g, 'stream-[REDACTED]')
+    .replace(/([?&]pin=)\d{4,6}/gi, '$1[REDACTED]')
+    .replace(/[A-Za-z]:\\Users\\[^\\/\s"']+/gi, 'C:\\Users\\[USER]');
+}
+
+function appendStudioDiagnosticLog(tag, errOrMsg) {
+  try {
+    const raw = errOrMsg && errOrMsg.stack ? errOrMsg.stack : String(errOrMsg || '');
+    const line = `[${tag}] ${new Date().toISOString()} ${redactSensitiveDiagnostics(raw).trim()}\n`;
+    if (fs.existsSync(serverErrorLogPath)) {
+      const st = fs.statSync(serverErrorLogPath);
+      if (st.size > 512 * 1024) {
+        const tail = fs.readFileSync(serverErrorLogPath, 'utf8').slice(-200 * 1024);
+        fs.writeFileSync(serverErrorLogPath, tail, 'utf8');
       }
     }
-  }
-} catch (e) {}
+    fs.appendFileSync(serverErrorLogPath, line, 'utf8');
+  } catch (_) {}
+}
+
+// Non-blocking background font sync into workspace/fonts for FFmpeg libass (fontsdir=fonts)
+function syncBundledFontsAsync() {
+  setImmediate(async () => {
+    try {
+      if (!fs.existsSync(bundledFontsDir)) return;
+      const fontFiles = await fs.promises.readdir(bundledFontsDir);
+      for (const f of fontFiles) {
+        if (/\.(ttf|otf)$/i.test(f)) {
+          const destFont = path.join(scratchFontsDir, f);
+          if (!fs.existsSync(destFont)) {
+            await fs.promises.copyFile(path.join(bundledFontsDir, f), destFont);
+          }
+        }
+      }
+    } catch (_) {}
+  });
+}
 
 process.on('uncaughtException', (err) => {
-  try {
-    fs.appendFileSync(path.join(scratchDir, 'server_error.log'), `[uncaughtException] ${new Date().toISOString()} ${err.stack || err}\n`);
-  } catch (e) {}
+  appendStudioDiagnosticLog('uncaughtException', err);
 });
 
 process.on('unhandledRejection', (err) => {
-  try {
-    fs.appendFileSync(path.join(scratchDir, 'server_error.log'), `[unhandledRejection] ${new Date().toISOString()} ${(err && err.stack) || err}\n`);
-  } catch (e) {}
+  appendStudioDiagnosticLog('unhandledRejection', err);
 });
 
 const takeHistoryPath = path.join(scratchDir, 'take_history.json');
@@ -239,7 +328,17 @@ function ensureMusicLoopById(loopId = 'lofi_warm') {
 function ensureMusicBedWav() {
   return ensureMusicLoopById('lofi_warm');
 }
-ensureMusicBedWav();
+function ensureMusicBedWavAsync() {
+  const recipe = MUSIC_LOOP_RECIPES.lofi_warm;
+  const outPath = path.join(scratchDir, recipe.file);
+  if (fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) return;
+  execFile(
+    ffmpegBin,
+    ['-y', '-f', 'lavfi', '-i', `aevalsrc='${recipe.expr}':s=48000:d=${recipe.duration}`, '-af', recipe.af, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', outPath],
+    { cwd: scratchDir, timeout: 20000, windowsHide: true },
+    () => {}
+  );
+}
 
 // Layer Assets Storage & Direct RTMPS Broadcast Engine State
 const layersDir = path.join(scratchDir, 'layers');
@@ -315,6 +414,17 @@ function broadcastSseEvent(eventName, dataObj) {
   }
 }
 
+const windowsMediaBridge = createWindowsMediaBridge({ scratchDir });
+const auctionEngine = createAuctionEngine(scratchDir, (auctionState, event) => {
+  deckHub.updateTally({
+    auctionHudVisible: Boolean(auctionState.hudVisible),
+    auctionStatus: auctionState.status,
+    auctionBid: auctionState.currentBid,
+    auctionLotCode: (auctionState.currentLot && auctionState.currentLot.lotCode) || '#001'
+  });
+  broadcastSseEvent('auction_state', { auction: auctionState, event });
+});
+
 function findWebmClusterOffset(buf) {
   if (!buf || buf.length < 16) return -1;
   // Matroska Cluster Element ID = 0x1F 0x43 0xB6 0x75
@@ -372,6 +482,14 @@ function spawnResilientRtmpsProcess() {
   liveStreamSession.reconnecting = false;
   liveStreamSession.encoder = usedEncoder;
   proc.stdin.on('error', () => {});
+  proc.on('error', (err) => {
+    if (liveStreamSession.proc === proc) {
+      liveStreamSession.proc = null;
+      liveStreamSession.streaming = false;
+      liveStreamSession.reconnecting = false;
+      liveStreamSession.lastError = `Encoder launch error: ${(err && err.code) || 'ENOENT'}`;
+    }
+  });
 
   // If reconnecting mid-stream, immediately prime FFmpeg with the saved WebM EBML + Tracks header!
   if (liveStreamSession.webmInitHeader && liveStreamSession.reconnectCount > 0) {
@@ -474,54 +592,6 @@ function spawnResilientRtmpsProcess() {
   return proc;
 }
 
-function buildLiveStreamEncoderArgs(bitrateKbps = 4200, forceCpu = false) {
-  const kbps = Math.max(1500, Math.min(8500, Number(bitrateKbps) || 4200));
-  const bufKbps = kbps * 2;
-  if (!forceCpu && HW_H264_ENCODER === 'h264_nvenc') {
-    return [
-      '-c:v', 'h264_nvenc',
-      '-preset', 'p4',
-      '-pix_fmt', 'yuv420p',
-      '-b:v', `${kbps}k`,
-      '-maxrate', `${kbps}k`,
-      '-bufsize', `${bufKbps}k`,
-      '-g', '60'
-    ];
-  }
-  if (!forceCpu && HW_H264_ENCODER === 'h264_amf') {
-    return [
-      '-c:v', 'h264_amf',
-      '-pix_fmt', 'yuv420p',
-      '-b:v', `${kbps}k`,
-      '-maxrate', `${kbps}k`,
-      '-bufsize', `${bufKbps}k`,
-      '-g', '60'
-    ];
-  }
-  if (!forceCpu && HW_H264_ENCODER === 'h264_qsv') {
-    return [
-      '-c:v', 'h264_qsv',
-      '-preset', 'veryfast',
-      '-pix_fmt', 'nv12',
-      '-b:v', `${kbps}k`,
-      '-maxrate', `${kbps}k`,
-      '-bufsize', `${bufKbps}k`,
-      '-g', '60'
-    ];
-  }
-  return [
-    '-c:v', 'libx264',
-    '-preset', 'veryfast',
-    '-tune', 'zerolatency',
-    '-pix_fmt', 'yuv420p',
-    '-b:v', `${kbps}k`,
-    '-maxrate', `${kbps}k`,
-    '-bufsize', `${bufKbps}k`,
-    '-g', '60',
-    '-keyint_min', '60'
-  ];
-}
-
 function stopLiveStreamInternal(cb) {
   liveStreamSession.shouldStream = false;
   liveStreamSession.reconnecting = false;
@@ -541,40 +611,52 @@ function stopLiveStreamInternal(cb) {
   liveStreamSession.webmInitHeader = null;
   liveStreamSession.awaitingClusterSync = false;
 
-  if (bStream) {
-    try { bStream.end(); } catch (e) {}
-  }
+  const backupFlushPromise = new Promise((resolve) => {
+    if (!bStream) return resolve();
+    let flushed = false;
+    const doneFlush = () => {
+      if (flushed) return;
+      flushed = true;
+      resolve();
+    };
+    bStream.once('finish', doneFlush);
+    bStream.once('error', doneFlush);
+    setTimeout(doneFlush, 800);
+    try { bStream.end(); } catch (e) { doneFlush(); }
+  });
 
   const finalizeBackup = () => {
-    if (hadBackup && fs.existsSync(bWebm) && fs.statSync(bWebm).size > 4096) {
-      const vaultFile = `vault_live_${Date.now()}.mp4`;
-      const outMp4 = path.join(scratchDir, vaultFile);
-      execFile(
-        ffmpegBin,
-        ['-y', '-i', bWebm, ...getVideoEncoderArgs(21, false), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outMp4],
-        { cwd: scratchDir, windowsHide: true, timeout: 120000 },
-        (err) => {
-          try { fs.unlinkSync(bWebm); } catch (e) {}
-          if (!err && fs.existsSync(outMp4)) {
-            try {
-              const hist = loadTakeHistory();
-              hist.unshift({
-                file: vaultFile,
-                label: `LIVE Backup • ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-                createdAt: new Date().toISOString()
-              });
-              fs.writeFileSync(takeHistoryPath, JSON.stringify(hist.slice(0, 40), null, 2), 'utf8');
-            } catch (e) {}
+    backupFlushPromise.then(() => {
+      if (hadBackup && fs.existsSync(bWebm) && fs.statSync(bWebm).size > 4096) {
+        const vaultFile = `vault_live_${Date.now()}.mp4`;
+        const outMp4 = path.join(scratchDir, vaultFile);
+        execFile(
+          ffmpegBin,
+          ['-y', '-i', bWebm, ...getVideoEncoderArgs(21, false), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outMp4],
+          { cwd: scratchDir, windowsHide: true, timeout: 120000 },
+          (err) => {
+            try { fs.unlinkSync(bWebm); } catch (e) {}
+            if (!err && fs.existsSync(outMp4)) {
+              try {
+                const hist = loadTakeHistory();
+                hist.unshift({
+                  file: vaultFile,
+                  label: `LIVE Backup • ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+                  createdAt: new Date().toISOString()
+                });
+                fs.writeFileSync(takeHistoryPath, JSON.stringify(hist.slice(0, 40), null, 2), 'utf8');
+              } catch (e) {}
+            }
+            if (cb) cb(vaultFile);
           }
-          if (cb) cb(vaultFile);
+        );
+      } else {
+        if (bWebm && fs.existsSync(bWebm)) {
+          try { fs.unlinkSync(bWebm); } catch (e) {}
         }
-      );
-    } else {
-      if (bWebm && fs.existsSync(bWebm)) {
-        try { fs.unlinkSync(bWebm); } catch (e) {}
+        if (cb) cb(null);
       }
-      if (cb) cb(null);
-    }
+    });
   };
 
   if (!proc) {
@@ -583,9 +665,14 @@ function stopLiveStreamInternal(cb) {
   }
 
   let settled = false;
+  let killTimer = null;
   const doneOnce = () => {
     if (settled) return;
     settled = true;
+    if (killTimer) {
+      clearTimeout(killTimer);
+      killTimer = null;
+    }
     finalizeBackup();
   };
 
@@ -594,7 +681,7 @@ function stopLiveStreamInternal(cb) {
     if (proc.stdin && !proc.stdin.destroyed) proc.stdin.end();
   } catch (e) {}
 
-  setTimeout(() => {
+  killTimer = setTimeout(() => {
     if (!settled) {
       try { proc.kill('SIGTERM'); } catch (e) {}
       doneOnce();
@@ -634,7 +721,17 @@ function ensureViralSfxWav() {
   } catch (e) {}
   return sfxPath;
 }
-ensureViralSfxWav();
+function ensureViralSfxWavAsync() {
+  const sfxPath = path.join(scratchDir, 'viral_sfx_accents.wav');
+  if (fs.existsSync(sfxPath) && fs.statSync(sfxPath).size > 1000) return;
+  const expr = "0.22*exp(-38*t)*sin(2*PI*(520+240*t)*t)*between(t,0,0.12) + 0.16*exp(-18*(t-3.35))*(sin(2*PI*440*(t-3.35))+0.6*sin(2*PI*659.25*(t-3.35)))*between(t,3.35,3.70)";
+  execFile(
+    ffmpegBin,
+    ['-y', '-f', 'lavfi', '-i', `aevalsrc='${expr}':s=48000:d=5`, '-af', 'lowpass=f=4200,highpass=f=120', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', sfxPath],
+    { cwd: scratchDir, timeout: 15000, windowsHide: true },
+    () => {}
+  );
+}
 
 
 // Minimal Dependency-Free ISO/IEC 18004 QR Code Matrix Generator (Byte Mode, Error Correction Level L)
@@ -837,23 +934,6 @@ function getLanIp() {
   return '127.0.0.1';
 }
 
-function episodeToScriptLines(episode) {
-  return (episode.lines || []).map((l) => {
-    const wordsArr = String(l.text || '').split(/\s+/).filter(Boolean);
-    const words = wordsArr.length;
-    const duration = l.duration || Math.max(2.5, Number((words / 2.15).toFixed(1)));
-    const { phrases } = buildKaraokePhrases(l.text);
-    const chunks = phrases.map((p) => p.words.join(' '));
-    return {
-      beatTitle: l.beatTitle || 'KEY POINT',
-      text: l.text,
-      words,
-      duration,
-      chunks: chunks.length ? chunks : [l.text]
-    };
-  });
-}
-
 let currentEpisodeId = 'custom';
 let SCRIPT_LINES = [];
 
@@ -958,6 +1038,9 @@ function startNativeLiveSpeechWorker() {
       ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', workerScriptPath],
       { cwd: scratchDir, windowsHide: true }
     );
+    if (nativeSpeechProc.stderr) nativeSpeechProc.stderr.on('data', () => {});
+    if (nativeSpeechProc.stdin) nativeSpeechProc.stdin.on('error', () => {});
+    nativeSpeechProc.on('error', () => { nativeSpeechProc = null; });
 
     let stdoutBuf = '';
     nativeSpeechProc.stdout.on('data', (chunk) => {
@@ -1011,7 +1094,12 @@ function ensureWarmWavSpeechWorker() {
     const scriptPath = path.join(scratchDir, 'native_warm_wav_stt.ps1');
     const psCode = [
       'Add-Type -AssemblyName System.Speech',
-      '$rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine([System.Globalization.CultureInfo]::GetCultureInfo("en-US"))',
+      '$rec = $null',
+      'try { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine([System.Globalization.CultureInfo]::GetCultureInfo("en-US")) } catch {',
+      '  $inst = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()',
+      '  if ($inst -and $inst.Count -gt 0) { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine($inst[0].Culture) }',
+      '}',
+      'if ($null -eq $rec) { exit 0 }',
       '$rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))',
       '[Console]::Out.WriteLine("WARM_STT_READY")',
       '[Console]::Out.Flush()',
@@ -1053,6 +1141,12 @@ function ensureWarmWavSpeechWorker() {
       ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
       { cwd: scratchDir, windowsHide: true }
     );
+    if (warmWavSttProc.stderr) warmWavSttProc.stderr.on('data', () => {});
+    if (warmWavSttProc.stdin) warmWavSttProc.stdin.on('error', () => {});
+    warmWavSttProc.on('error', () => {
+      warmWavSttProc = null;
+      warmWavSttReady = false;
+    });
 
     let outBuf = '';
     warmWavSttProc.stdout.on('data', (chunk) => {
@@ -1158,7 +1252,12 @@ function transcribeAudioFileWithWindowsSpeech(mediaPath, cb) {
           'Add-Type -AssemblyName System.Speech',
           '$out = @()',
           'try {',
-          '  $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine([System.Globalization.CultureInfo]::GetCultureInfo("en-US"))',
+          '  $rec = $null',
+          '  try { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine([System.Globalization.CultureInfo]::GetCultureInfo("en-US")) } catch {',
+          '    $inst = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()',
+          '    if ($inst -and $inst.Count -gt 0) { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine($inst[0].Culture) }',
+          '  }',
+          '  if ($null -ne $rec) {',
           '  $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))',
           '  $rec.SetInputToWaveFile($WavPath)',
           '  while ($true) {',
@@ -1171,6 +1270,7 @@ function transcribeAudioFileWithWindowsSpeech(mediaPath, cb) {
           '    }',
           '  }',
           '  $rec.Dispose()',
+          '  }',
           '} catch {}',
           '$json = ConvertTo-Json -InputObject @($out) -Compress',
           '[Console]::Out.WriteLine("WAV_STT_JSON:$json")'
@@ -2197,9 +2297,17 @@ function makeRoundedRectAssPath(w, h, r) {
   ].join(' ');
 }
 
+function escapeAssPlainText(raw) {
+  return String(raw || '')
+    .replace(/\\/g, '/')
+    .replace(/[{}]/g, '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+}
+
 function buildHookBannerAssEvents(hookBannerText, hookX = 540, hookY = 335, fontTheme = 'classic_poppins', overrides = {}) {
   const spec = getFontThemeSpec(fontTheme, overrides);
-  let cleanHook = String(hookBannerText || '').trim();
+  let cleanHook = escapeAssPlainText(hookBannerText);
   if (!cleanHook) return [];
   if (spec.uppercase) cleanHook = cleanHook.toUpperCase();
   const lines = wrapHookBannerLines(cleanHook, 28);
@@ -2224,7 +2332,7 @@ function buildHookBannerAssEvents(hookBannerText, hookX = 540, hookY = 335, font
 
 function colorizeViralCaptionAss(text, enableColor = true, fontTheme = 'classic_poppins', overrides = {}) {
   const spec = getFontThemeSpec(fontTheme, overrides);
-  let raw = String(text || '');
+  let raw = escapeAssPlainText(text);
   if (spec.uppercase) raw = raw.toUpperCase();
   const suffix = spec.terminalCursor ? ' {\\1c&HEEF425&}█{\\1c&HFFFFFF&}' : '';
   if (!enableColor) return raw + suffix;
@@ -2323,8 +2431,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for (const p of exactPhrases) {
       const t0 = fmtAssTime(p.start);
       const t1 = fmtAssTime(p.end);
-      const colored = colorizeViralCaptionAss(p.text, enableColor, fontTheme, overrides);
-      const glowTxt = spec.uppercase ? String(p.text || "").toUpperCase() : p.text;
+      const safeRawTxt = escapeAssPlainText(p.text);
+      const colored = colorizeViralCaptionAss(safeRawTxt, enableColor, fontTheme, overrides);
+      const glowTxt = spec.uppercase ? safeRawTxt.toUpperCase() : safeRawTxt;
       const popTag = enableColor ? '{\\fscx105\\fscy105\\t(0,80,\\fscx100\\fscy100)}' : '';
       if (spec.borderStyle === 1) events.push(`Dialogue: 0,${t0},${t1},GlowBg,,0,0,0,,{\\blur10}${glowTxt}`);
       events.push(`Dialogue: 1,${t0},${t1},Caption,,0,0,0,,${popTag}${colored}`);
@@ -2338,7 +2447,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   for (const win of lineWindows) {
     const lineObj = activeLinesArr[win.lineIndex];
     if (!lineObj) continue;
-    const bt = String(lineObj.beatTitle || '').trim();
+    const bt = escapeAssPlainText(lineObj.beatTitle);
     if (bt && !/^LIVE BEAT|^STEP \d+$/i.test(bt) && win.start >= 3.2) {
       const btEnd = fmtAssTime(Math.min(win.end, win.start + 2.4));
       events.push(`Dialogue: 2,${fmtAssTime(win.start)},${btEnd},BeatPill,,0,0,0,,${bt}`);
@@ -2354,8 +2463,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
           : totalSpan * (chunk.length / Math.max(1, totalChars));
       const t0 = fmtAssTime(cur);
       const t1 = fmtAssTime(cur + share);
-      const coloredChunk = colorizeViralCaptionAss(chunk, enableColor, fontTheme, overrides);
-      const glowChunk = spec.uppercase ? String(chunk || "").toUpperCase() : chunk;
+      const safeChunk = escapeAssPlainText(chunk);
+      const coloredChunk = colorizeViralCaptionAss(safeChunk, enableColor, fontTheme, overrides);
+      const glowChunk = spec.uppercase ? safeChunk.toUpperCase() : safeChunk;
       const popTag = enableColor ? '{\\fscx105\\fscy105\\t(0,80,\\fscx100\\fscy100)}' : '';
       if (spec.borderStyle === 1) events.push(`Dialogue: 0,${t0},${t1},GlowBg,,0,0,0,,{\\blur10}${glowChunk}`);
       events.push(`Dialogue: 1,${t0},${t1},Caption,,0,0,0,,${popTag}${coloredChunk}`);
@@ -2973,13 +3083,36 @@ function burnCleanMp4WithPhrases({ vaultKey, preset = 'auto', burnCaptions, burn
   });
 }
 
-const server = http.createServer((req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type, X-Mode, X-Elapsed, X-Words, X-Preset, X-Trim, X-Cold-Open, X-Dynamic-Zoom, X-Music-Bed, X-Av-Delay-Ms, X-Color-Captions, X-Lens-Polish, X-Viral-Sfx, X-Ab-Badge, X-Font-Theme, X-Font-Case, X-Font-Backing, X-Font-Scale, X-Filename, X-Captions, X-Format, X-Episode, X-Burn-Hook, X-Hook-Banner, X-Hook-Mode, X-Hook-X, X-Hook-Y, X-Auto-Profile, X-Use-Active, X-Free-Lines'
-  );
+let lanCompanionServer = null;
+let lanCompanionBoundIp = '';
+
+function ensureLanCompanionListener() {
+  if (lanCompanionServer) return true;
+  const lanIp = getLanIp();
+  if (!lanIp || lanIp === '127.0.0.1') return false;
+  try {
+    const srv = http.createServer(handleStudioHttpRequest);
+    srv.on('error', (err) => {
+      appendStudioDiagnosticLog('lanCompanion.error', err);
+      lanCompanionServer = null;
+      lanCompanionBoundIp = '';
+    });
+    srv.listen({ port: STUDIO_LISTEN_PORT, host: lanIp }, () => {
+      lanCompanionBoundIp = lanIp;
+    });
+    lanCompanionServer = srv;
+    return true;
+  } catch (err) {
+    appendStudioDiagnosticLog('lanCompanion.init', err);
+    return false;
+  }
+}
+
+function handleStudioHttpRequest(req, res) {
+  const cleanUrl = String(req.url || '/').split('?')[0];
+  res.setHeader('X-XL-Studio-Boot', SERVER_BOOT_ID);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  applyStrictCors(req, res, cleanUrl);
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, { 'Content-Length': 0 });
@@ -2987,7 +3120,72 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const cleanUrl = req.url.split('?')[0];
+  // Centralized Default-Deny Studio Firewall:
+  // Blocks non-loopback LAN clients & untrusted cross-site Origins on all routes
+  // except explicit LAN companion endpoints (/deck, /api/deck/*, /mobile-cam*, /takes/*?download=1)
+  if (!isLanCompanionRoute(cleanUrl, req.url || '')) {
+    const studioAuth = verifyStudioRequest(req);
+    if (!studioAuth.ok) {
+      req.resume();
+      return sendJson(res, studioAuth.status, { ok: false, error: studioAuth.error });
+    }
+  }
+
+  // Global Request Payload Cap (H-08: Prevents unbounded Buffer.concat OOM DoS across all POST routes)
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const isJson = /application\/json/i.test(String(req.headers['content-type'] || ''));
+    const maxAllowedBytes = isJson ? 2 * 1024 * 1024 : 350 * 1024 * 1024;
+    const rejectOversize = () => {
+      try {
+        if (!res.headersSent) {
+          const payload = Buffer.from(JSON.stringify({ ok: false, error: 'Payload Too Large' }), 'utf8');
+          res.writeHead(413, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Length': payload.length,
+            'Connection': 'close'
+          });
+          res.write(payload);
+        }
+      } catch (_) {}
+      // Drain incoming upload up to 16MB with 0-byte retention before closing socket to avoid Winsock TCP RST
+      let drainedAfterReject = 0;
+      let closedAfterReject = false;
+      const finishClose = (forceDestroy) => {
+        if (closedAfterReject) return;
+        closedAfterReject = true;
+        try { if (!res.writableEnded) res.end(); } catch (_) {}
+        if (forceDestroy) {
+          try { req.destroy(); } catch (_) {}
+        }
+      };
+      req.removeAllListeners('data');
+      req.removeAllListeners('end');
+      req.on('data', (c) => {
+        drainedAfterReject += c.length;
+        if (drainedAfterReject > 16 * 1024 * 1024) {
+          finishClose(true);
+        }
+      });
+      req.once('end', () => finishClose(false));
+      const killTimer = setTimeout(() => finishClose(true), 1500);
+      if (typeof killTimer.unref === 'function') killTimer.unref();
+    };
+    const declaredLen = parseInt(String(req.headers['content-length'] || '0'), 10);
+    if (Number.isFinite(declaredLen) && declaredLen > maxAllowedBytes) {
+      rejectOversize();
+      return;
+    }
+    let receivedBytes = 0;
+    let limitExceeded = false;
+    req.on('data', (chunk) => {
+      if (limitExceeded) return;
+      receivedBytes += chunk.length;
+      if (receivedBytes > maxAllowedBytes) {
+        limitExceeded = true;
+        rejectOversize();
+      }
+    });
+  }
 
   if (cleanUrl === '/favicon.ico' || cleanUrl === '/icon.ico') {
     req.resume();
@@ -3036,8 +3234,9 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && cleanUrl === '/qr.svg') {
     req.resume();
-    const urlObj = new URL(req.url, 'http://localhost:3100');
-    const targetUrl = urlObj.searchParams.get('url') || `http://${getLanIp()}:3100/takes/latest_take_mastered.mp4?download=1`;
+    ensureLanCompanionListener();
+    const urlObj = new URL(req.url, `http://localhost:${STUDIO_LISTEN_PORT}`);
+    const targetUrl = urlObj.searchParams.get('url') || `http://${getLanIp()}:${STUDIO_LISTEN_PORT}/takes/latest_take_mastered.mp4?download=1`;
     const svgStr = generateQrSvg(targetUrl);
     const svgBuf = Buffer.from(svgStr, 'utf8');
     res.writeHead(200, {
@@ -3048,6 +3247,60 @@ const server = http.createServer((req, res) => {
     });
     res.end(svgBuf);
     return;
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/diagnostics') {
+    req.resume();
+    if (!isLoopbackSocket(req)) {
+      return sendJson(res, 403, { ok: false, error: 'Diagnostics restricted to local Studio host' });
+    }
+    let recentErrors = [];
+    try {
+      if (fs.existsSync(serverErrorLogPath)) {
+        recentErrors = fs
+          .readFileSync(serverErrorLogPath, 'utf8')
+          .trim()
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .slice(-20)
+          .map(redactSensitiveDiagnostics);
+      }
+    } catch (_) {}
+    const vcDlls = ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'vcomp140.dll'];
+    const bundledVcStatus = {};
+    for (const d of vcDlls) {
+      bundledVcStatus[d] = fs.existsSync(path.join(whisperDir, d));
+    }
+    const diag = {
+      app: 'XL Creator Studio',
+      version: APP_PKG_VERSION,
+      generatedAt: new Date().toISOString(),
+      uptimeSec: Math.round((Date.now() - SERVER_BOOT_TS) / 1000),
+      platform: `${process.platform} ${process.arch} (${os.release()})`,
+      cpuCores: (os.cpus() || []).length,
+      totalMemGB: Number((os.totalmem() / (1024 ** 3)).toFixed(1)),
+      freeMemGB: Number((os.freemem() / (1024 ** 3)).toFixed(1)),
+      listenPort: STUDIO_LISTEN_PORT,
+      lanCompanionBoundIp: lanCompanionBoundIp || 'off (loopback-only)',
+      hwEncoder: HW_H264_ENCODER,
+      asrEngine: whisperBinaryVerified ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi',
+      ffmpegReady: fs.existsSync(ffmpegBin) || ffmpegBin === 'ffmpeg',
+      whisperReady: whisperBinaryVerified,
+      bundledVcDlls: bundledVcStatus,
+      liveStreaming: Boolean(liveStreamSession && liveStreamSession.streaming),
+      recentErrors
+    };
+    const summaryText = [
+      `XL Creator Studio v${diag.version} — Support Diagnostics`,
+      `Generated: ${diag.generatedAt} (Uptime: ${diag.uptimeSec}s)`,
+      `OS / Hardware: ${diag.platform} • ${diag.cpuCores} cores • ${diag.freeMemGB}/${diag.totalMemGB} GB RAM free`,
+      `Studio Port: 127.0.0.1:${diag.listenPort} • LAN Companion: ${diag.lanCompanionBoundIp}`,
+      `Video Encoder: ${diag.hwEncoder} • Speech ASR: ${diag.asrEngine}`,
+      `Bundled VC++ Runtime DLLs: ${Object.entries(bundledVcStatus).map(([k, v]) => `${k}=${v ? 'OK' : 'MISSING'}`).join(', ')}`,
+      `Recent Log Tail (${recentErrors.length} lines):`,
+      recentErrors.length ? recentErrors.join('\n') : '  (0 errors logged)'
+    ].join('\n');
+    return sendJson(res, 200, { ok: true, diagnostics: diag, summaryText });
   }
 
   if (cleanUrl === '/illustration_episodes.js') {
@@ -3072,16 +3325,19 @@ const server = http.createServer((req, res) => {
     studioState.takeHistory = TAKE_HISTORY;
     studioState.autoAudioProfile = AUTO_AUDIO_PROFILE;
     studioState.lanIp = getLanIp();
+    studioState.listenPort = STUDIO_LISTEN_PORT;
+    studioState.bootId = SERVER_BOOT_ID;
+    studioState.lanCompanionActive = Boolean(lanCompanionServer);
     studioState.hwEncoder = HW_H264_ENCODER;
-    studioState.sessionToken = securityShield.sessionToken;
+    studioState.sessionToken = isLoopbackSocket(req) ? securityShield.sessionToken : undefined;
     studioState.bootBenchmark = bootAutoTuner.getCachedReport();
-    studioState.asrEngine = (fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath)) ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi';
+    studioState.asrEngine = whisperBinaryVerified ? 'whisper.cpp (ggml-tiny.en)' : 'windows-sapi';
     studioState.updateStatus = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '2.0.0',
-      latestVersion: '2.0.0',
+      currentVersion: APP_PKG_VERSION,
+      latestVersion: APP_PKG_VERSION,
       percent: 0,
-      message: 'v2.0.0'
+      message: `v${APP_PKG_VERSION}`
     };
     const activeTranscript = getActiveTranscriptForHookAnalysis();
     if (activeTranscript.length > 0) {
@@ -3122,10 +3378,10 @@ const server = http.createServer((req, res) => {
     req.resume();
     const update = global.xlUpdaterState || {
       status: 'idle',
-      currentVersion: '2.0.0',
-      latestVersion: '2.0.0',
+      currentVersion: APP_PKG_VERSION,
+      latestVersion: APP_PKG_VERSION,
       percent: 0,
-      message: 'v2.0.0'
+      message: `v${APP_PKG_VERSION}`
     };
     return sendJson(res, 200, { ok: true, update });
   }
@@ -3142,7 +3398,7 @@ const server = http.createServer((req, res) => {
     }
     return sendJson(res, 200, {
       ok: true,
-      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: '2.0.0', latestVersion: '2.0.0', percent: 0, message: 'v2.0.0 Up to Date' }
+      update: global.xlUpdaterState || { status: 'up-to-date', currentVersion: APP_PKG_VERSION, latestVersion: APP_PKG_VERSION, percent: 0, message: `v${APP_PKG_VERSION} Up to Date` }
     });
   }
 
@@ -3200,16 +3456,12 @@ const server = http.createServer((req, res) => {
         const activeClean = activeVaultFile && ARCHIVED_VAULT_SOURCES[activeVaultFile]
           ? path.join(scratchDir, ARCHIVED_VAULT_SOURCES[activeVaultFile].cleanMp4)
           : null;
-        const ep1Fallback = path.join(brainDir, 'ep1_camera_distance_captioned.mp4');
         if (fs.existsSync(latestWebm) && fs.statSync(latestWebm).size > 200) {
           sourcePath = latestWebm;
           clientHint.source = clientHint.source || 'Latest Recorded Voiceover Take';
         } else if (activeClean && fs.existsSync(activeClean)) {
           sourcePath = activeClean;
           clientHint.source = clientHint.source || 'Active Vault Take Telemetry';
-        } else if (fs.existsSync(ep1Fallback)) {
-          sourcePath = ep1Fallback;
-          clientHint.source = clientHint.source || 'Episode 1 Voice Telemetry';
         } else {
           AUTO_AUDIO_PROFILE = saveAutoAudioProfile(clientHint);
           studioState.autoAudioProfile = AUTO_AUDIO_PROFILE;
@@ -4031,7 +4283,7 @@ const server = http.createServer((req, res) => {
         return sendJson(res, 400, { ok: false, error: 'Empty layer file' });
       }
       try {
-        const parsed = new URL(req.url, 'http://127.0.0.1:3100');
+        const parsed = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
         const rawName = (parsed.searchParams.get('name') || 'layer').replace(/[^\w.\- ()]/g, '_').slice(0, 80);
         const kind = parsed.searchParams.get('kind') === 'video' ? 'video' : 'image';
         const rawExt = path.extname(rawName).toLowerCase().replace('.', '');
@@ -4053,8 +4305,15 @@ const server = http.createServer((req, res) => {
           createdAt: new Date().toISOString()
         };
         manifest.unshift(entry);
-        saveLayersManifest(manifest.slice(0, 20));
-        return sendJson(res, 200, { ok: true, layer: entry, layers: manifest.slice(0, 20) });
+        // Unlink evicted files beyond the 20-layer cap so disk space never leaks (M-05)
+        manifest.slice(20).forEach((evicted) => {
+          if (evicted && evicted.file) {
+            try { fs.unlinkSync(path.join(layersDir, path.basename(evicted.file))); } catch (_) {}
+          }
+        });
+        const kept = manifest.slice(0, 20);
+        saveLayersManifest(kept);
+        return sendJson(res, 200, { ok: true, layer: entry, layers: kept });
       } catch (e) {
         return sendJson(res, 500, { ok: false, error: 'Failed to save layer' });
       }
@@ -4088,9 +4347,9 @@ const server = http.createServer((req, res) => {
     const id = path.basename(cleanUrl);
     const manifest = loadLayersManifest();
     const entry = manifest.find((x) => x.id === id);
-    if (entry) {
-      const full = path.join(layersDir, entry.file);
-      if (fs.existsSync(full)) {
+    if (entry && entry.file) {
+      const full = resolveSafeChildPath(layersDir, path.basename(entry.file));
+      if (full && fs.existsSync(full)) {
         const ext = path.extname(full).toLowerCase();
         const mime =
           ext === '.mp4' ? 'video/mp4' :
@@ -4099,37 +4358,9 @@ const server = http.createServer((req, res) => {
           ext === '.png' ? 'image/png' :
           ext === '.webp' ? 'image/webp' :
           ext === '.gif' ? 'image/gif' : 'image/jpeg';
-        const total = fs.statSync(full).size;
-        const range = req.headers.range;
-        if (range) {
-          const parts = range.replace(/bytes=/, '').split('-');
-          const start = parseInt(parts[0], 10) || 0;
-          const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
-          const chunkLen = Math.max(0, end - start + 1);
-          const buf = Buffer.alloc(chunkLen);
-          const fd = fs.openSync(full, 'r');
-          fs.readSync(fd, buf, 0, chunkLen, start);
-          fs.closeSync(fd);
-          res.writeHead(206, {
-            'Content-Range': `bytes ${start}-${end}/${total}`,
-            'Accept-Ranges': 'bytes',
-            'Content-Length': chunkLen,
-            'Content-Type': mime,
-            'Connection': 'close'
-          });
-          res.end(buf);
+        if (streamFileWithRange(req, res, full, mime, { 'Cache-Control': 'no-store' })) {
           return;
         }
-        const data = fs.readFileSync(full);
-        res.writeHead(200, {
-          'Content-Type': mime,
-          'Content-Length': data.length,
-          'Accept-Ranges': 'bytes',
-          'Cache-Control': 'no-store',
-          'Connection': 'close'
-        });
-        res.end(data);
-        return;
       }
     }
     return sendJson(res, 404, { ok: false, error: 'Layer not found' });
@@ -4159,12 +4390,11 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 404, { ok: false, error: 'Skin asset not found' });
   }
 
-  // Serve modular v3/v3.4 frontend assets (/public/js/*, /public/*.html, /public/*)
+  // Serve modular v3/v3.4/v3.5/v3.6 frontend assets (/public/js/*, /public/*.html, /public/*)
   if (req.method === 'GET' && cleanUrl.startsWith('/public/')) {
     req.resume();
-    const rel = cleanUrl.replace(/^\/public\//, '').replace(/\.\./g, '');
-    const full = path.join(__dirname, 'public', rel);
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+    const full = resolveSafeChildPath(path.join(__dirname, 'public'), cleanUrl.replace(/^\/public\//, ''));
+    if (full && fs.existsSync(full) && fs.statSync(full).isFile()) {
       const ext = path.extname(full).toLowerCase();
       const mime = ext === '.js' ? 'application/javascript; charset=utf-8'
         : ext === '.css' ? 'text/css; charset=utf-8'
@@ -4175,12 +4405,14 @@ const server = http.createServer((req, res) => {
         : ext === '.wav' ? 'audio/wav'
         : 'application/octet-stream';
       const data = fs.readFileSync(full);
-      res.writeHead(200, {
+      const outHeaders = {
         'Content-Type': mime,
         'Content-Length': data.length,
         'Cache-Control': 'no-store',
         'Connection': 'close'
-      });
+      };
+      if (ext === '.html') outHeaders['Content-Security-Policy'] = STUDIO_CSP_HEADER;
+      res.writeHead(200, outHeaders);
       res.end(data);
       return;
     }
@@ -4189,11 +4421,15 @@ const server = http.createServer((req, res) => {
 
   // Real-Time Server-Sent Events (SSE) Push Channel (<100ms UI Sync)
   if (req.method === 'GET' && cleanUrl === '/events/stream') {
+    const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
+    if (!isLoopbackSocket(req) && !deckHub.isAuthorized(req, u)) {
+      req.resume();
+      return sendJson(res, 401, { ok: false, error: 'Deck PIN required for LAN SSE stream' });
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
-      'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*'
+      'Connection': 'keep-alive'
     });
     res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, latestSeq: liveTelemetryChatSeq })}\n\n`);
     sseClients.add(res);
@@ -4284,7 +4520,12 @@ const server = http.createServer((req, res) => {
     const mHtml = path.join(__dirname, 'public', 'mobile-cam.html');
     if (fs.existsSync(mHtml)) {
       const data = fs.readFileSync(mHtml);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': data.length, 'Cache-Control': 'no-store' });
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': data.length,
+        'Content-Security-Policy': STUDIO_CSP_HEADER,
+        'Cache-Control': 'no-store'
+      });
       res.end(data);
       return;
     }
@@ -4293,6 +4534,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && cleanUrl === '/mobile-cam/qr') {
     req.resume();
+    ensureLanCompanionListener();
     const lanUrl = `http://${getLanIp()}:${STUDIO_LISTEN_PORT}/mobile-cam`;
     return sendJson(res, 200, {
       ok: true,
@@ -4336,7 +4578,7 @@ const server = http.createServer((req, res) => {
   if ((req.method === 'GET' || req.method === 'POST') && cleanUrl === '/system/boot-benchmark') {
     if (req.method === 'GET') {
       req.resume();
-      const u = new URL(req.url, 'http://127.0.0.1:3100');
+      const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
       const force = u.searchParams.get('force') === '1';
       bootAutoTuner.runBenchmark({}, force)
         .then((report) => sendJson(res, 200, report))
@@ -4385,6 +4627,174 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
+  }
+
+  // v3.6 Zero-Key Windows Native Spotify & System Media Bridge (/api/music/*)
+  if (cleanUrl === '/api/music/status' && req.method === 'GET') {
+    req.resume();
+    windowsMediaBridge.getStatus()
+      .then((status) => sendJson(res, 200, Object.assign({ ok: true }, status)))
+      .catch(() => sendJson(res, 200, { ok: false }));
+    return;
+  }
+
+  if (cleanUrl === '/api/music/transport' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      windowsMediaBridge.transport(body.action || 'play_pause')
+        .then((result) => {
+          broadcastSseEvent('music_state', { music: result.status });
+          sendJson(res, 200, result);
+        })
+        .catch((err) => sendJson(res, 500, { ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (cleanUrl === '/api/music/prefs' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      windowsMediaBridge.setPrefs(body)
+        .then((status) => {
+          broadcastSseEvent('music_state', { music: status });
+          sendJson(res, 200, Object.assign({ ok: true }, status));
+        })
+        .catch((err) => sendJson(res, 500, { ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (cleanUrl === '/api/music/duck' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      windowsMediaBridge.setDuckState(Boolean(body.speaking))
+        .then((out) => sendJson(res, 200, out))
+        .catch(() => sendJson(res, 200, { ok: false }));
+    });
+    return;
+  }
+
+  if (cleanUrl === '/api/music/launch-spotify' && req.method === 'POST') {
+    req.resume();
+    windowsMediaBridge.launchSpotifyApp()
+      .then((out) => sendJson(res, 200, out))
+      .catch(() => sendJson(res, 200, { ok: false }));
+    return;
+  }
+
+  if (cleanUrl === '/api/music/simulate' && req.method === 'POST') {
+    if (!deckHub.isLoopbackRequest(req)) {
+      req.resume();
+      return sendJson(res, 403, { ok: false });
+    }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) {}
+      const simRes = windowsMediaBridge.setTestSimulation(body.mock || null);
+      windowsMediaBridge.getStatus().then((status) => {
+        broadcastSseEvent('music_state', { music: status });
+        sendJson(res, 200, Object.assign({}, simRes, { status }));
+      });
+    });
+    return;
+  }
+
+  // v3.6 TikTok LIVE Compliant Auction Format Suite (/api/auction/*)
+  if (cleanUrl === '/api/auction/state' && req.method === 'GET') {
+    req.resume();
+    return sendJson(res, 200, { ok: true, auction: auctionEngine.getPublicState() });
+  }
+
+  if (cleanUrl === '/api/auction/export-csv' && req.method === 'GET') {
+    req.resume();
+    const csv = auctionEngine.exportSoldLedgerCsv();
+    const buf = Buffer.from(csv, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="Sold_Lots_Packing_Ledger.csv"',
+      'Content-Length': buf.length,
+      'Cache-Control': 'no-store',
+      'Connection': 'close'
+    });
+    return res.end(buf);
+  }
+
+  if (cleanUrl === '/api/auction/action' && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const act = String(body.action || '').toLowerCase();
+
+        // Compliance guard check whenever custom text is supplied
+        if (body.lot && (body.lot.title || body.lot.condition)) {
+          const audit = auditLiveOverlayCompliance(`${body.lot.title || ''} ${body.lot.condition || ''}`);
+          if (!audit.compliant) {
+            return sendJson(res, 200, {
+              ok: false,
+              complianceBlocked: true,
+              reasons: audit.reasons,
+              auction: auctionEngine.getPublicState()
+            });
+          }
+        }
+
+        if (act === 'open_native_auction' || act === 'open_quick_product') {
+          let relay = { ok: true, relayed: false, note: 'Staged in Studio • Open Seller Console to sync' };
+          if (global.xlLiveManagerController && typeof global.xlLiveManagerController.triggerShopAction === 'function') {
+            relay = await global.xlLiveManagerController.triggerShopAction({
+              action: act === 'open_native_auction' ? 'auction_open' : 'quick_product'
+            });
+          }
+          return sendJson(res, 200, Object.assign({ ok: true, auction: auctionEngine.getPublicState() }, relay));
+        }
+
+        if (act === 'import_csv') {
+          const imp = auctionEngine.importLotsFromCsv(body.csvText || '');
+          return sendJson(res, 200, imp);
+        }
+
+        let nextState;
+        if (act === 'stage_lot') nextState = auctionEngine.stageLotByIndex(Number(body.index) || 0, body.showHud);
+        else if (act === 'toggle_hud') {
+          const cur = auctionEngine.getPublicState();
+          nextState = auctionEngine.updateSettings({ hudVisible: body.visible !== undefined ? Boolean(body.visible) : !cur.hudVisible });
+        } else if (act === 'toggle_clock' || act === 'start_clock') {
+          nextState = auctionEngine.startOrToggleClock(body.forceRun !== undefined ? Boolean(body.forceRun) : null);
+        } else if (act === 'bid') {
+          nextState = auctionEngine.placeBid({
+            incrementMultiplier: Number(body.incrementMultiplier) || 1,
+            customAmount: body.customAmount,
+            bidder: body.bidder || ''
+          });
+        } else if (act === 'undo') nextState = auctionEngine.undoLastBid();
+        else if (act === 'going') nextState = auctionEngine.advanceCallWarning();
+        else if (act === 'sold') nextState = auctionEngine.hammerSold({ winner: body.winner || '' });
+        else if (act === 'pass') nextState = auctionEngine.passLotToEncore();
+        else if (act === 'next_lot') nextState = auctionEngine.stageNextLot(Boolean(body.autoStart));
+        else if (act === 'add_lot') nextState = auctionEngine.addCustomLot(body.lot || {}, body.stageImmediately !== false);
+        else if (act === 'settings') nextState = auctionEngine.updateSettings(body.patch || body);
+        else if (act === 'clear_ledger') nextState = auctionEngine.clearSoldLedger();
+        else nextState = auctionEngine.getPublicState();
+
+        return sendJson(res, 200, { ok: true, auction: nextState });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid auction request' });
+      }
+    });
+    return;
   }
 
   if (req.method === 'POST' && cleanUrl === '/camera/open-driver-dialog') {
@@ -4676,6 +5086,7 @@ const server = http.createServer((req, res) => {
         const hookTxt = hookInfo.primaryHook || (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.title ? liveTelemetryState.pinnedProduct.title.slice(0, 26) : '');
         const finishClipResponse = (mp4Url, finalDur) => {
           try { fs.unlinkSync(fullRawClip); } catch (e) {}
+          ensureLanCompanionListener();
           scorecardTracker.recordClipSaved();
           const cleanMp4Path = mp4Url.split('?')[0];
           const lanDownloadUrl = `http://${getLanIp()}:${STUDIO_LISTEN_PORT}${cleanMp4Path}?download=1`;
@@ -4740,22 +5151,9 @@ const server = http.createServer((req, res) => {
   }
 
   // --- TikTok LIVE & TikTok LIVE Manager Real-Time Telemetry Endpoints ---
-  if (req.method === 'OPTIONS' && cleanUrl.startsWith('/live-telemetry/')) {
-    req.resume();
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Access-Control-Allow-Private-Network': 'true',
-      'Connection': 'close'
-    });
-    res.end();
-    return;
-  }
-
   if (req.method === 'GET' && cleanUrl === '/live-telemetry/status') {
     req.resume();
-    const u = new URL(req.url, 'http://127.0.0.1:3100');
+    const u = new URL(req.url, `http://127.0.0.1:${STUDIO_LISTEN_PORT}`);
     const sinceSeq = parseInt(u.searchParams.get('sinceSeq') || '0', 10) || 0;
     const newChats = liveTelemetryChatBuffer.filter((c) => c.seq > sinceSeq);
     const mgrOpen = Boolean(
@@ -4882,7 +5280,11 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && cleanUrl === '/chat-popout') {
     const popHtmlPath = path.join(__dirname, 'public', 'chat_popout.html');
     if (fs.existsSync(popHtmlPath)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': STUDIO_CSP_HEADER,
+        'Cache-Control': 'no-cache'
+      });
       return res.end(fs.readFileSync(popHtmlPath));
     }
   }
@@ -5048,6 +5450,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Length': buf.length,
+        'Content-Security-Policy': STUDIO_CSP_HEADER,
         'Cache-Control': 'no-store',
         'Connection': 'close'
       });
@@ -5061,6 +5464,7 @@ const server = http.createServer((req, res) => {
     if (!deckHub.isLoopbackRequest(req)) {
       return sendJson(res, 403, { ok: false, error: 'QR pairing only visible on Studio host' });
     }
+    ensureLanCompanionListener();
     const pin = deckHub.getPin();
     const lanIp = getLanIp();
     const lanUrl = `http://${lanIp}:${STUDIO_LISTEN_PORT}/deck?pin=${pin}`;
@@ -5309,8 +5713,6 @@ const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Private-Network', 'true');
       try {
         const patch = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         ingestExternalLiveTelemetry(patch);
@@ -5374,7 +5776,9 @@ const server = http.createServer((req, res) => {
   if (cleanUrl.startsWith('/fonts/')) {
     req.resume();
     const file = path.basename(cleanUrl);
-    const full = path.join(scratchDir, 'fonts', file);
+    const scratchFont = path.join(scratchDir, 'fonts', file);
+    const bundledFont = path.join(bundledFontsDir, file);
+    const full = fs.existsSync(scratchFont) ? scratchFont : bundledFont;
     if (fs.existsSync(full)) {
       const ext = path.extname(full).toLowerCase();
       const data = fs.readFileSync(full);
@@ -5409,43 +5813,20 @@ const server = http.createServer((req, res) => {
   if (cleanUrl.startsWith('/takes/')) {
     req.resume();
     const file = path.basename(cleanUrl);
-    const full = path.join(scratchDir, file);
-    if (fs.existsSync(full)) {
-      const ext = path.extname(full);
-      const stat = fs.statSync(full);
-      const total = stat.size;
+    // Strict media-extension allowlist (C-01: Blocks reading .json, .vault, .ps1, .log from workspace)
+    if (!/\.(mp4|webm|wav|mp3)$/i.test(file)) {
+      return sendJson(res, 403, { ok: false, error: 'Forbidden file type' });
+    }
+    const full = resolveSafeChildPath(scratchDir, file);
+    if (full && fs.existsSync(full)) {
+      const ext = path.extname(full).toLowerCase();
       const mime = MIME_MAP[ext] || 'video/mp4';
-      const range = req.headers.range;
-      if (range && !req.url.includes('download=1')) {
-        const parts = range.replace(/bytes=/, '').split('-');
-        const start = parseInt(parts[0], 10) || 0;
-        const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
-        const chunkLen = Math.max(0, end - start + 1);
-        const buf = Buffer.alloc(chunkLen);
-        const fd = fs.openSync(full, 'r');
-        fs.readSync(fd, buf, 0, chunkLen, start);
-        fs.closeSync(fd);
-        res.writeHead(206, {
-          'Content-Range': `bytes ${start}-${end}/${total}`,
-          'Accept-Ranges': 'bytes',
-          'Content-Length': chunkLen,
-          'Content-Type': mime,
-          'Connection': 'close'
-        });
-        res.end(buf);
+      const disp = req.url.includes('download=1') ? `attachment; filename="${file.replace(/[^a-zA-Z0-9._-]/g, '_')}"` : 'inline';
+      if (streamFileWithRange(req, res, full, mime, { 'Content-Disposition': disp })) {
         return;
       }
-      const data = fs.readFileSync(full);
-      res.writeHead(200, {
-        'Content-Type': mime,
-        'Content-Length': data.length,
-        'Accept-Ranges': 'bytes',
-        'Content-Disposition': req.url.includes('download=1') ? `attachment; filename="${file}"` : 'inline',
-        'Connection': 'close'
-      });
-      res.end(data);
-      return;
     }
+    return sendJson(res, 404, { ok: false, error: 'Media take not found' });
   }
 
   req.resume();
@@ -5453,11 +5834,14 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Length': htmlBuf.length,
+    'Content-Security-Policy': STUDIO_CSP_HEADER,
     'Cache-Control': 'no-store',
     'Connection': 'close'
   });
   res.end(htmlBuf);
-});
+}
+
+const server = http.createServer(handleStudioHttpRequest);
 
 // ============================================================================
 // TIKTOK LIVE & TIKTOK LIVE MANAGER REAL-TIME TELEMETRY HUB
@@ -5692,6 +6076,9 @@ function ingestExternalLiveTelemetry(patch) {
   if (Array.isArray(patch.shopProducts) && patch.shopProducts.length > 0) {
     liveTelemetryState.shopProducts = patch.shopProducts;
     liveTelemetryState.bagProductCount = patch.shopProducts.length;
+  }
+  if (patch.nativeAuction && patch.nativeAuction.active) {
+    auctionEngine.syncFromNativeSellerConsole(patch.nativeAuction);
   }
   const incomingChats = Array.isArray(patch.newChats)
     ? patch.newChats
@@ -6002,9 +6389,50 @@ function dispatchStudioDeckCommand(cmd = {}) {
     broadcastSseEvent('telemetry', { telemetry: liveTelemetryState, latestSeq: liveTelemetryChatSeq });
   }
 
+  if (category === 'auction') {
+    if (target === 'toggle_hud') {
+      const cur = auctionEngine.getPublicState();
+      auctionEngine.updateSettings({ hudVisible: !cur.hudVisible });
+    } else if (target === 'start_clock' || target === 'toggle_clock') {
+      auctionEngine.startOrToggleClock(null);
+    } else if (target === 'bid_step' || target === 'bid_1x') {
+      auctionEngine.placeBid({ incrementMultiplier: 1 });
+    } else if (target === 'bid_double' || target === 'bid_2x') {
+      auctionEngine.placeBid({ incrementMultiplier: 2 });
+    } else if (target === 'going') {
+      auctionEngine.advanceCallWarning();
+    } else if (target === 'sold') {
+      auctionEngine.hammerSold({});
+    } else if (target === 'pass') {
+      auctionEngine.passLotToEncore();
+    } else if (target === 'next_lot') {
+      auctionEngine.stageNextLot(false);
+    } else if (target === 'undo') {
+      auctionEngine.undoLastBid();
+    }
+  }
+
+  if (category === 'music') {
+    if (target === 'play_pause' || target === 'next' || target === 'prev' || target === 'stop') {
+      windowsMediaBridge.transport(target).then((r) => {
+        broadcastSseEvent('music_state', { music: r.status });
+      }).catch(() => {});
+    } else if (target === 'duck_toggle') {
+      windowsMediaBridge.getStatus().then((st) =>
+        windowsMediaBridge.setPrefs({ autoDuckEnabled: !st.autoDuckEnabled })
+      ).then((st) => {
+        broadcastSseEvent('music_state', { music: st });
+      }).catch(() => {});
+    } else if (target === 'volume' && value !== undefined) {
+      windowsMediaBridge.setPrefs({ baseVolume: Math.max(0, Math.min(1, value / 100)) }).then((st) => {
+        broadcastSseEvent('music_state', { music: st });
+      }).catch(() => {});
+    }
+  }
+
   const eventPayload = { category, target, value, source, ts: Date.now() };
   broadcastSseEvent('deck_command', eventPayload);
-  return { dispatched: eventPayload, deck: deckHub.getPublicState() };
+  return { dispatched: eventPayload, deck: deckHub.getPublicState(), auction: auctionEngine.getPublicState() };
 }
 
 global.xlDispatchDeckCommand = dispatchStudioDeckCommand;
@@ -6024,20 +6452,94 @@ const autoRepinInterval = setInterval(() => {
   }
 }, 15000);
 
-const STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
-server.listen(STUDIO_LISTEN_PORT, '0.0.0.0', () => {
-  console.log(`Creator Academy 2D Illustration & Teleprompter Studio listening on http://localhost:${STUDIO_LISTEN_PORT} (LAN: http://${getLanIp()}:${STUDIO_LISTEN_PORT})`);
+let portStepAttempts = 0;
+const strictPinnedPort = process.env.XL_STRICT_PORT === '1';
+
+function runPostListenBackgroundWarmup() {
+  syncBundledFontsAsync();
+  probeHardwareH264EncoderAsync();
+  ensureMusicBedWavAsync();
+  ensureViralSfxWavAsync();
+  if (fs.existsSync(whisperCliBin) && fs.existsSync(whisperModelPath)) {
+    execFile(whisperCliBin, ['--help'], { cwd: whisperDir, timeout: 4000, windowsHide: true }, (err) => {
+      whisperBinaryVerified = !err;
+      if (err) appendStudioDiagnosticLog('whisper.probe', `Whisper DLL/runtime probe failed (${err.code || err.message}); falling back to Windows SAPI`);
+    });
+  } else {
+    whisperBinaryVerified = false;
+  }
+  if (process.env.XL_ENABLE_LAN_ON_BOOT === '1') {
+    ensureLanCompanionListener();
+  }
+}
+
+function bindExclusiveLoopbackPort(targetPort) {
+  STUDIO_LISTEN_PORT = targetPort;
+  server.listen({ port: targetPort, host: '127.0.0.1', exclusive: true }, () => {
+    const addr = server.address();
+    if (addr && typeof addr === 'object' && addr.port) {
+      STUDIO_LISTEN_PORT = addr.port;
+    }
+    console.log(`Creator Academy 2D Illustration & Teleprompter Studio listening on http://127.0.0.1:${STUDIO_LISTEN_PORT} (LAN on-demand: http://${getLanIp()}:${STUDIO_LISTEN_PORT})`);
+    runPostListenBackgroundWarmup();
+  });
+}
+
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE' && !strictPinnedPort && portStepAttempts < 25) {
+    portStepAttempts++;
+    const nextPort = portStepAttempts >= 25 ? 0 : STUDIO_LISTEN_PORT + 1;
+    appendStudioDiagnosticLog('server.portStep', `Port ${STUDIO_LISTEN_PORT} occupied on 127.0.0.1; stepping to ${nextPort || 'ephemeral'}`);
+    setTimeout(() => bindExclusiveLoopbackPort(nextPort), 15);
+    return;
+  }
+  appendStudioDiagnosticLog('server.error', err);
 });
+
+bindExclusiveLoopbackPort(STUDIO_LISTEN_PORT);
+
+function getStudioServerInfo() {
+  return {
+    port: STUDIO_LISTEN_PORT,
+    bootId: SERVER_BOOT_ID,
+    listening: Boolean(server && server.listening),
+    lanCompanionActive: Boolean(lanCompanionServer),
+    lanIp: getLanIp()
+  };
+}
 
 function shutdownStudioServer() {
   if (autoRepinInterval) clearInterval(autoRepinInterval);
+  try { auctionEngine.shutdown(); } catch (e) {}
+  try { windowsMediaBridge.dispose(); } catch (e) {}
   disconnectTikTokWebcastHandle();
   stopLiveStreamInternal();
   stopNativeLiveSpeechWorker();
-  if (typeof warmWavSpeechWorker !== 'undefined' && warmWavSpeechWorker) {
-    try { warmWavSpeechWorker.kill('SIGTERM'); } catch (e) {}
+  if (warmWavSttProc) {
+    try {
+      if (warmWavSttProc.stdin) warmWavSttProc.stdin.end();
+    } catch (e) {}
+    try {
+      warmWavSttProc.kill();
+    } catch (e) {}
+    warmWavSttProc = null;
+    warmWavSttReady = false;
+  }
+  for (const [, entry] of warmWavPending.entries()) {
+    clearTimeout(entry.timer);
+    try { fs.unlinkSync(entry.tempWav); } catch (e) {}
+  }
+  warmWavPending.clear();
+  for (const clientRes of sseClients) {
+    try { clientRes.end(); } catch (e) {}
+  }
+  sseClients.clear();
+  if (lanCompanionServer) {
+    try { lanCompanionServer.close(); } catch (e) {}
+    lanCompanionServer = null;
+    lanCompanionBoundIp = '';
   }
   try { server.close(); } catch (e) {}
 }
 
-module.exports = { server, shutdownStudioServer };
+module.exports = { server, shutdownStudioServer, getStudioServerInfo, ensureLanCompanionListener };

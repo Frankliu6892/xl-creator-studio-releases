@@ -14,13 +14,20 @@ try {
   sharp = require('sharp');
 } catch (e) {}
 
+function resolveUnpackedBinaryPath(p) {
+  const s = String(p || '');
+  if (!/app\.asar([\\/])/i.test(s)) return s;
+  const unpacked = s.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
+  return fs.existsSync(unpacked) ? unpacked : s;
+}
+
 let ffmpegBin = 'ffmpeg';
 try {
-  const ffStatic = require('ffmpeg-static');
+  const ffStatic = resolveUnpackedBinaryPath(require('ffmpeg-static'));
   if (ffStatic && fs.existsSync(ffStatic)) ffmpegBin = ffStatic;
 } catch (e) {}
 if (ffmpegBin === 'ffmpeg') {
-  const localFf = path.join(__dirname, 'node_modules', 'ffmpeg-static', 'ffmpeg.exe');
+  const localFf = resolveUnpackedBinaryPath(path.join(__dirname, 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'));
   if (fs.existsSync(localFf)) ffmpegBin = localFf;
 }
 
@@ -53,9 +60,10 @@ async function renderSvgBufferToPngFile(svgStr, pngPath) {
     await sharp(Buffer.from(svgStr)).png().toFile(pngPath);
     return;
   }
+  let win = null;
   try {
     const { BrowserWindow } = require('electron');
-    const win = new BrowserWindow({
+    win = new BrowserWindow({
       width: 1080,
       height: 1920,
       show: false,
@@ -69,10 +77,13 @@ async function renderSvgBufferToPngFile(svgStr, pngPath) {
     await new Promise((r) => setTimeout(r, 120));
     const img = await win.webContents.capturePage();
     fs.writeFileSync(pngPath, img.toPNG());
-    win.destroy();
     return;
   } catch (e) {
     execFileSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'color=c=0x0b0e14:s=1080x1920:d=0.04', '-frames:v', '1', pngPath], { stdio: 'ignore' });
+  } finally {
+    if (win && !win.isDestroyed()) {
+      try { win.destroy(); } catch (e) {}
+    }
   }
 }
 

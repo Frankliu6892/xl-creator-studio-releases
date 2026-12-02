@@ -113,8 +113,8 @@
       }
       if (pillEl) {
         pillEl.textContent = padIsLive ? "ON AIR" : "LIVE";
-        pillEl.style.background = padIsLive ? "#fe2c55" : "";
-        pillEl.style.borderColor = padIsLive ? "#ff6b8b" : "";
+        pillEl.style.background = padIsLive ? "#d91b42" : "";
+        pillEl.style.borderColor = padIsLive ? "#fe2c55" : "";
         pillEl.style.color = padIsLive ? "#ffffff" : "";
       }
       if (gSpec && gState && gState.params) {
@@ -517,9 +517,12 @@
     { name: "Scene 2: Macro Cam", path: "/scene/s2" },
     { name: "Re-Pin Active SKU", path: "/shop/repin" },
     { name: "Flash Active SKU", path: "/shop/flash_active" },
+    { name: "Auction: HUD On/Off", path: "/auction/toggle_hud" },
+    { name: "Auction: Bid +1x", path: "/auction/bid_step" },
+    { name: "Auction: Hammer SOLD", path: "/auction/sold" },
+    { name: "Auction: Next Lot #", path: "/auction/next_lot" },
     { name: "Like-Climber Game", path: "/game/climber_game" },
     { name: "Share-Filler Game", path: "/game/filler_game" },
-    { name: "A/B Tug-of-War", path: "/game/tug_of_war" },
     { name: "Launch Co-Pilot Fix", path: "/copilot/launch" },
     { name: "Clip Last 30s", path: "/transport/clip30" }
   ];
@@ -541,16 +544,16 @@
           globalHkCheck.checked = Boolean(d.globalHotkeys.enabled);
         }
         if (streamDeckUrlList) {
-          const apiBase = d.localApiBase || "http://127.0.0.1:3100/api/deck/action";
+          const apiBase = d.localApiBase || `${window.location.origin}/api/deck/action`;
           streamDeckUrlList.innerHTML = STREAM_DECK_PRESET_URLS.map((item) => {
             const full = `${apiBase}${item.path}`;
             return `
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;background:#090d16;border:1px solid rgba(255,255,255,0.08);border-radius:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#090d16;border:1px solid rgba(255,255,255,0.1);border-radius:6px;">
                 <div style="min-width:0;">
-                  <div style="font-size:10.8px;font-weight:700;color:#f8fafc;">${item.name}</div>
-                  <div style="font-size:9.5px;color:#94a3b8;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${full}</div>
+                  <div style="font-size:13px;font-weight:700;color:#f8fafc;">${item.name}</div>
+                  <div style="font-size:12px;color:#cbd5e1;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${full}</div>
                 </div>
-                <button type="button" class="seg-mini-btn" data-copy-sd-url="${full}" style="padding:2px 7px;font-size:9.5px;flex-shrink:0;">Copy</button>
+                <button type="button" class="seg-mini-btn" data-copy-sd-url="${full}" style="padding:4px 9px;min-height:28px;font-size:12px;flex-shrink:0;">Copy</button>
               </div>
             `;
           }).join("");
@@ -605,24 +608,33 @@
 
   if (midiLearnArmBtn && hwDeck && midiLearnActionSel) {
     midiLearnArmBtn.addEventListener("click", async () => {
-      await hwDeck.initWebMidi();
-      if (hwDeck.getMidiLearnTarget()) {
-        hwDeck.armMidiLearn(null);
-        return;
+      if (midiLearnArmBtn.disabled) return;
+      midiLearnArmBtn.disabled = true;
+      try {
+        await hwDeck.initWebMidi();
+        if (hwDeck.getMidiLearnTarget()) {
+          hwDeck.armMidiLearn(null);
+          return;
+        }
+        const raw = midiLearnActionSel.value;
+        const [category, target] = raw.split("::");
+        const opt = midiLearnActionSel.options[midiLearnActionSel.selectedIndex];
+        hwDeck.armMidiLearn({
+          category,
+          target,
+          label: opt ? opt.textContent : raw,
+          isCc: category === "fader"
+        });
+      } finally {
+        midiLearnArmBtn.disabled = false;
       }
-      const raw = midiLearnActionSel.value;
-      const [category, target] = raw.split("::");
-      const opt = midiLearnActionSel.options[midiLearnActionSel.selectedIndex];
-      hwDeck.armMidiLearn({
-        category,
-        target,
-        label: opt ? opt.textContent : raw,
-        isCc: category === "fader"
-      });
     });
   }
   if (midiClearBtn && hwDeck) {
-    midiClearBtn.addEventListener("click", () => hwDeck.clearMidiMappings());
+    midiClearBtn.addEventListener("click", () => {
+      if (!window.confirm("Clear all learned USB/Bluetooth MIDI mappings?")) return;
+      hwDeck.clearMidiMappings();
+    });
   }
   if (hwDeck) hwDeck.onChange(syncMidiStatusUI);
 })();

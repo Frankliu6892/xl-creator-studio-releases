@@ -3,15 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XL Creator Studio — 9:16 Teleprompter &amp; Short-Form Broadcast Studio</title>
+  <title>XL Creator Studio</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
   <script src="/illustration_episodes.js"></script>
   <script src="/public/js/v35-cam-audio-pro.js"></script>
   <style>
+    @font-face {
+      font-family: "Poppins";
+      src: url("/fonts/Poppins-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Poppins";
+      src: url("/fonts/Poppins-Medium.ttf") format("truetype");
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Poppins";
+      src: url("/fonts/Poppins-SemiBold.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Poppins";
+      src: url("/fonts/Poppins-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "Poppins";
+      src: url("/fonts/Poppins-ExtraBold.ttf") format("truetype");
+      font-weight: 800;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "TikTok Sans Text";
+      src: url("/fonts/TikTokSansText-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
     @font-face {
       font-family: "TikTok Sans Display";
       src: url("/fonts/TikTokSansDisplay-Bold.ttf") format("truetype");
@@ -37,24 +70,35 @@
       font-style: normal;
     }
     :root {
-      /* 4-Role Broadcast Font Stack */
-      --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-prompter: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
-      --font-caption: "Poppins", "Plus Jakarta Sans", sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color-scheme: dark;
+      accent-color: #fe2c55;
 
-      /* Surface & Border Tokens (Authentic TikTok LIVE Studio Dark Charcoal Palette) */
+      /* 4-Role Offline Broadcast Font Stack (Zero External Network Pings) */
+      --font-ui: "Segoe UI Variable Text", "Segoe UI", "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-prompter: "Poppins", "Segoe UI", -apple-system, sans-serif;
+      --font-caption: "Poppins", "TikTok Sans Display", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+
+      /* Legibility Typography Scale */
+      --fs-xs: 12px;
+      --fs-sm: 13px;
+      --fs-md: 14px;
+      --fs-lg: 16px;
+
+      /* Surface & Border Tokens (Authentic TikTok LIVE Studio Dark Charcoal Palette — WCAG AA Tuned) */
       --bg-stage: #0d0d0f;
       --bg-panel: #161618;
       --bg-elevated: #222226;
       --bg-input: #2b2b30;
-      --border-hairline: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --text-primary: #ffffff;
-      --text-secondary: rgba(255, 255, 255, 0.68);
-      --text-muted: rgba(255, 255, 255, 0.42);
+      --text-secondary: rgba(255, 255, 255, 0.78);
+      --text-muted: rgba(255, 255, 255, 0.62);
       --accent-blue: #fe2c55;
       --accent-rec: #fe2c55;
+      --accent-cta: #d91b42;
+      --accent-cta-hover: #be123c;
       --accent-cyan: #25f4ee;
       --accent-amber: #ff6428;
       --accent-emerald: #00c49a;
@@ -64,6 +108,11 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    *:focus-visible {
+      outline: 2px solid #25f4ee !important;
+      outline-offset: 2px;
     }
 
     html, body {
@@ -130,10 +179,11 @@
       background: transparent;
       color: var(--text-secondary);
       border: none;
-      padding: 4px 10px;
+      min-height: 28px;
+      padding: 5px 10px;
       border-radius: 4px;
       font-family: var(--font-ui);
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.12s ease;
@@ -146,13 +196,14 @@
 
     .top-select {
       width: auto;
+      min-height: 30px;
       background: var(--bg-elevated);
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: 6px;
-      padding: 4px 8px;
+      padding: 5px 9px;
       font-family: var(--font-ui);
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       outline: none;
@@ -167,16 +218,17 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      min-height: 30px;
       font-weight: 600;
-      font-size: 11.5px;
+      font-size: 13px;
       color: var(--text-primary);
       background: var(--bg-elevated);
-      padding: 4px 9px;
+      padding: 4px 10px;
       border-radius: 6px;
       border: 1px solid var(--border-hairline);
       white-space: nowrap;
-      flex: 0 1 160px;
-      min-width: 72px;
+      flex: 0 1 190px;
+      min-width: 80px;
       overflow: hidden;
     }
 
@@ -202,13 +254,16 @@
     .timer-text {
       color: var(--text-primary);
       font-family: var(--font-mono);
-      font-weight: 600;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
       font-feature-settings: "zero" 1;
-      font-size: 12px;
+      font-size: 13.5px;
+      min-height: 30px;
+      display: inline-flex;
+      align-items: center;
       letter-spacing: -0.02em;
       background: var(--bg-stage);
-      padding: 4px 8px;
+      padding: 4px 9px;
       border-radius: 6px;
       border: 1px solid var(--border-hairline);
       white-space: nowrap;
@@ -219,9 +274,10 @@
       background: var(--bg-stage);
       border: 1px solid var(--border-hairline);
       color: var(--text-secondary);
-      padding: 4px 9px;
+      min-height: 28px;
+      padding: 5px 9px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: 12px;
       font-family: var(--font-mono);
       cursor: pointer;
       white-space: nowrap;
@@ -231,15 +287,18 @@
       background: var(--bg-elevated);
       color: var(--text-secondary);
       border: 1px solid var(--border-strong);
-      padding: 4px 9px;
+      min-height: 30px;
+      padding: 5px 10px;
       border-radius: 6px;
       font-family: var(--font-ui);
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.12s ease;
       white-space: nowrap;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
     }
 
     .btn-popout:hover {
@@ -425,34 +484,34 @@
 
     @media (max-width: 1440px) {
       .top-bar {
-        padding: 0 7px !important;
-        gap: 5px !important;
+        padding: 0 8px !important;
+        gap: 6px !important;
       }
       .header-left,
       .sync-actions {
-        gap: 4px !important;
+        gap: 5px !important;
       }
       .ws-mode-btn {
-        padding: 4px 8px !important;
-        font-size: 11px !important;
+        padding: 5px 9px !important;
+        font-size: 13px !important;
       }
       .ui-level-btn {
-        padding: 3px 7px !important;
-        font-size: 10.5px !important;
+        padding: 4px 8px !important;
+        font-size: 12.5px !important;
       }
       .tally-status {
-        flex: 0 1 118px !important;
-        min-width: 56px !important;
-        padding: 3px 6px !important;
-        font-size: 10.5px !important;
+        flex: 0 1 135px !important;
+        min-width: 64px !important;
+        padding: 4px 7px !important;
+        font-size: 12.5px !important;
       }
       .timer-text {
-        padding: 3px 6px !important;
-        font-size: 11px !important;
+        padding: 4px 7px !important;
+        font-size: 13px !important;
       }
       .role-tab {
-        padding: 3px 7px !important;
-        font-size: 10.5px !important;
+        padding: 4px 8px !important;
+        font-size: 12.5px !important;
       }
       .engineering-column,
       .operator-column {
@@ -460,8 +519,8 @@
         gap: 6px !important;
       }
       .deck-card {
-        padding: 8px 9px !important;
-        gap: 5px !important;
+        padding: 8px 10px !important;
+        gap: 6px !important;
       }
       .monitor-column {
         padding: 6px 10px 8px !important;
@@ -471,12 +530,12 @@
 
     @media (max-height: 760px) {
       .teleprompter-card {
-        max-height: 68px !important;
-        padding: 4px 10px 5px !important;
+        max-height: 84px !important;
+        padding: 5px 10px 6px !important;
       }
       .ez-booster-row {
-        padding: 5px 7px !important;
-        gap: 3px !important;
+        padding: 6px 8px !important;
+        gap: 4px !important;
       }
     }
 
@@ -642,7 +701,7 @@
       height: auto !important;
       max-height: calc(100vh - 72px) !important;
       overflow-y: auto !important;
-      z-index: 160 !important;
+      z-index: 90 !important;
       background: rgba(14, 16, 23, 0.97) !important;
       backdrop-filter: blur(16px);
       border: 1.5px solid rgba(59, 130, 246, 0.6) !important;
@@ -820,18 +879,28 @@
     .teleprompter-card {
       width: min(640px, 100%);
       flex-shrink: 0;
-      max-height: 92px;
+      max-height: 108px;
       background: var(--bg-panel);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 6px 12px 7px;
+      padding: 7px 12px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       position: relative;
       overflow-y: auto;
       scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .teleprompter-card::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .teleprompter-card::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
     }
 
     .progress-track {
@@ -877,9 +946,9 @@
     .script-line {
       padding: 4px 10px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
-      line-height: 1.35;
+      line-height: 1.4;
       color: var(--text-muted);
       border: 1px solid transparent;
       cursor: pointer;
@@ -890,7 +959,7 @@
       background: var(--bg-elevated);
       border-color: rgba(59, 130, 246, 0.45);
       color: #ffffff;
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1.4;
       letter-spacing: -0.01em;
@@ -929,7 +998,7 @@
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(7, 8, 12, 0.92);
+      background: #18181b;
       border-radius: 10px;
       align-items: center;
       justify-content: center;
@@ -1203,10 +1272,10 @@
     }
 
     .card-title {
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
       color: var(--text-secondary);
       display: flex;
       justify-content: space-between;
@@ -1226,7 +1295,7 @@
     }
 
     .control-label {
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 500;
       color: var(--text-secondary);
       display: flex;
@@ -1236,7 +1305,7 @@
 
     .mono-readout {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text-primary);
     }
@@ -1247,14 +1316,20 @@
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: 6px;
+      min-height: 34px;
       padding: 6px 9px;
       font-family: var(--font-ui);
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 500;
       outline: none;
     }
 
+    select {
+      font-size: 13.5px;
+    }
+
     input[type="range"] {
+      min-height: 20px;
       padding: 3px 0;
       accent-color: var(--accent-blue);
       cursor: pointer;
@@ -1311,9 +1386,9 @@
     }
 
     .line-slot-btn.selected-mode {
-      background: var(--accent-blue);
-      color: #ffffff;
-      border-color: var(--accent-blue);
+      background: #d91b42 !important;
+      color: #ffffff !important;
+      border-color: #fe2c55 !important;
     }
 
     .btn-stitch {
@@ -1847,13 +1922,13 @@
 
     .midi-keycap {
       font-family: var(--font-mono);
-      font-size: 9.5px;
+      font-size: 12px;
       font-weight: 700;
-      color: #94a3b8;
+      color: #cbd5e1;
       background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 4px;
-      padding: 1px 5px;
+      padding: 2px 6px;
       line-height: 1.25;
     }
 
@@ -1864,13 +1939,14 @@
 
     .midi-pad-live-pill {
       background: rgba(22, 32, 50, 0.9);
-      color: #94a3b8;
-      border: 1px solid rgba(148, 163, 184, 0.26);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
       border-radius: 999px;
-      padding: 1px 6px;
-      font-size: 9px;
+      min-height: 24px;
+      padding: 3px 8px;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       cursor: pointer;
       transition: all 0.12s ease;
     }
@@ -1882,16 +1958,16 @@
     }
 
     .midi-pad-btn.live-pad .midi-pad-live-pill {
-      background: #fe2c55;
-      border-color: #ff6b8b;
+      background: #d91b42;
+      border-color: #fe2c55;
       color: #ffffff;
     }
 
     .midi-pad-name {
-      font-size: 11.2px;
+      font-size: 13px;
       font-weight: 700;
       color: #f8fafc;
-      line-height: 1.18;
+      line-height: 1.22;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1899,9 +1975,9 @@
 
     .midi-pad-sub {
       font-family: var(--font-mono);
-      font-size: 9.8px;
+      font-size: 12px;
       font-weight: 600;
-      color: #94a3b8;
+      color: #cbd5e1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1948,12 +2024,13 @@
     }
 
     .staging-take-btn {
-      background: #fe2c55;
+      background: #d91b42;
       color: #ffffff;
-      border: 1px solid #ff5c7c;
+      border: 1px solid #fe2c55;
       border-radius: 6px;
-      padding: 4px 11px;
-      font-size: 10.8px;
+      min-height: 30px;
+      padding: 5px 12px;
+      font-size: 13px;
       font-weight: 800;
       letter-spacing: 0.02em;
       cursor: pointer;
@@ -2027,10 +2104,11 @@
       background: transparent;
       border: none;
       border-radius: 5px;
-      color: #94a3b8;
-      font-size: 10.5px;
+      color: #cbd5e1;
+      font-size: 13px;
       font-weight: 700;
-      padding: 4px 6px;
+      min-height: 28px;
+      padding: 4px 8px;
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.12s ease;
@@ -2061,32 +2139,32 @@
       flex: 1 1 0;
       min-height: 0;
       overflow-y: auto;
-      padding: 6px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       scrollbar-width: thin;
       scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
     }
 
     .live-chat-empty {
       margin: auto 0;
-      padding: 14px 10px;
+      padding: 16px 12px;
       text-align: center;
-      font-size: 11px;
-      line-height: 1.45;
-      color: #64748b;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #94a3b8;
     }
 
     .live-chat-item {
       background: rgba(15, 23, 42, 0.62);
-      border: 1px solid rgba(148, 163, 184, 0.13);
-      border-left: 2.5px solid rgba(148, 163, 184, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-left: 2.5px solid rgba(148, 163, 184, 0.4);
       border-radius: 6px;
-      padding: 5px 7px;
+      padding: 7px 9px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
 
     .live-chat-item.kind-question {
@@ -2118,13 +2196,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
     }
 
     .live-chat-author {
-      font-size: 10.5px;
+      font-size: 13px;
       font-weight: 700;
-      color: #cbd5e1;
+      color: #e2e8f0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -2147,12 +2225,13 @@
 
     .live-chat-act-btn {
       background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 4px;
-      color: #94a3b8;
-      font-size: 9.5px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 5px;
+      color: #e2e8f0;
+      font-size: 12px;
       font-weight: 700;
-      padding: 1px 5px;
+      min-height: 28px;
+      padding: 3px 8px;
       cursor: pointer;
       transition: all 0.12s ease;
     }
@@ -2163,14 +2242,14 @@
     }
 
     .live-chat-act-btn.on-air-q {
-      background: #fe2c55;
-      border-color: #ff6b8b;
+      background: #d91b42;
+      border-color: #fe2c55;
       color: #ffffff;
     }
 
     .live-chat-body {
-      font-size: 11.4px;
-      line-height: 1.32;
+      font-size: 14px;
+      line-height: 1.42;
       color: #f8fafc;
       word-break: break-word;
     }
@@ -2180,12 +2259,13 @@
       bottom: 6px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(14, 165, 233, 0.92);
+      background: rgba(2, 132, 199, 0.96);
       color: #ffffff;
       border: none;
       border-radius: 999px;
-      padding: 3px 10px;
-      font-size: 10px;
+      min-height: 28px;
+      padding: 4px 12px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -2437,7 +2517,7 @@
     #stripTopHudBar {
       display: none;
       width: 100%;
-      height: 36px;
+      height: 44px;
       background: #090d16;
       border-bottom: 1px solid rgba(148, 163, 184, 0.2);
       padding: 0 10px;
@@ -2449,7 +2529,9 @@
     }
 
     #stripTopHudBar button,
-    #stripTopHudBar input {
+    #stripTopHudBar input,
+    #stripTopHudBar select,
+    #stripTopHudBar label {
       -webkit-app-region: no-drag;
     }
 
@@ -2585,16 +2667,17 @@
     }
 
     .ui-level-btn {
-      color: rgba(255, 255, 255, 0.6) !important;
+      color: rgba(255, 255, 255, 0.76) !important;
       border-radius: 4px !important;
-      padding: 3px 9px !important;
-      font-size: 11px !important;
+      min-height: 28px !important;
+      padding: 4px 10px !important;
+      font-size: 13px !important;
     }
 
     body[data-ui-level="ez"] .ui-level-btn[data-ui-level-btn="ez"],
     body[data-ui-level="advanced"] .ui-level-btn[data-ui-level-btn="advanced"] {
       background: #323238 !important;
-      border-color: rgba(255, 255, 255, 0.16) !important;
+      border-color: rgba(255, 255, 255, 0.18) !important;
       color: #ffffff !important;
     }
 
@@ -2605,7 +2688,7 @@
       border-color: rgba(255, 255, 255, 0.08) !important;
       padding: 0 !important;
       gap: 0 !important;
-      scrollbar-color: rgba(255, 255, 255, 0.2) transparent !important;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent !important;
     }
 
     body[data-ui-level="advanced"] #rightDock {
@@ -2629,7 +2712,7 @@
 
     .card-title {
       font-family: "TikTok Sans Display", var(--font-ui);
-      font-size: 12px !important;
+      font-size: 13px !important;
       font-weight: 700 !important;
       letter-spacing: 0.01em !important;
       color: #ffffff !important;
@@ -2652,11 +2735,12 @@
 
     .scene-slot-btn {
       background: #202024 !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
       border-radius: 6px !important;
-      color: rgba(255, 255, 255, 0.78) !important;
-      font-size: 11px !important;
+      color: rgba(255, 255, 255, 0.85) !important;
+      font-size: 13px !important;
       font-weight: 600 !important;
+      min-height: 32px !important;
       padding: 7px 9px !important;
       display: flex !important;
       align-items: center !important;
@@ -2696,9 +2780,10 @@
       border: none !important;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       border-radius: 0 !important;
-      padding: 0 12px !important;
-      gap: 14px !important;
+      padding: 0 10px !important;
+      gap: 10px !important;
       display: flex !important;
+      flex-wrap: nowrap !important;
     }
 
     .dock-tab-btn {
@@ -2706,14 +2791,16 @@
       background: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      padding: 9px 2px !important;
-      font-size: 12px !important;
+      min-height: 36px !important;
+      padding: 8px 3px !important;
+      font-size: 13px !important;
       font-weight: 600 !important;
-      color: rgba(255, 255, 255, 0.56) !important;
+      color: rgba(255, 255, 255, 0.72) !important;
+      white-space: nowrap !important;
     }
 
     .dock-tab-btn:hover {
-      color: rgba(255, 255, 255, 0.9) !important;
+      color: #ffffff !important;
     }
 
     .dock-tab-btn.active {
@@ -2735,19 +2822,24 @@
     .commerce-hub-tabs {
       background: transparent !important;
       border: none !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       border-radius: 0 !important;
       padding: 0 !important;
-      gap: 12px !important;
+      gap: 16px !important;
+      display: flex !important;
+      width: 100% !important;
     }
 
     .commerce-tab-btn {
       position: relative;
       background: transparent !important;
       border-radius: 0 !important;
-      padding: 4px 2px 7px !important;
-      font-size: 12px !important;
+      min-height: 32px !important;
+      padding: 5px 3px 8px !important;
+      font-size: 13px !important;
       font-weight: 600 !important;
-      color: rgba(255, 255, 255, 0.56) !important;
+      color: rgba(255, 255, 255, 0.72) !important;
+      white-space: nowrap !important;
     }
 
     .commerce-tab-btn:hover {
@@ -2824,26 +2916,34 @@
     }
 
     .live-chat-act-btn.on-air-q {
-      background: #fe2c55 !important;
+      background: #d91b42 !important;
       border-color: #fe2c55 !important;
       color: #ffffff !important;
     }
 
-    /* Iconic TikTok LIVE Studio #FE2C55 Go LIVE / Record Pill Button */
+    /* Iconic TikTok LIVE Studio Crimson CTA Pill Button (WCAG AA 4.88:1 Tuned) */
     .btn-primary-rec {
-      background: #fe2c55 !important;
+      background: #d91b42 !important;
       color: #ffffff !important;
       border: none !important;
       border-radius: 999px !important;
       font-family: "TikTok Sans Display", var(--font-ui) !important;
       font-weight: 700 !important;
-      font-size: 13px !important;
+      font-size: 14px !important;
+      min-height: 36px !important;
       padding: 7px 20px !important;
-      box-shadow: 0 4px 14px rgba(254, 44, 85, 0.32);
+      box-shadow: 0 4px 14px rgba(217, 27, 66, 0.35);
     }
 
-    .btn-primary-rec:hover {
-      background: #e62249 !important;
+    .btn-primary-rec:hover:not(:disabled) {
+      background: #be123c !important;
+    }
+
+    .btn-primary-rec:disabled,
+    .btn-secondary:disabled,
+    .seg-mini-btn:disabled {
+      opacity: 0.55 !important;
+      cursor: not-allowed !important;
     }
 
     /* Center Stage: Recessed #0d0d0f Backdrop, Teleprompter & Bottom Control Bar */
@@ -2905,9 +3005,9 @@
 
     .transport-dock .btn-secondary {
       border-radius: 999px !important;
-      min-height: 32px !important;
-      padding: 5px 12px !important;
-      font-size: 11.5px !important;
+      min-height: 34px !important;
+      padding: 6px 13px !important;
+      font-size: 13px !important;
     }
 
     /* Stream Pads, EZ Boosters, Chat Feed & Shop Bag */
@@ -3001,10 +3101,10 @@
     .module-grip-dots {
       display: inline-flex !important;
       align-items: center;
-      color: rgba(255, 255, 255, 0.34) !important;
-      font-size: 12px !important;
+      color: rgba(255, 255, 255, 0.58) !important;
+      font-size: 13px !important;
       line-height: 1;
-      padding: 1px 2px;
+      padding: 2px 3px;
       border-radius: 3px;
       cursor: grab;
       flex-shrink: 0;
@@ -3018,7 +3118,7 @@
     .module-ctrl-bar {
       display: inline-flex !important;
       align-items: center;
-      gap: 2px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
@@ -3038,13 +3138,13 @@
 
     .mod-ctrl-btn {
       background: #222226 !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
-      border-radius: 4px !important;
-      color: rgba(255, 255, 255, 0.72) !important;
-      min-width: 17px !important;
-      min-height: 17px !important;
-      padding: 0 3px !important;
-      font-size: 9.5px !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 5px !important;
+      color: rgba(255, 255, 255, 0.85) !important;
+      min-width: 28px !important;
+      min-height: 28px !important;
+      padding: 0 6px !important;
+      font-size: 12.5px !important;
       font-weight: 700 !important;
       line-height: 1 !important;
     }
@@ -3134,6 +3234,87 @@
       background: #fe2c55 !important;
       box-shadow: 0 0 8px rgba(254, 44, 85, 0.7) !important;
     }
+
+    /* =========================================================================
+       v3.6 LEGIBILITY, CONTRAST & INTERACTIVE HIT-TARGET FLOORS
+       - Micro-labels / badges / keycaps / readouts: >= 12px
+       - Secondary controls / buttons / selects / sidebar labels: >= 13px (min 28px–32px hit box)
+       - Primary inputs / textareas / primary CTAs / chat body: >= 14px
+       ========================================================================= */
+    .top-bar {
+      height: 54px !important;
+    }
+    .workspace-grid {
+      height: calc(100vh - 54px) !important;
+    }
+    body[data-ui-level="advanced"] .midi-pad-btn {
+      min-height: 58px !important;
+      padding: 6px 8px !important;
+    }
+    body[data-ui-level="advanced"] #leftDock > .pads-tab-hidden {
+      display: none !important;
+    }
+    .lufs-vertical-meter {
+      width: 72px !important;
+    }
+    .guide-seg-btn {
+      font-size: 13px !important;
+      min-height: 28px !important;
+      padding: 4px 9px !important;
+    }
+    .btn-secondary,
+    .btn-stitch,
+    .line-slot-btn,
+    details.adv-drawer > summary,
+    .studio-switch-row span:first-child {
+      font-size: 13px !important;
+    }
+    .seg-mini-btn {
+      font-size: 13px !important;
+      min-height: 28px !important;
+      min-width: 30px !important;
+      padding: 4px 8px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    kbd,
+    .op-line-badge,
+    .view-menu-section-label,
+    .chat-popped-banner,
+    .eyeline-guide span {
+      font-size: 12px !important;
+    }
+    /* Floor any legacy sub-12px inline style attributes across cards, modals, and toolbars */
+    [style*="font-size:8"], [style*="font-size: 8"],
+    [style*="font-size:9"], [style*="font-size: 9"],
+    [style*="font-size:10"], [style*="font-size: 10"],
+    [style*="font-size:11"], [style*="font-size: 11"] {
+      font-size: 12px !important;
+    }
+    button[style*="font-size:8"], button[style*="font-size: 8"],
+    button[style*="font-size:9"], button[style*="font-size: 9"],
+    button[style*="font-size:10"], button[style*="font-size: 10"],
+    button[style*="font-size:11"], button[style*="font-size: 11"],
+    button[style*="font-size:12"], button[style*="font-size: 12"],
+    select[style*="font-size:9"], select[style*="font-size: 9"],
+    select[style*="font-size:10"], select[style*="font-size: 10"],
+    select[style*="font-size:11"], select[style*="font-size: 11"],
+    select[style*="font-size:12"], select[style*="font-size: 12"] {
+      font-size: 13px !important;
+      min-height: 28px !important;
+    }
+    select {
+      font-size: 13.5px !important;
+      min-height: 32px !important;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    textarea {
+      font-size: 14px !important;
+      min-height: 32px !important;
+    }
   </style>
 </head>
 <body data-role="director" data-ui-level="ez">
@@ -3141,16 +3322,16 @@
   <!-- ALWAYS-ON-TOP FLOATING TELEPROMPTER STRIP BAR (Visible in Pin Top Bar Mode) -->
   <div id="stripTopHudBar">
     <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-      <span style="font-size:11px;font-weight:800;color:#7dd3fc;white-space:nowrap;">XL Eye-Line Strip</span>
+      <span style="font-size:12.5px;font-weight:800;color:#7dd3fc;white-space:nowrap;">XL Eye-Line Strip</span>
       <span id="stripLufsBadge" class="mono-readout" style="color:#6ee7b7;">-- LUFS</span>
-      <span id="stripLoopPhaseBadge" style="font-size:11px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">0:00 Hook &amp; Proof • 04:00</span>
+      <span id="stripLoopPhaseBadge" style="font-size:12px;font-weight:700;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">0:00 Hook &amp; Proof • 04:00</span>
     </div>
     <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
       <button type="button" id="stripLoopToggleBtn" class="seg-mini-btn" style="padding:3px 8px;">Start 4m</button>
       <button type="button" id="stripPrevBtn" class="seg-mini-btn" style="padding:3px 7px;">Prev</button>
       <button type="button" id="stripNextBtn" class="seg-mini-btn" style="padding:3px 7px;">Next</button>
       <input type="range" id="stripOpacityRange" min="50" max="100" value="94" title="Strip Window Opacity" style="width:56px;" />
-      <button type="button" id="expandFromStripBtn" class="btn-primary-rec" style="padding:3px 10px;font-size:11px;background:#0284c7;">Expand Studio</button>
+      <button type="button" id="expandFromStripBtn" class="btn-primary-rec" style="padding:3px 10px;font-size:12.5px;background:#0284c7;">Expand Studio</button>
     </div>
   </div>
 
@@ -3224,8 +3405,8 @@
         <div id="viewDropdownMenu" class="view-dropdown-menu">
           <div class="view-menu-section-label">View Mode</div>
           <div class="role-tabs">
-            <button id="tabDirector" class="role-tab active">Full Studio</button>
-            <button id="tabTalent" class="role-tab">Stage Only</button>
+            <button id="tabDirector" type="button" class="role-tab active">Full Studio</button>
+            <button id="tabTalent" type="button" class="role-tab">Stage Only</button>
           </div>
 
           <div class="view-menu-divider"></div>
@@ -3233,7 +3414,7 @@
           <button id="headerEditScriptBtn" type="button" class="btn-popout">Edit Teleprompter Script</button>
           <button id="menuPostHubBtn" type="button" class="btn-popout">TikTok Post Copy &amp; Phone QR</button>
           <button id="copyObsCleanUrlBtn" type="button" class="btn-popout" title="Copy clean 1080x1920 Browser Source URL if feeding OBS">Copy Clean Feed URL</button>
-          <button id="resetLayoutBtn" class="btn-popout">Reset Panels</button>
+          <button id="resetLayoutBtn" type="button" class="btn-popout">Reset Panels</button>
 
           <div style="display:none;">
             <button type="button" id="toggleWizardModeBtn">All Panels</button>
@@ -3242,9 +3423,11 @@
           </div>
 
           <div class="view-menu-divider"></div>
-          <div class="view-menu-section-label">Version</div>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for updates • Right-click to uninstall">v3.3.2</button>
-          <span id="lanUrlPill" class="lan-url-pill" data-url="http://127.0.0.1:3100/?role=director" title="Click to copy local Studio URL">127.0.0.1:3100</span>
+          <div class="view-menu-section-label">Support &amp; Version</div>
+          <button id="copyDiagnosticsMenuBtn" type="button" class="btn-popout" title="Copy redacted hardware, encoder, ASR, and log diagnostics to clipboard">Copy Diagnostics</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for software updates">v3.6.0</button>
+          <button id="uninstallAppMenuBtn" type="button" class="btn-popout" style="color:#fda4af;" title="Uninstall XL Creator Studio">Uninstall App...</button>
+          <span id="lanUrlPill" class="lan-url-pill" data-url="" title="Click to copy local Studio URL">Local Studio</span>
         </div>
       </div>
 
@@ -3260,29 +3443,29 @@
   </header>
 
   <!-- BULK SCRIPT & CAPTION EDITOR MODAL -->
-  <div id="scriptEditorModal" style="display:none;position:fixed;inset:0;background:rgba(5,7,11,0.88);z-index:110;align-items:center;justify-content:center;padding:16px;">
+  <div id="scriptEditorModal" role="dialog" aria-modal="true" aria-label="Script and Caption Editor" style="display:none;position:fixed;inset:0;background:rgba(5,7,11,0.88);z-index:310;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0e1017;border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;width:min(680px,95vw);max-height:90vh;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div style="font-size:15px;font-weight:700;color:#f8fafc;">Script &amp; Caption Editor</div>
-        <span style="font-size:12px;color:#94a3b8;font-family:var(--font-mono);">[BEAT LABEL] Spoken line</span>
+        <div style="font-size:16px;font-weight:700;color:#f8fafc;">Script &amp; Caption Editor</div>
+        <span style="font-size:12px;color:#cbd5e1;font-family:var(--font-mono);">[BEAT LABEL] Spoken line</span>
       </div>
       <textarea id="customScriptTextarea" rows="9" placeholder="[HOOK] Type or paste your opening hook line here...&#10;[POINT 1] Enter your next spoken beat...&#10;[CTA] Enter your closing call to action..." style="width:100%;background:#07080c;color:#f8fafc;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:12px;font-family:var(--font-prompter);font-size:14px;line-height:1.5;resize:vertical;"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="display:flex;gap:8px;">
-          <button id="resetDefaultScriptBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Clear Script</button>
-          <button id="switchFreeRecordFromModalBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Free Record Mode</button>
+          <button id="resetDefaultScriptBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Clear Script</button>
+          <button id="switchFreeRecordFromModalBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Free Record Mode</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="closeScriptEditorBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Cancel</button>
-          <button id="saveCustomScriptBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Save Script</button>
-          <button id="burnCaptionsFromModalBtn" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#3b82f6;">Save &amp; Burn Captions</button>
+          <button id="closeScriptEditorBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Cancel</button>
+          <button id="saveCustomScriptBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Save Script</button>
+          <button id="burnCaptionsFromModalBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#2563eb !important;">Save &amp; Burn Captions</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- TIKTOK POST COPY, 3-PLACE SEO CHECKER, RETENTION SCORECARD & QR PHONE TRANSFER MODAL -->
-  <div id="postCopyModal" style="display:none;position:fixed;inset:0;background:rgba(5,7,11,0.88);z-index:115;align-items:center;justify-content:center;padding:16px;">
+  <div id="postCopyModal" role="dialog" aria-modal="true" aria-label="TikTok Post Hub and Phone Transfer" style="display:none;position:fixed;inset:0;background:rgba(5,7,11,0.88);z-index:315;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0e1017;border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;width:min(820px,96vw);max-height:92vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="font-size:15px;font-weight:700;color:#f8fafc;">TikTok Post Hub, Search SEO &amp; Phone Transfer</div>
@@ -3338,19 +3521,19 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="regenPostCopyBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Regenerate Copy</button>
-          <button id="downloadCoverPngBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;">Export 1080p Cover PNG</button>
+          <button id="regenPostCopyBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Regenerate Copy</button>
+          <button id="downloadCoverPngBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;">Export 1080p Cover PNG</button>
         </div>
         <div style="display:flex;gap:8px;">
-          <button id="closePostCopyBtn" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Close</button>
-          <button id="copyPostTextBtn" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#3b82f6;">Copy TikTok Description</button>
+          <button id="closePostCopyBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:7px 13px;">Close</button>
+          <button id="copyPostTextBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#2563eb !important;">Copy TikTok Description</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- BEGINNER-FIRST GO LIVE MODAL (KEYLESS ACCOUNT VIRTUAL CAM + SMART NETWORK SHIELD + DIRECT RTMPS) -->
-  <div id="goLiveModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:130;align-items:center;justify-content:center;padding:16px;">
+  <div id="goLiveModal" role="dialog" aria-modal="true" aria-label="Go LIVE on TikTok" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:330;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:11px;width:min(520px,95vw);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Go LIVE on TikTok</h3>
@@ -3431,7 +3614,7 @@
   </div>
 
   <!-- INSTANT 30S HIGHLIGHT -> SHORT VIDEO QR MODAL -->
-  <div id="instantClipModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:135;align-items:center;justify-content:center;padding:16px;">
+  <div id="instantClipModal" role="dialog" aria-modal="true" aria-label="30s Highlight Clip" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:335;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0d1320;border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(400px,94vw);text-align:center;">
       <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">30s Highlight Saved to Short Videos</h3>
       <div id="instantClipMetaText" style="font-size:11px;color:#6ee7b7;font-family:var(--font-mono);">Mastered -14 LUFS + Whisper AI Captions</div>
@@ -3445,51 +3628,51 @@
   </div>
 
   <!-- POST-LIVE GMV & TELEMETRY SCORECARD MODAL -->
-  <div id="scorecardModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:136;align-items:center;justify-content:center;padding:16px;">
+  <div id="scorecardModal" role="dialog" aria-modal="true" aria-label="Post-LIVE Session Scorecard" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:336;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;width:min(460px,95vw);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Post-LIVE Session Scorecard</h3>
+        <h3 style="font-size:16px;font-weight:800;color:#f8fafc;margin:0;">Post-LIVE Session Scorecard</h3>
         <button id="closeScorecardBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Close</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Duration</div><div id="scDurationVal" style="font-size:15px;font-weight:800;color:#f8fafc;margin-top:2px;">--</div></div>
-        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Peak Viewers</div><div id="scPeakViewersVal" style="font-size:15px;font-weight:800;color:#25f4ee;margin-top:2px;">0</div></div>
-        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">Orders Gained</div><div id="scOrdersVal" style="font-size:15px;font-weight:800;color:#6ee7b7;margin-top:2px;">+0</div></div>
-        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:10px;color:#94a3b8;">GMV / Pace</div><div id="scGmvPaceVal" style="font-size:15px;font-weight:800;color:#fde68a;margin-top:2px;">$0</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:12px;color:#cbd5e1;">Duration</div><div id="scDurationVal" style="font-size:16px;font-weight:800;color:#f8fafc;margin-top:2px;">--</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:12px;color:#cbd5e1;">Peak Viewers</div><div id="scPeakViewersVal" style="font-size:16px;font-weight:800;color:#25f4ee;margin-top:2px;">0</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:12px;color:#cbd5e1;">Orders Gained</div><div id="scOrdersVal" style="font-size:16px;font-weight:800;color:#6ee7b7;margin-top:2px;">+0</div></div>
+        <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;"><div style="font-size:12px;color:#cbd5e1;">GMV / Pace</div><div id="scGmvPaceVal" style="font-size:16px;font-weight:800;color:#fde68a;margin-top:2px;">$0</div></div>
       </div>
       <div style="background:#070b14;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div style="min-width:0;"><div style="font-size:10px;color:#94a3b8;">Top Pinned Product</div><div id="scTopPinVal" style="font-size:12px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">None</div></div>
+        <div style="min-width:0;"><div style="font-size:12px;color:#cbd5e1;">Top Pinned Product</div><div id="scTopPinVal" style="font-size:13px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">None</div></div>
         <span id="scClipsVal" class="mono-readout" style="color:#7dd3fc;">0 Short Clips</span>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
-        <button id="copyScorecardBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#0284c7;">Copy Scorecard</button>
+        <button id="copyScorecardBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;padding:7px 16px;background:#0369a1 !important;">Copy Scorecard</button>
       </div>
     </div>
   </div>
 
   <!-- WINDOW / SCREEN PICKER & WIRELESS PHONE MACRO CAM MODALS -->
-  <div id="screenPickerModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:137;align-items:center;justify-content:center;padding:16px;">
+  <div id="screenPickerModal" role="dialog" aria-modal="true" aria-label="Choose Screen or Window" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:337;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;width:min(620px,95vw);max-height:86vh;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:14px;font-weight:800;color:#f8fafc;margin:0;">Choose Screen or App Window (Camera 2)</h3>
+        <h3 style="font-size:16px;font-weight:800;color:#f8fafc;margin:0;">Choose Screen or App Window (Camera 2)</h3>
         <button id="closeScreenPickerBtn" type="button" class="btn-secondary" style="flex:0 0 auto;padding:4px 10px;">Cancel</button>
       </div>
       <div id="screenPickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;overflow-y:auto;"></div>
     </div>
   </div>
 
-  <div id="mobileCamModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:138;align-items:center;justify-content:center;padding:16px;">
+  <div id="mobileCamModal" role="dialog" aria-modal="true" aria-label="Wireless Phone Macro Camera" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:338;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#0d1320;border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(380px,94vw);text-align:center;">
-      <h3 style="font-size:14px;font-weight:800;color:#f8fafc;margin:0;">Wireless Phone Macro Cam (Camera 2)</h3>
+      <h3 style="font-size:16px;font-weight:800;color:#f8fafc;margin:0;">Wireless Phone Macro Cam (Camera 2)</h3>
       <div id="mobileCamQrWrap" style="background:#ffffff;padding:8px;border-radius:8px;"></div>
-      <div id="mobileCamUrlText" class="mono-readout" style="font-size:10.5px;color:#7dd3fc;"></div>
-      <div style="font-size:11px;color:#94a3b8;line-height:1.4;">Scan on the same Wi-Fi (or plug in Camo / DroidCam USB) to stream close-up product shots into Camera 2.</div>
+      <div id="mobileCamUrlText" class="mono-readout" style="font-size:12px;color:#7dd3fc;"></div>
+      <div style="font-size:13px;color:#cbd5e1;line-height:1.45;">Scan on the same Wi-Fi (or plug in Camo / DroidCam USB) to stream close-up product shots into Camera 2.</div>
       <button id="closeMobileCamBtn" type="button" class="btn-secondary" style="padding:6px 14px;">Close</button>
     </div>
   </div>
 
   <!-- HARDWARE CONTROLLERS (ELGATO STREAM DECK / WEB MIDI LEARN) & WIRELESS PHONE/TABLET TOUCH DECK MODAL -->
-  <div id="deckControllerModal" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:139;align-items:center;justify-content:center;padding:16px;">
+  <div id="deckControllerModal" role="dialog" aria-modal="true" aria-label="Hardware Stream Deck and Touch Deck" style="display:none;position:fixed;inset:0;background:rgba(4,7,14,0.88);z-index:339;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#121319;border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;width:min(760px,96vw);max-height:90vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="font-size:15px;font-weight:800;color:#f8fafc;margin:0;">Hardware Stream Deck, USB MIDI &amp; Phone/Tablet Touch Deck</h3>
@@ -3539,6 +3722,14 @@
                 <option value="game::conveyor">Game Pad G5: 24h Conveyor</option>
                 <option value="game::vault_dial">Game Pad G6: Titanium Vault</option>
                 <option value="game::spec_sprint">Game Pad G7: Keyword Sprint</option>
+                <option value="auction::toggle_hud">Auction Pad A1: HUD On/Off Air</option>
+                <option value="auction::start_clock">Auction Pad A2: Start/Pause Clock</option>
+                <option value="auction::bid_step">Auction Pad A3: Bid +1x (+10s Snipe)</option>
+                <option value="auction::bid_double">Auction Pad A4: Bid +2x Jump</option>
+                <option value="auction::going">Auction Pad A5: Going Once/Twice</option>
+                <option value="auction::sold">Auction Pad A6: Hammer SOLD</option>
+                <option value="auction::next_lot">Auction Pad A7: Next Lot #</option>
+                <option value="auction::undo">Auction Pad A8: Undo Last Bid</option>
                 <option value="copilot::launch">Pad: Launch Co-Pilot Fix</option>
                 <option value="transport::clip30">Pad: Clip Last 30s</option>
                 <option value="fader::prompter_speed">Knob/Fader (CC): Prompter Speed</option>
@@ -3565,7 +3756,8 @@
 
       <div class="dock-tab-bar" id="leftDockTabBar" role="tablist" aria-label="Studio Input Inspector">
         <button type="button" class="dock-tab-btn active" data-left-tab="camera">Sources</button>
-        <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio Mixer</button>
+        <button type="button" class="dock-tab-btn" data-left-tab="audio">Audio</button>
+        <button type="button" class="dock-tab-btn" data-left-tab="pads" id="leftTabPadsBtn">Stage Pads</button>
         <button type="button" class="dock-tab-btn" data-left-tab="layers" id="leftTabLayersBtn">Layers</button>
       </div>
 
@@ -3589,10 +3781,12 @@
           <label class="control-label" for="ezQuickMusicSelect">Background Music (Auto-Lowers When You Speak)</label>
           <select id="ezQuickMusicSelect">
             <option value="off" selected>Music Off</option>
+            <option value="spotify_native">Spotify / Windows Media (Auto-Ducks Locally • DMCA-Safe)</option>
             <option value="upbeat_shop">Upbeat Shop Groove (Copyright-Safe)</option>
             <option value="chill_lofi">Warm Studio Lounge (Copyright-Safe)</option>
             <option value="hype_drop">Flash-Drop Pulse (Copyright-Safe)</option>
           </select>
+          <div id="ezMusicDuckStatusText" style="display:none;font-size:10px;color:#6ee7b7;line-height:1.3;"></div>
         </div>
       </div>
 
@@ -3671,6 +3865,7 @@
           </div>
           <select id="liveMusicSourceSelect">
             <option value="off" selected>Music Off</option>
+            <option value="spotify_native">Spotify / Windows Media (Auto-Ducks Locally • DMCA-Safe)</option>
             <option value="lofi_warm">Warm Studio Lo-Fi (Copyright-Safe)</option>
             <option value="retail_112bpm">Upbeat Retail 112 BPM (Copyright-Safe)</option>
             <option value="clean_tech">Minimal Tech Pulse (Copyright-Safe)</option>
@@ -3999,7 +4194,7 @@
         </div>
 
         <div id="layersListContainer" style="display:flex;flex-direction:column;gap:5px;">
-          <div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>
+          <div style="font-size:12.5px;color:#94a3b8;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>
         </div>
 
         <div id="selectedLayerControls" style="display:none;flex-direction:column;gap:7px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.28);">
@@ -4038,19 +4233,24 @@
 
       <!-- PERSISTENT IN-APP TIKTOK LIVE CHAT, SHOP BAG & SCRIPT HUB (DOCKED RIGHT LIKE TIKTOK LIVE STUDIO) -->
       <div class="deck-card" id="module-live-chat" data-module-id="module-live-chat">
-        <div class="card-title" style="border-bottom:1px solid rgba(255,255,255,0.08) !important;padding-bottom:0 !important;">
-          <div class="commerce-hub-tabs" role="tablist" aria-label="Live Commerce Hub">
-            <button type="button" class="commerce-tab-btn active" data-commerce-tab="comments">Chat (<span id="liveChatCountBadge">0</span>)</button>
-            <button type="button" class="commerce-tab-btn" data-commerce-tab="bag">Shop (<span id="shopBagCountLabel">0</span>)</button>
-            <button type="button" class="commerce-tab-btn" data-commerce-tab="script">Script</button>
+        <div class="card-title" style="flex-wrap:wrap;row-gap:6px;">
+          <div class="module-header-left">
+            <span class="module-grip-dots" title="Drag to reorder">⋮⋮</span>
+            <span>Commerce &amp; Chat</span>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;padding-bottom:5px;">
-            <button type="button" id="copilotMasterToggleBtn" class="seg-mini-btn active" style="padding:2px 6px;font-size:9.5px;" title="Toggle Real-Time LIVE Growth Co-Pilot Suggested Events">Co-Pilot</button>
-            <button type="button" id="earbudTtsToggleBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;" title="Host-Only Earbud TTS (Whispers pinned buyer Q&amp;A strictly into your headphones, never on stream)">Earbud</button>
-            <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;padding:2px 6px;font-size:9.5px;background:#fe2c55 !important;border-color:#ff6b8b !important;color:#ffffff !important;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
-            <button type="button" id="popoutLiveChatBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.8px;color:#25f4ee !important;border-color:rgba(37,244,238,0.4) !important;" title="Pop out LIVE Chat &amp; Shop Bag to a secondary screen so host can read without distraction">Pop Out ↗</button>
-            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="display:none;" title="Expand Commerce Hub">Expand</button>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+            <button type="button" id="copilotMasterToggleBtn" class="seg-mini-btn active" title="Toggle Real-Time LIVE Growth Co-Pilot Suggested Events">Co-Pilot</button>
+            <button type="button" id="earbudTtsToggleBtn" class="seg-mini-btn" title="Host-Only Earbud TTS (Whispers pinned buyer Q&amp;A strictly into your headphones, never on stream)">Earbud</button>
+            <button type="button" id="liveChatClearPinBtn" class="seg-mini-btn" style="display:none;background:#d91b42 !important;border-color:#fe2c55 !important;color:#ffffff !important;" title="Remove pinned viewer question from 9:16 stream">Clear Q</button>
+            <button type="button" id="popoutLiveChatBtn" class="seg-mini-btn" style="color:#25f4ee !important;border-color:rgba(37,244,238,0.4) !important;" title="Pop out LIVE Chat &amp; Shop Bag to a secondary screen so host can read without distraction">Pop Out ↗</button>
+            <button type="button" id="liveChatExpandBtn" class="seg-mini-btn" style="display:none !important;" title="Expand Commerce Hub">Expand</button>
           </div>
+        </div>
+
+        <div class="commerce-hub-tabs" role="tablist" aria-label="Live Commerce Hub">
+          <button type="button" class="commerce-tab-btn active" data-commerce-tab="comments" id="commTabChatBtn">Chat (<span id="liveChatCountBadge">0</span>)</button>
+          <button type="button" class="commerce-tab-btn" data-commerce-tab="bag" id="commTabBagBtn">Shop (<span id="shopBagCountLabel">0</span>)</button>
+          <button type="button" class="commerce-tab-btn" data-commerce-tab="script" id="commTabScriptBtn">Script</button>
         </div>
 
         <!-- Real-Time LIVE Growth Co-Pilot Suggested Event Card (Hidden When Idle) -->
@@ -4314,16 +4514,16 @@
               <text x="33" y="490" fill="rgba(226, 232, 240, 0.76)" font-size="7.6" font-weight="600" font-family="sans-serif">zero_taeyeon <tspan fill="#ffffff" font-weight="700">joined</tspan></text>
 
               <!-- Translucent Pinned TikTok Shop Product Card Guide Footprint (y = 504..578) -->
-              <g opacity="0.36">
-                <rect x="10" y="504" width="340" height="74" rx="10" fill="rgba(255, 255, 255, 0.94)" stroke="rgba(226, 232, 240, 0.9)" stroke-width="0.8" />
+              <g opacity="0.82">
+                <rect x="10" y="504" width="340" height="74" rx="10" fill="rgba(255, 255, 255, 0.96)" stroke="rgba(226, 232, 240, 0.95)" stroke-width="0.8" />
                 <rect x="15" y="509" width="56" height="64" rx="6" fill="#f1f2f4" />
                 <rect x="18" y="512" width="15" height="12" rx="3.5" fill="#52525b" />
                 <text id="liveGuidePinIndexText" x="25.5" y="520.5" text-anchor="middle" fill="#ffffff" font-size="7" font-weight="700" font-family="sans-serif">1</text>
-                <text x="43" y="544" text-anchor="middle" fill="#71717a" font-size="7.2" font-weight="700" font-family="sans-serif">SKU</text>
+                <text x="43" y="544" text-anchor="middle" fill="#52525b" font-size="7.2" font-weight="700" font-family="sans-serif">SKU</text>
 
-                <text id="liveGuidePinHandleText" x="78" y="518.5" fill="#18181b" font-size="7.4" font-weight="700" font-family="sans-serif">@shop_live</text>
-                <circle cx="124" cy="516" r="3.6" fill="#38bdf8" />
-                <path d="M122.5 516 L123.6 517.1 L125.7 514.8" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" />
+                <circle cx="81.5" cy="515.8" r="3.6" fill="#0ea5e9" />
+                <path d="M80 515.8 L81.1 516.9 L83.2 514.6" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" />
+                <text id="liveGuidePinHandleText" x="88" y="518.5" fill="#18181b" font-size="7.4" font-weight="700" font-family="sans-serif">@shop_live</text>
                 <circle cx="338" cy="515" r="6.5" fill="#f4f4f5" />
                 <line x1="335.8" y1="512.8" x2="340.2" y2="517.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round" />
                 <line x1="340.2" y1="512.8" x2="335.8" y2="517.2" stroke="#71717a" stroke-width="1.1" stroke-linecap="round" />
@@ -4457,24 +4657,24 @@
           <div id="hostUnlockCueBanner" style="display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:26;pointer-events:none;background:rgba(4,19,13,0.92);border:1.5px solid #10b981;color:#6ee7b7;font-size:10.5px;font-weight:800;letter-spacing:0.03em;padding:5px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.55);">
             GOAL UNLOCKED — CALL OUT THE DEAL NOW
           </div>
-          <button id="enableCamOverlay" class="cam-overlay-btn">
+          <button id="enableCamOverlay" type="button" class="cam-overlay-btn">
             <span id="enableOverlayTitle" class="cam-overlay-pill">Enable Camera &amp; Studio Audio</span>
-            <span id="enableOverlaySub" style="font-size: 11px; color: #cbd5e1;">Click to allow Webcam &amp; Microphone access</span>
+            <span id="enableOverlaySub" style="font-size: 13px; color: #cbd5e1;">Click to allow Webcam &amp; Microphone access</span>
           </button>
         </div>
 
         <!-- Vertical -14 LUFS Broadcast Meter (Matching Coaching Room) -->
         <div class="lufs-vertical-meter" title="Real-Time -14 LUFS Broadcast Voice Level">
           <div style="text-align:center;line-height:1.2;">
-            <div id="stageLufsReadout" style="font-family:var(--font-mono);font-size:13px;font-weight:800;color:#6ee7b7;">--</div>
-            <div style="font-size:9.5px;font-weight:700;color:#64748b;">LUFS</div>
+            <div id="stageLufsReadout" style="font-family:var(--font-mono);font-size:14px;font-weight:800;color:#6ee7b7;">--</div>
+            <div style="font-size:12px;font-weight:700;color:#94a3b8;">LUFS</div>
           </div>
           <div class="lufs-bar-columns">
             <div class="lufs-target-band" title="-14 LUFS Broadcast Target Band"></div>
             <div class="lufs-col-track"><div id="stageLufsFillL" class="lufs-col-fill"></div></div>
             <div class="lufs-col-track"><div id="stageLufsFillR" class="lufs-col-fill"></div></div>
           </div>
-          <div style="display:flex;gap:10px;font-family:var(--font-mono);font-size:9.5px;font-weight:700;color:#94a3b8;">
+          <div style="display:flex;gap:10px;font-family:var(--font-mono);font-size:12px;font-weight:700;color:#cbd5e1;">
             <span>L</span><span>R</span>
           </div>
         </div>
@@ -4497,12 +4697,12 @@
 
       <!-- Minimal View Transport Bar -->
       <div class="transport-dock talent-only">
-        <button id="talentRecBtn" class="btn-primary-rec">Record <kbd>Space</kbd></button>
-        <button id="talentPauseBtn" class="btn-secondary" disabled title="Pause or Resume Recording (Key: P)">Pause <kbd>P</kbd></button>
-        <button id="talentRetakeBtn" class="btn-secondary">Retake <kbd>Bksp</kbd></button>
-        <button id="talentReplayBtn" class="btn-secondary">Replay <kbd>R</kbd></button>
-        <button id="talentPrevBeatBtn" class="btn-secondary">Prev</button>
-        <button id="talentNextBeatBtn" class="btn-secondary">Next</button>
+        <button id="talentRecBtn" type="button" class="btn-primary-rec">Record <kbd>Space</kbd></button>
+        <button id="talentPauseBtn" type="button" class="btn-secondary" disabled title="Pause or Resume Recording (Key: P)">Pause <kbd>P</kbd></button>
+        <button id="talentRetakeBtn" type="button" class="btn-secondary">Retake <kbd>Bksp</kbd></button>
+        <button id="talentReplayBtn" type="button" class="btn-secondary">Replay <kbd>R</kbd></button>
+        <button id="talentPrevBeatBtn" type="button" class="btn-secondary">Prev</button>
+        <button id="talentNextBeatBtn" type="button" class="btn-secondary">Next</button>
         <a id="talentDownloadMp4Link" class="btn-download" href="/takes/latest_take_mastered.mp4?download=1" download="tiktok_studio_mastered.mp4">
           Export 1080p MP4
         </a>
@@ -4522,12 +4722,12 @@
 
       <!-- SHORT VIDEO TRANSPORT & EXPORT DOCK -->
       <div id="shortVideoTransportDock" class="transport-dock director-only ws-hidden">
-        <button id="recordBtn" class="btn-primary-rec" style="flex:0 0 auto;">Record <kbd>Space</kbd></button>
-        <button id="pauseBtn" class="btn-secondary" style="flex:0 0 auto;" disabled title="Pause or Resume Recording (Key: P)">Pause <kbd>P</kbd></button>
-        <button id="retakeBtn" class="btn-secondary" style="flex:0 0 auto;" title="Discard &amp; restart countdown (Backspace)">Retake <kbd>Bksp</kbd></button>
-        <button id="resetBtn" class="btn-secondary" style="flex:0 0 auto;">Reset</button>
+        <button id="recordBtn" type="button" class="btn-primary-rec" style="flex:0 0 auto;">Record <kbd>Space</kbd></button>
+        <button id="pauseBtn" type="button" class="btn-secondary" style="flex:0 0 auto;" disabled title="Pause or Resume Recording (Key: P)">Pause <kbd>P</kbd></button>
+        <button id="retakeBtn" type="button" class="btn-secondary" style="flex:0 0 auto;" title="Discard &amp; restart countdown (Backspace)">Retake <kbd>Bksp</kbd></button>
+        <button id="resetBtn" type="button" class="btn-secondary" style="flex:0 0 auto;">Reset</button>
         <div class="dock-divider"></div>
-        <button id="replayBtn" class="btn-secondary" style="flex:0 0 auto;">Replay <kbd>R</kbd></button>
+        <button id="replayBtn" type="button" class="btn-secondary" style="flex:0 0 auto;">Replay <kbd>R</kbd></button>
         <a id="downloadMp4Link" class="btn-download" href="/takes/latest_take_mastered.mp4?download=1" download="tiktok_studio_mastered.mp4">
           Export 1080p MP4
         </a>
@@ -5128,6 +5328,169 @@
         </details>
       </div>
 
+      <!-- TIKTOK SHOP US COMPLIANT LIVE AUCTION SUITE (Tactile A1-A8 MIDI Pads + Sudden-Death Clock + Packing CSV) -->
+      <div class="deck-card" id="module-live-auction" data-module-id="module-live-auction">
+        <div class="card-title">
+          <div class="module-header-left">
+            <span class="module-grip-dots" title="Drag to reorder or move between Left &amp; Right Docks">⋮⋮</span>
+            <span>LIVE Auction Suite</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="auctionOnAirCountLabel" class="mono-readout" style="font-size:9.8px;color:#94a3b8;">0 / 1 ON AIR</span>
+            <div class="module-ctrl-bar">
+              <button type="button" class="mod-ctrl-btn" data-mod-action="swap" title="Move between Left and Right Dock">⇄</button>
+              <button type="button" class="mod-ctrl-btn" data-mod-action="float" title="Float window">❐</button>
+              <button type="button" class="mod-ctrl-btn" data-mod-action="collapse" title="Collapse or expand">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactile 2-Column Auction MIDI Pad Grid (A1-A8) -->
+        <div class="midi-pad-grid" id="v36AuctionMidiPadGrid" role="group" aria-label="Auction MIDI Pads">
+          <div class="midi-pad-btn" data-auction-pad="toggle_hud" title="Toggle 9:16 Safe-Zone Auction HUD On Air / Off Air">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A1</span>
+              <span class="midi-pad-live-pill" id="aucPadPill_toggle_hud">LIVE</span>
+            </div>
+            <div class="midi-pad-name">Auction HUD</div>
+            <div class="midi-pad-sub" id="aucPadSub_toggle_hud">#001 • $15</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="start_clock" title="Start or Pause Sudden-Death Countdown Clock">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A2</span>
+              <span class="midi-pad-live-pill" id="aucPadPill_start_clock">START</span>
+            </div>
+            <div class="midi-pad-name">Bid Clock</div>
+            <div class="midi-pad-sub" id="aucPadSub_start_clock">00:30 (30s)</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="bid_step" title="Add +1x Bid Increment (+10s Sudden-Death Anti-Snipe if under 10s)">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A3</span>
+              <span class="midi-pad-live-pill">+1X</span>
+            </div>
+            <div class="midi-pad-name">Bid +Step</div>
+            <div class="midi-pad-sub" id="aucPadSub_bid_step">+$2 -&gt; $17</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="bid_double" title="Add +2x Power Bid Jump">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A4</span>
+              <span class="midi-pad-live-pill">+2X</span>
+            </div>
+            <div class="midi-pad-name">Power Jump</div>
+            <div class="midi-pad-sub" id="aucPadSub_bid_double">+$4 -&gt; $19</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="going" title="Call Going Once -> Going Twice Final Warning">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A5</span>
+              <span class="midi-pad-live-pill">WARN</span>
+            </div>
+            <div class="midi-pad-name">Going 1x / 2x</div>
+            <div class="midi-pad-sub" id="aucPadSub_going">Call 1x / 2x</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="sold" title="Hammer SOLD and log winner to Packing Ledger CSV">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A6</span>
+              <span class="midi-pad-live-pill">SOLD</span>
+            </div>
+            <div class="midi-pad-name">Hammer SOLD</div>
+            <div class="midi-pad-sub" id="aucPadSub_sold">Hammer $15</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="next_lot" title="Advance Queue or Auto-Mint Next Quick-Sticker Lot (#004..#200)">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A7</span>
+              <span class="midi-pad-live-pill">NEXT</span>
+            </div>
+            <div class="midi-pad-name">Next Lot #</div>
+            <div class="midi-pad-sub" id="aucPadSub_next_lot">Lot 1 of 3</div>
+          </div>
+
+          <div class="midi-pad-btn" data-auction-pad="undo" title="Undo accidental bid click">
+            <div class="midi-pad-top">
+              <span class="midi-keycap">A8</span>
+              <span class="midi-pad-live-pill">UNDO</span>
+            </div>
+            <div class="midi-pad-name">Undo Bid</div>
+            <div class="midi-pad-sub" id="aucPadSub_undo">0 Bids Logged</div>
+          </div>
+        </div>
+
+        <!-- Quick-Sticker Lot Staging Box -->
+        <div class="staging-inspector-box">
+          <div style="display:grid;grid-template-columns:62px 1fr;gap:4px;">
+            <input id="v36AucLotCodeInput" type="text" value="#001" title="Physical Sticker Lot Number" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:800;" />
+            <input id="v36AucTitleInput" type="text" value="Studio Sample Collector Set" placeholder="Lot item title..." style="font-size:10.8px;padding:4px 7px;" />
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;">
+            <input id="v36AucCondInput" type="text" value="NWT • Sealed" placeholder="Condition (e.g. NWT)" style="font-size:10.3px;padding:4px 6px;" />
+            <input id="v36AucBidderInput" type="text" value="" placeholder="@leading_bidder" style="font-size:10.3px;padding:4px 6px;" />
+            <button type="button" id="v36AucPassBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;" title="Pass unsold lot to Encore bin">Pass</button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;">
+            <div style="display:inline-flex;align-items:center;gap:3px;">
+              <span style="font-size:9.6px;color:#94a3b8;">$Start</span>
+              <input id="v36AucStartBidInput" type="number" min="1" max="99999" value="15" style="width:44px;font-size:10.2px;padding:2px 4px;text-align:center;" />
+              <span style="font-size:9.6px;color:#94a3b8;">+$</span>
+              <input id="v36AucIncInput" type="number" min="1" max="5000" value="2" style="width:36px;font-size:10.2px;padding:2px 4px;text-align:center;" />
+              <span style="font-size:9.6px;color:#94a3b8;">Sec</span>
+              <input id="v36AucDurInput" type="number" min="10" max="300" value="30" style="width:38px;font-size:10.2px;padding:2px 4px;text-align:center;" />
+            </div>
+            <button type="button" id="v36AucApplyLotBtn" class="seg-mini-btn" style="padding:2px 8px;font-size:9.8px;color:#25f4ee;">Stage Lot</button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+            <span id="v36AucLedgerSummary" class="mono-readout" style="font-size:9.6px;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">0 Sold • $0 Hammer GMV</span>
+            <button type="button" id="v36AucExportLedgerBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;flex-shrink:0;" title="Download Sold_Lots_Packing_Ledger.csv for warehouse fulfillment">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="v36AuctionToast" style="display:none;font-size:9.5px;color:#fcd34d;line-height:1.25;"></div>
+
+        <details class="adv-drawer" style="margin-top:2px;">
+          <summary style="font-size:10.2px;">200-Lot CSV Queue, Seller Sync &amp; HUD Skin</summary>
+          <div class="adv-drawer-body" style="gap:6px;padding-top:6px;">
+            <div style="display:grid;grid-template-columns:1fr auto;gap:4px;">
+              <select id="v36AucQueueSelect" style="font-size:10.2px;padding:3px 6px;"></select>
+              <button type="button" id="v36AucImportCsvBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;color:#25f4ee;">Import CSV</button>
+              <input id="v36AucCsvFileInput" type="file" accept=".csv,.txt" style="display:none;" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;">
+              <select id="v36AucThemeSelect" style="font-size:10px;padding:3px 6px;">
+                <option value="obsidian" selected>HUD Skin: Obsidian Neon</option>
+                <option value="luxury_gold">HUD Skin: Luxury Gold</option>
+                <option value="high_contrast">HUD Skin: High-Contrast Studio</option>
+              </select>
+              <button type="button" id="v36AucResetBoxBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;">Reset Box</button>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:9.8px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="v36AucSuddenDeathCheck" checked style="margin:0;accent-color:#25f4ee;" />
+                <span>+10s Anti-Snipe</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:9.8px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="v36AucGavelCheck" checked style="margin:0;accent-color:#10b981;" />
+                <span>Studio Gavel SFX</span>
+              </label>
+              <button type="button" id="v36AucClearLedgerBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.3px;">Clear Ledger</button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:5px;">
+              <button type="button" id="v36AucSyncConsoleBtn" class="seg-mini-btn" style="padding:3px 6px;font-size:9.5px;" title="Open native TikTok Shop Auction tool in linked Seller Console">Sync Console Auction</button>
+              <button type="button" id="v36AucQuickLinkBtn" class="seg-mini-btn" style="padding:3px 6px;font-size:9.5px;" title="Open Quick Product Link creator in TikTok Seller Console">Quick Product Link</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <div class="deck-card ws-hidden" id="module-takes" data-module-id="module-takes">
         <div class="card-title">
           <div class="module-header-left">
@@ -5209,6 +5572,7 @@
               <option value="0.85">Brisk (28s)</option>
               <option value="director">Manual Tap</option>
             </select>
+            <input id="scrollSpeedRange" type="range" min="0" max="100" value="50" title="Teleprompter Speed Fader (MIDI CC / Touch Deck)" style="display:none;" />
           </div>
           <div class="control-group">
             <label class="control-label" for="prompterViewSelect">Prompter View</label>
@@ -5500,7 +5864,41 @@
     const scEqLine = document.getElementById("scEqLine");
     const scTipLine = document.getElementById("scTipLine");
 
-    const baseHost = window.location.protocol.startsWith("http") ? "" : "http://127.0.0.1:3100";
+    const activePortStr = window.location.port || "3100";
+    const baseHost = window.location.protocol.startsWith("http") ? "" : `http://127.0.0.1:${activePortStr}`;
+
+    // Safe layout recovery query param + Top-level UI Error Boundary (prevents silent UI lockups)
+    try {
+      const bootParams = new URLSearchParams(window.location.search);
+      if (bootParams.get("safeResetLayout") === "1") {
+        localStorage.removeItem("xl_tiktok_live_studio_layout_v33");
+        localStorage.removeItem("xl_layer_transforms_v2");
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (_) {}
+
+    (function installStudioErrorBoundary() {
+      let lastBannerTs = 0;
+      function surfaceRuntimeWarning(msg) {
+        const now = Date.now();
+        if (now - lastBannerTs < 4000) return;
+        lastBannerTs = now;
+        const clean = String(msg || "Unexpected UI error").slice(0, 140);
+        const promptEl = document.getElementById("statusPrompt");
+        if (promptEl && !window.__xlV3IsLiveActive) {
+          promptEl.textContent = `Recovered UI error • ${clean}`;
+        }
+      }
+      window.addEventListener("error", (ev) => {
+        if (!ev || !ev.message || /ResizeObserver loop/i.test(ev.message)) return;
+        surfaceRuntimeWarning(ev.message);
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "";
+        if (!reason || /AbortError|NotAllowedError/i.test(reason)) return;
+        surfaceRuntimeWarning(reason);
+      });
+    })();
 
     const enableOverlaySub = document.getElementById("enableOverlaySub");
     const talentWebcamBar = document.getElementById("talentWebcamBar");
@@ -6606,6 +7004,7 @@
     }
     if (resetDefaultScriptBtn) {
       resetDefaultScriptBtn.addEventListener("click", () => {
+        if (customScriptTextarea.value.trim() && !window.confirm("Clear your custom teleprompter script?")) return;
         customScriptTextarea.value = "";
         applyCustomScriptText("", true);
         setRecordingMode("free", true);
@@ -6822,9 +7221,10 @@
       .then((r) => r.json())
       .then((d) => {
         if (d && d.state) {
+          const resolvedPort = d.state.listenPort || window.location.port || "3100";
           if (d.state.lanIp && lanUrlPill) {
-            lanUrlPill.textContent = `${d.state.lanIp}:3100`;
-            lanUrlPill.dataset.url = `http://${d.state.lanIp}:3100/?role=director`;
+            lanUrlPill.textContent = `${d.state.lanIp}:${resolvedPort}`;
+            lanUrlPill.dataset.url = `http://${d.state.lanIp}:${resolvedPort}/?role=director`;
           }
           if (d.state.lines) updateLineBankUI(d.state.lines);
           if (d.state.takeHistory) updateTakeHistoryVaultUI(d.state.takeHistory);
@@ -8133,30 +8533,98 @@
     if (pauseBtn) pauseBtn.addEventListener("click", () => togglePause(false));
     if (talentPauseBtn) talentPauseBtn.addEventListener("click", () => togglePause(false));
 
-    window.addEventListener("keydown", (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = document.activeElement ? document.activeElement.tagName : "";
-      if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
+    // Unified Modal Backdrop, Escape Dismissal & Active-Session Unload Guard (UX-C01, UX-H01, UX-H04)
+    const STUDIO_MODAL_IDS = [
+      "deckControllerModal",
+      "mobileCamModal",
+      "screenPickerModal",
+      "scorecardModal",
+      "instantClipModal",
+      "goLiveModal",
+      "postCopyModal",
+      "scriptEditorModal"
+    ];
 
-      if (e.code === "Space") {
+    function getTopOpenStudioModal() {
+      for (const id of STUDIO_MODAL_IDS) {
+        const m = document.getElementById(id);
+        if (m && getComputedStyle(m).display !== "none") return m;
+      }
+      return null;
+    }
+
+    STUDIO_MODAL_IDS.forEach((id) => {
+      const m = document.getElementById(id);
+      if (!m || m.__xlBackdropWired) return;
+      m.__xlBackdropWired = true;
+      m.addEventListener("click", (ev) => {
+        if (ev.target === m) {
+          m.style.display = "none";
+        }
+      });
+    });
+
+    window.addEventListener("beforeunload", (ev) => {
+      if (isRunning || window.__xlV3IsLiveActive) {
+        ev.preventDefault();
+        ev.returnValue = "";
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const openModal = getTopOpenStudioModal();
+        if (openModal) {
+          e.preventDefault();
+          openModal.style.display = "none";
+          return;
+        }
+        const openMenu = document.getElementById("viewDropdownMenu");
+        if (openMenu && openMenu.classList.contains("open")) {
+          e.preventDefault();
+          openMenu.classList.remove("open");
+          return;
+        }
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (getTopOpenStudioModal()) return;
+
+      const activeEl = document.activeElement;
+      const tag = activeEl ? activeEl.tagName : "";
+      if (
+        tag === "SELECT" ||
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "BUTTON" ||
+        tag === "A" ||
+        tag === "SUMMARY" ||
+        (activeEl && (activeEl.isContentEditable || activeEl.getAttribute("role") === "button" || activeEl.getAttribute("role") === "tab"))
+      ) {
+        return;
+      }
+
+      const isVideoWorkspace = Boolean(document.querySelector('.ws-mode-btn.active[data-ws-mode="video"]'));
+
+      if (e.code === "Space" && isVideoWorkspace) {
         e.preventDefault();
         if (!recordBtn.disabled) toggleRun(false);
-      } else if (e.code === "KeyP") {
+      } else if (e.code === "KeyP" && isVideoWorkspace) {
         e.preventDefault();
         if (isRunning) togglePause(false);
       } else if (e.code === "KeyZ") {
         e.preventDefault();
         cyclePunchZoom();
-      } else if (e.code === "KeyB") {
+      } else if (e.code === "KeyB" && isVideoWorkspace) {
         e.preventDefault();
         toggleBrollOverlay();
-      } else if (e.code === "Backspace") {
+      } else if (e.code === "Backspace" && isVideoWorkspace) {
         e.preventDefault();
         triggerRetake(false);
-      } else if (e.code === "KeyR") {
+      } else if (e.code === "KeyR" && isVideoWorkspace) {
         e.preventDefault();
         toggleReplayMode(false);
-      } else if (e.code === "ArrowDown" || e.code === "ArrowRight" || e.code === "Enter") {
+      } else if (e.code === "ArrowDown" || e.code === "ArrowRight") {
         e.preventDefault();
         jumpToLine(activeIdx + 1);
       } else if (e.code === "ArrowUp" || e.code === "ArrowLeft") {
@@ -9112,8 +9580,9 @@
           if (smoothLufs > -37) {
             lastVoiceSpeechMs = nowMs;
           }
+          window.__xlHostIsSpeaking = nowMs - lastVoiceSpeechMs < 450;
           if (window.xlMusicDuckGain && audioCtx) {
-            const isSpeakingNow = nowMs - lastVoiceSpeechMs < 450;
+            const isSpeakingNow = window.__xlHostIsSpeaking;
             const targetDuck = window.xlMusicActive ? (isSpeakingNow ? 0.05 : 0.14) : 0.0;
             window.xlMusicDuckGain.gain.setTargetAtTime(targetDuck, audioCtx.currentTime, isSpeakingNow ? 0.06 : 0.28);
           }
@@ -10284,9 +10753,10 @@
         pinnedCommentInput.value = `Want our exact checklist for "${topic}"? Reply "STUDIO" below and I'll drop the full breakdown.`;
       }
       if (phoneQrImg) {
+        const fallbackPort = window.location.port || "3100";
         const lanHost = lanUrlPill && lanUrlPill.dataset.url
           ? lanUrlPill.dataset.url.replace(/\/\?role=director$/, "")
-          : `http://${window.location.hostname || "127.0.0.1"}:3100`;
+          : `http://${window.location.hostname || "127.0.0.1"}:${fallbackPort}`;
         const dlTarget = `${lanHost}/takes/latest_take_mastered.mp4?download=1`;
         phoneQrImg.src = `${baseHost}/qr.svg?url=${encodeURIComponent(dlTarget)}&t=${Date.now()}`;
         if (phoneQrUrlLabel) {
@@ -10372,6 +10842,7 @@
       "module-live-loop": "left",
       "module-live-widgets": "left",
       "module-live-games": "left",
+      "module-live-auction": "left",
       "module-studio-profiles": "right",
       "module-live-sync": "right",
       "module-live-chat": "right",
@@ -10386,11 +10857,23 @@
     function syncLeftDockTabBarPlacement() {
       const tabBar = document.getElementById("leftDockTabBar");
       if (!tabBar) return;
-      const sourceIds = ["webcamSettingsCard", "module-audio", "module-layers", "module-hook"];
+      const sourceIds = [
+        "webcamSettingsCard",
+        "module-audio",
+        "module-live-loop",
+        "module-live-widgets",
+        "module-live-games",
+        "module-live-auction",
+        "module-layers",
+        "module-hook"
+      ];
       const dockedSourceCards = sourceIds
         .map((id) => document.getElementById(id))
         .filter((el) => el && !el.classList.contains("is-floating-module") && (el.parentElement === leftDock || el.parentElement === rightDock));
-      const activeVisible = dockedSourceCards.find((el) => !el.classList.contains("left-tab-hidden")) || dockedSourceCards[0];
+      const activeVisible =
+        dockedSourceCards.find(
+          (el) => !el.classList.contains("left-tab-hidden") && !el.classList.contains("pads-tab-hidden") && !el.classList.contains("ws-hidden")
+        ) || dockedSourceCards[0];
       if (activeVisible && activeVisible.parentElement) {
         tabBar.style.display = "";
         if (tabBar.nextElementSibling !== activeVisible) {
@@ -11147,10 +11630,6 @@
             );
           });
         }
-        const qSc = document.getElementById("wizQuickSoundCheckBtn");
-        if (qSc) {
-          qSc.addEventListener("click", runAutoSoundCheck);
-        }
         const qEd = document.getElementById("wizQuickEditScriptBtn");
         if (qEd) {
           qEd.addEventListener("click", () => {
@@ -11287,13 +11766,13 @@
     // Auto-Updater & Package Download Listener
     const appUpdateBtn = document.getElementById("appUpdateBtn");
     const topInstallUpdateBtn = document.getElementById("topInstallUpdateBtn");
-    let currentUpdateState = { status: "idle", currentVersion: "2.1.0", latestVersion: "2.1.0", percent: 0 };
+    let currentUpdateState = { status: "idle", currentVersion: "3.6.0", latestVersion: "3.6.0", percent: 0 };
     let updateResetTimer = null;
 
     function applyUpdateButtonState(uState) {
       if (!uState || !appUpdateBtn) return;
       currentUpdateState = uState;
-      const ver = uState.currentVersion || "2.1.0";
+      const ver = uState.currentVersion || "3.6.0";
       const nextVer = uState.latestVersion || ver;
       if (updateResetTimer) {
         clearTimeout(updateResetTimer);
@@ -11340,12 +11819,18 @@
             appUpdateBtn.style.color = "";
           }
         }, 4000);
+      } else if (uState.status === "error") {
+        appUpdateBtn.textContent = uState.message || "Update check failed";
+        appUpdateBtn.style.background = "rgba(245, 158, 11, 0.16)";
+        appUpdateBtn.style.borderColor = "rgba(245, 158, 11, 0.5)";
+        appUpdateBtn.style.color = "#fcd34d";
+        appUpdateBtn.title = uState.lastError || "Unable to reach update server — click to retry";
       } else {
         appUpdateBtn.textContent = `v${ver}`;
         appUpdateBtn.style.background = "";
         appUpdateBtn.style.borderColor = "";
         appUpdateBtn.style.color = "";
-        appUpdateBtn.title = "Click to check for updates • Right-click to uninstall";
+        appUpdateBtn.title = "Click to check for software updates";
       }
     }
 
@@ -11353,28 +11838,49 @@
       applyUpdateButtonState(uState);
     };
 
+    async function promptAndTriggerUninstall() {
+      if (isRunning || window.__xlV3IsLiveActive) {
+        window.alert("Stop your active LIVE stream or recording before uninstalling XL Creator Studio.");
+        return;
+      }
+      if (!window.confirm("Uninstall XL Creator Studio from this Windows PC?")) return;
+      try {
+        await fetch(`${baseHost}/uninstall-app`, { method: "POST" });
+      } catch (err) {}
+    }
+
+    const uninstallAppMenuBtn = document.getElementById("uninstallAppMenuBtn");
+    if (uninstallAppMenuBtn) {
+      uninstallAppMenuBtn.addEventListener("click", promptAndTriggerUninstall);
+    }
+
     if (appUpdateBtn) {
-      appUpdateBtn.addEventListener("contextmenu", async (e) => {
+      appUpdateBtn.addEventListener("contextmenu", (e) => {
         e.preventDefault();
-        try {
-          await fetch(`${baseHost}/uninstall-app`, { method: "POST" });
-        } catch (err) {}
+        promptAndTriggerUninstall();
       });
       appUpdateBtn.addEventListener("click", async () => {
+        if (appUpdateBtn.disabled) return;
         if (currentUpdateState && currentUpdateState.status === "downloaded") {
+          appUpdateBtn.disabled = true;
           appUpdateBtn.textContent = "Restarting...";
           try {
             await fetch(`${baseHost}/install-update`, { method: "POST" });
-          } catch (e) {}
+          } catch (e) {
+            appUpdateBtn.disabled = false;
+          }
           return;
         }
+        appUpdateBtn.disabled = true;
         applyUpdateButtonState({ ...currentUpdateState, status: "checking" });
         try {
           const res = await fetch(`${baseHost}/check-update`, { method: "POST" });
           const data = await res.json();
           if (data && data.update) applyUpdateButtonState(data.update);
         } catch (e) {
-          applyUpdateButtonState({ ...currentUpdateState, status: "up-to-date" });
+          applyUpdateButtonState({ ...currentUpdateState, status: "error", message: "Update check failed" });
+        } finally {
+          appUpdateBtn.disabled = false;
         }
       });
     }
@@ -11423,6 +11929,7 @@
       const modEzBoosters = document.getElementById("module-ez-boosters");
       const modLiveWidgets = document.getElementById("module-live-widgets");
       const modLiveGames = document.getElementById("module-live-games");
+      const modLiveAuction = document.getElementById("module-live-auction");
       const modTakes = document.getElementById("module-takes");
       const modScript = document.getElementById("module-script");
 
@@ -11433,9 +11940,16 @@
 
       function applyWorkspaceAndTabUI() {
         const isLive = workspaceMode === "live";
+        if (!isLive && activeLeftTab === "pads") {
+          activeLeftTab = "camera";
+        }
         wsModeBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-ws-mode") === workspaceMode));
         dockTabBtns.forEach((b) => b.classList.toggle("active", !(isLive && leftChatMaximized) && b.getAttribute("data-left-tab") === activeLeftTab));
 
+        const leftTabPadsBtn = document.getElementById("leftTabPadsBtn");
+        if (leftTabPadsBtn) {
+          leftTabPadsBtn.style.display = isLive ? "" : "none";
+        }
         if (leftTabLayersBtn) {
           leftTabLayersBtn.textContent = isLive ? "Layers" : "Captions";
         }
@@ -11446,11 +11960,25 @@
           scenePresetBar.classList.toggle("ws-hidden", !isLive);
         }
 
+        // Keep 9:16 Safe-Zone Guide Overlay automatically aligned with LIVE vs Short Video (unless explicitly set to Clean/"off")
+        const curGuideBtn = document.querySelector(".guide-seg-btn.active[data-guide]");
+        const curGuide = curGuideBtn ? curGuideBtn.getAttribute("data-guide") : "tiktok-live";
+        if (curGuide !== "off" && typeof setSafeZoneGuideMode === "function") {
+          const wantGuide = isLive ? "tiktok-live" : "tiktok-fyp";
+          if (curGuide !== wantGuide) {
+            setSafeZoneGuideMode(wantGuide, false);
+          }
+        }
+
         const hideSetupForFullChat = isLive && leftChatMaximized;
+        const hideStagePadsInPro = hideSetupForFullChat || activeLeftTab !== "pads";
         if (modCamera) modCamera.classList.toggle("left-tab-hidden", hideSetupForFullChat || activeLeftTab !== "camera");
         if (modAudio) modAudio.classList.toggle("left-tab-hidden", hideSetupForFullChat || activeLeftTab !== "audio");
         if (modLayers) modLayers.classList.toggle("left-tab-hidden", hideSetupForFullChat || !(isLive && activeLeftTab === "layers"));
         if (modHook) modHook.classList.toggle("left-tab-hidden", !(!isLive && activeLeftTab === "layers"));
+        [modLiveLoop, modLiveWidgets, modLiveGames, modLiveAuction].forEach((m) => {
+          if (m) m.classList.toggle("pads-tab-hidden", hideStagePadsInPro);
+        });
         syncLeftDockTabBarPlacement();
 
         if (modLiveChat) modLiveChat.classList.toggle("ws-hidden", !isLive);
@@ -11464,6 +11992,7 @@
         if (modEzBoosters) modEzBoosters.classList.toggle("ws-hidden", !isLive);
         if (modLiveWidgets) modLiveWidgets.classList.toggle("ws-hidden", !isLive);
         if (modLiveGames) modLiveGames.classList.toggle("ws-hidden", !isLive);
+        if (modLiveAuction) modLiveAuction.classList.toggle("ws-hidden", !isLive);
         if (modTakes) modTakes.classList.toggle("ws-hidden", isLive);
         if (modScript) {
           modScript.classList.remove("ws-hidden");
@@ -11516,10 +12045,33 @@
           openPostCopyBtn.click();
         });
       }
+      const copyDiagnosticsMenuBtn = document.getElementById("copyDiagnosticsMenuBtn");
+      if (copyDiagnosticsMenuBtn) {
+        copyDiagnosticsMenuBtn.addEventListener("click", async () => {
+          copyDiagnosticsMenuBtn.disabled = true;
+          try {
+            const r = await fetch(`${baseHost}/diagnostics`);
+            const j = await r.json();
+            const txt = (j && j.summaryText) || JSON.stringify(j, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(txt);
+            }
+            copyDiagnosticsMenuBtn.textContent = "Diagnostics Copied";
+            if (statusPrompt) statusPrompt.textContent = "Support diagnostics copied to clipboard (secrets redacted).";
+          } catch (_) {
+            copyDiagnosticsMenuBtn.textContent = "Copy Failed";
+          } finally {
+            setTimeout(() => {
+              copyDiagnosticsMenuBtn.disabled = false;
+              copyDiagnosticsMenuBtn.textContent = "Copy Diagnostics";
+            }, 2000);
+          }
+        });
+      }
       const copyObsCleanUrlBtn = document.getElementById("copyObsCleanUrlBtn");
       if (copyObsCleanUrlBtn) {
         copyObsCleanUrlBtn.addEventListener("click", () => {
-          const cleanUrl = "http://127.0.0.1:3100/?role=obs-clean";
+          const cleanUrl = `${window.location.origin}/?role=obs-clean`;
           if (navigator.clipboard) navigator.clipboard.writeText(cleanUrl).catch(() => {});
           copyObsCleanUrlBtn.textContent = "Copied Clean URL";
           setTimeout(() => { copyObsCleanUrlBtn.textContent = "Copy Clean Feed URL"; }, 1800);
@@ -11672,11 +12224,24 @@
         }
         musicAudioEl.pause();
 
+        if (window.xlWindowsSpotifyDucker && srcKey !== "spotify_native") {
+          window.xlWindowsSpotifyDucker.setEnabled(false);
+        }
+
         if (!srcKey || srcKey === "off") {
           window.xlMusicActive = false;
           if (window.xlMusicDuckGain) window.xlMusicDuckGain.gain.value = 0.0;
           if (musicDuckStatusText) {
             musicDuckStatusText.textContent = "Auto-ducks to -26 dB when speaking, -17 dB on pauses.";
+          }
+          return;
+        }
+
+        if (srcKey === "spotify_native") {
+          window.xlMusicActive = false;
+          if (window.xlMusicDuckGain) window.xlMusicDuckGain.gain.value = 0.0;
+          if (window.xlWindowsSpotifyDucker) {
+            window.xlWindowsSpotifyDucker.setEnabled(true);
           }
           return;
         }
@@ -11873,7 +12438,7 @@
         if (!layersListContainer) return;
         if (!savedLayers.length) {
           layersListContainer.innerHTML =
-            `<div style="font-size:11px;color:#64748b;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>`;
+            `<div style="font-size:12.5px;color:#94a3b8;">Upload product B-roll clips, size charts, or brand PNGs to place and resize anywhere on stream.</div>`;
           syncSelectedLayerControls();
           return;
         }
@@ -14394,11 +14959,13 @@
     updateTimerUI(0);
     connectCameraAndMic().catch(() => {});
   </script>
+  <script src="/public/js/xl-event-bus.js"></script>
   <script src="/public/js/v3-studio-upgrade.js"></script>
   <script src="/public/js/v34-live-games-engine.js"></script>
   <script src="/public/js/v34-celebration-and-copilot.js"></script>
   <script src="/public/js/v34-hardware-deck.js"></script>
   <script src="/public/js/v34-studio-ui.js"></script>
   <script src="/public/js/v35-studio-ui.js"></script>
+  <script src="/public/js/v36-auction-and-music.js"></script>
 </body>
 </html>

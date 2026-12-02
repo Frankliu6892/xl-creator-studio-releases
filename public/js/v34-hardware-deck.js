@@ -63,6 +63,10 @@
       if (!copilot) return;
       if (tgt === "dismiss") copilot.dismissActive();
       else copilot.launchActive();
+    } else if (cat === "auction") {
+      if (cmd.source === "midi" && window.xlAuctionSuite && typeof window.xlAuctionSuite.triggerDeckPad === "function") {
+        window.xlAuctionSuite.triggerDeckPad(tgt);
+      }
     } else if (cat === "transport") {
       if (tgt === "clip30") {
         const clipBtn = document.getElementById("clipLast30Btn");
@@ -89,16 +93,33 @@
           });
         }
       } else if (tgt === "prompter_speed") {
-        const spEl = document.getElementById("scrollSpeedRange") || document.querySelector('input[id*="Speed" i]');
+        const clampedVal = Math.max(0, Math.min(100, Math.round(val)));
+        const spEl = document.getElementById("scrollSpeedRange");
         if (spEl) {
-          const min = Number(spEl.min) || 0;
-          const max = Number(spEl.max) || 100;
-          spEl.value = String(Math.round(min + (Math.max(0, Math.min(100, val)) / 100) * (max - min)));
+          spEl.value = String(clampedVal);
           spEl.dispatchEvent(new Event("input", { bubbles: true }));
         }
+        const wpmSel = document.getElementById("wpmSelect");
+        if (wpmSel) {
+          wpmSel.value = clampedVal < 34 ? "1.15" : clampedVal > 67 ? "0.85" : "1.0";
+          wpmSel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
       } else if (tgt === "music_level") {
+        const normVol = Math.max(0, Math.min(1, val / 100));
+        window.xlMusicVolumeScale = normVol;
+        if (window.xlMusicLocalMonitorGain) {
+          const mSel = document.getElementById("liveMusicSourceSelect");
+          window.xlMusicLocalMonitorGain.gain.value =
+            mSel && mSel.value === "pc_loopback" ? 0.0 : Number((normVol * 0.95).toFixed(3));
+        }
         const mSel = document.getElementById("liveMusicSourceSelect");
-        if (mSel && val <= 2 && mSel.value !== "off") {
+        if (mSel && mSel.value === "spotify_native") {
+          fetch(`${baseHost}/api/music/prefs`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ baseVolume: normVol })
+          }).catch(() => {});
+        } else if (mSel && val <= 2 && mSel.value !== "off") {
           mSel.value = "off";
           mSel.dispatchEvent(new Event("change", { bubbles: true }));
         } else if (mSel && val > 5 && mSel.value === "off") {
@@ -250,13 +271,17 @@
     .catch(() => {});
 
   try {
-    const es = new EventSource(`${baseHost}/events/stream`);
-    es.addEventListener("deck_command", (ev) => {
-      try {
-        const cmd = JSON.parse(ev.data || "{}");
-        executeIncomingDeckCommand(cmd);
-      } catch (e) {}
-    });
+    const es = typeof window.xlGetStudioEventSource === "function"
+      ? window.xlGetStudioEventSource()
+      : new EventSource(`${baseHost}/events/stream`);
+    if (es) {
+      es.addEventListener("deck_command", (ev) => {
+        try {
+          const cmd = JSON.parse(ev.data || "{}");
+          executeIncomingDeckCommand(cmd);
+        } catch (e) {}
+      });
+    }
   } catch (e) {}
 
   initWebMidi();

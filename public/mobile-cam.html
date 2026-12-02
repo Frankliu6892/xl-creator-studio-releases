@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XL Wireless Phone Macro Camera</title>
   <style>
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    *:focus-visible { outline: 2px solid #25f4ee; outline-offset: 2px; }
     body {
       background: #06090f;
       color: #f8fafc;
@@ -17,8 +19,9 @@
       justify-content: space-between;
       padding: 14px;
     }
-    .top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
-    .badge { padding: 4px 10px; border-radius: 999px; background: rgba(37, 244, 238, 0.16); color: #25f4ee; font-size: 11px; }
+    .top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
+    .badge { padding: 4px 10px; border-radius: 999px; background: rgba(37, 244, 238, 0.16); color: #25f4ee; font-size: 12px; font-weight: 700; }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     video {
       width: 100%;
       max-width: 400px;
@@ -30,16 +33,20 @@
     }
     .controls { width: 100%; max-width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     button {
+      min-height: 44px;
       padding: 12px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(148, 163, 184, 0.34);
       background: #111827;
       color: #ffffff;
       font-weight: 700;
       font-size: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
     }
-    button.primary { background: #fe2c55; border-color: #ff5c7c; }
-    .note { font-size: 11.5px; color: #94a3b8; text-align: center; line-height: 1.4; }
+    button.primary { background: #d91b42; border-color: #fe2c55; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .note { font-size: 13px; color: #cbd5e1; text-align: center; line-height: 1.45; }
   </style>
 </head>
 <body>
@@ -51,7 +58,7 @@
   <canvas id="sendCanvas" width="540" height="960" style="display:none;"></canvas>
   <div class="controls">
     <button id="startBtn" class="primary" type="button">Start Rear Cam</button>
-    <button id="flipBtn" type="button">Switch Lens</button>
+    <button id="flipBtn" type="button">Lens: Rear</button>
   </div>
   <div class="note" id="noteText">Streams live 9:16 close-up video over Wi-Fi straight into XL Creator Studio Camera 2.</div>
   <script>
@@ -60,16 +67,40 @@
     const ctx = canvas.getContext('2d');
     const statusBadge = document.getElementById('statusBadge');
     const noteText = document.getElementById('noteText');
+    const startBtn = document.getElementById('startBtn');
+    const flipBtn = document.getElementById('flipBtn');
     let facing = 'environment';
     let currentStream = null;
     let pumpTimer = null;
     let inFlight = false;
+    let consecutiveUploadErrors = 0;
+
+    function syncControlLabels() {
+      const active = Boolean(currentStream);
+      const lensName = facing === 'environment' ? 'Rear' : 'Front';
+      flipBtn.textContent = `Lens: ${lensName}`;
+      startBtn.textContent = active ? 'Stop Camera' : `Start ${lensName} Cam`;
+    }
+
+    function stopCam() {
+      if (pumpTimer) { clearInterval(pumpTimer); pumpTimer = null; }
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      vid.srcObject = null;
+      statusBadge.classList.remove('warn');
+      statusBadge.textContent = 'Stopped';
+      syncControlLabels();
+    }
 
     async function startCam() {
+      startBtn.disabled = true;
       try {
         if (currentStream) currentStream.getTracks().forEach(t => t.stop());
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           noteText.textContent = 'Tip: On iOS/Android HTTP LAN, use USB tether or enable insecure origin in Chrome flags, or select DroidCam/Camo in XL Studio.';
+          statusBadge.classList.add('warn');
           statusBadge.textContent = 'HTTPS Needed';
           return;
         }
@@ -79,7 +110,10 @@
         });
         vid.srcObject = currentStream;
         await vid.play();
+        consecutiveUploadErrors = 0;
+        statusBadge.classList.remove('warn');
         statusBadge.textContent = 'LIVE -> Studio';
+        syncControlLabels();
         if (pumpTimer) clearInterval(pumpTimer);
         pumpTimer = setInterval(() => {
           if (inFlight || vid.readyState < 2) return;
@@ -91,20 +125,42 @@
           canvas.toBlob((blob) => {
             if (!blob) { inFlight = false; return; }
             fetch('/mobile-cam/frame', { method: 'POST', body: blob })
-              .catch(() => {})
+              .then((r) => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (consecutiveUploadErrors > 0) {
+                  consecutiveUploadErrors = 0;
+                  statusBadge.classList.remove('warn');
+                  statusBadge.textContent = 'LIVE -> Studio';
+                }
+              })
+              .catch(() => {
+                consecutiveUploadErrors++;
+                if (consecutiveUploadErrors >= 4) {
+                  statusBadge.classList.add('warn');
+                  statusBadge.textContent = 'Disconnected — Retrying';
+                }
+              })
               .finally(() => { inFlight = false; });
           }, 'image/jpeg', 0.76);
         }, 65);
       } catch (err) {
+        statusBadge.classList.add('warn');
         statusBadge.textContent = 'Permission Needed';
         noteText.textContent = err && err.message ? err.message : 'Allow camera access to stream macro feed.';
+        syncControlLabels();
+      } finally {
+        startBtn.disabled = false;
       }
     }
 
-    document.getElementById('startBtn').addEventListener('click', startCam);
-    document.getElementById('flipBtn').addEventListener('click', () => {
+    startBtn.addEventListener('click', () => {
+      if (currentStream) stopCam();
+      else startCam();
+    });
+    flipBtn.addEventListener('click', () => {
       facing = facing === 'environment' ? 'user' : 'environment';
-      startCam();
+      syncControlLabels();
+      if (currentStream) startCam();
     });
   </script>
 </body>

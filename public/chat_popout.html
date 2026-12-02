@@ -13,8 +13,14 @@
     }
     :root {
       --chat-scale: 1.15;
+      color-scheme: dark;
+      accent-color: #fe2c55;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    *:focus-visible {
+      outline: 2px solid #25f4ee !important;
+      outline-offset: 2px;
+    }
     html, body {
       width: 100%;
       height: 100vh;
@@ -22,39 +28,42 @@
       background: #121214;
       color: #ffffff;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
       display: flex;
       flex-direction: column;
       -webkit-font-smoothing: antialiased;
     }
     .pop-header {
-      height: 46px;
+      min-height: 48px;
       background: #18181b;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-shrink: 0;
     }
     .pop-tabs {
       display: flex;
-      gap: 16px;
-      height: 46px;
+      gap: 14px;
+      height: 48px;
       align-items: stretch;
+      min-width: 0;
     }
     .pop-tab-btn {
       position: relative;
       background: transparent;
       border: none;
-      color: rgba(255, 255, 255, 0.56);
-      font-family: "TikTok Sans Display", sans-serif;
-      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.7);
+      font-family: "TikTok Sans Display", "Inter", sans-serif;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      padding: 0 2px;
+      padding: 0 4px;
+      white-space: nowrap;
     }
-    .pop-tab-btn:hover { color: rgba(255, 255, 255, 0.9); }
+    .pop-tab-btn:hover { color: #ffffff; }
     .pop-tab-btn.active { color: #ffffff; }
     .pop-tab-btn.active::after {
       content: "";
@@ -67,35 +76,42 @@
     .hdr-tools {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .tool-btn {
       background: #25252a;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.9);
       border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
+      min-height: 30px;
+      min-width: 32px;
+      padding: 4px 10px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .tool-btn:hover { background: #303037; color: #ffffff; }
     .tool-btn.active {
-      background: rgba(254, 44, 85, 0.2);
+      background: #d91b42;
       border-color: #fe2c55;
       color: #ffffff;
     }
     .stats-strip {
       background: #161619;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      padding: 6px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 7px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.68);
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.78);
       flex-shrink: 0;
     }
     .filter-bar {
@@ -104,7 +120,7 @@
       gap: 4px;
       margin: 8px 12px 0;
       background: #1c1c20;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 7px;
       padding: 3px;
       flex-shrink: 0;
@@ -113,10 +129,11 @@
       background: transparent;
       border: none;
       border-radius: 5px;
-      color: rgba(255, 255, 255, 0.6);
-      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 13px;
       font-weight: 700;
-      padding: 5px 6px;
+      min-height: 30px;
+      padding: 5px 8px;
       cursor: pointer;
     }
     .flt-btn.active { background: #2d2d34; color: #ffffff; }
@@ -133,15 +150,15 @@
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
       scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+      scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
     }
     .empty-msg {
       margin: auto 0;
       text-align: center;
-      color: rgba(255, 255, 255, 0.42);
-      font-size: 13px;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 14px;
       line-height: 1.5;
       padding: 20px;
     }
@@ -178,31 +195,35 @@
       gap: 8px;
     }
     .chat-author {
-      font-size: calc(11.5px * var(--chat-scale));
+      font-size: max(13px, calc(12px * var(--chat-scale)));
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.72);
+      color: rgba(255, 255, 255, 0.82);
     }
     .chat-row.kind-question .chat-author { color: #25f4ee; }
     .chat-body {
-      font-size: calc(14px * var(--chat-scale));
+      font-size: max(14px, calc(14px * var(--chat-scale)));
       font-weight: 600;
-      line-height: 1.38;
+      line-height: 1.42;
       color: #ffffff;
       word-break: break-word;
     }
     .act-pill {
       background: #27272d;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.85);
-      border-radius: 5px;
-      padding: 2px 7px;
-      font-size: 10.5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.9);
+      border-radius: 6px;
+      min-height: 28px;
+      padding: 4px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .act-pill:hover { background: #34343c; color: #ffffff; }
     .act-pill.on-air {
-      background: #fe2c55;
+      background: #d91b42;
       border-color: #fe2c55;
       color: #ffffff;
     }
@@ -217,25 +238,26 @@
     }
     .reply-bar input {
       background: #242429;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       color: #ffffff;
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 9px 14px;
+      font-size: 14px;
       outline: none;
     }
-    .reply-bar input:focus { border-color: rgba(255, 255, 255, 0.34); }
+    .reply-bar input:focus { border-color: rgba(255, 255, 255, 0.36); }
     .btn-send {
-      background: #fe2c55;
+      background: #d91b42;
       border: none;
       border-radius: 999px;
       color: #ffffff;
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 14px;
+      min-height: 36px;
       padding: 0 18px;
       cursor: pointer;
     }
-    .btn-send:hover { background: #e62249; }
+    .btn-send:hover { background: #be123c; }
     .sku-card {
       background: #1b1b20;
       border: 1px solid rgba(255, 255, 255, 0.09);
@@ -254,29 +276,29 @@
 </head>
 <body>
   <header class="pop-header">
-    <div class="pop-tabs">
+    <div class="pop-tabs" role="tablist" aria-label="Secondary Monitor Views">
       <button type="button" class="pop-tab-btn active" data-tab="chat">LIVE Chat (<span id="chatCnt">0</span>)</button>
       <button type="button" class="pop-tab-btn" data-tab="bag">Shop Bag (<span id="bagCnt">0</span>)</button>
     </div>
-    <div class="hdr-tools">
-      <button type="button" class="tool-btn" id="earbudPopBtn" title="Whisper pinned buyer Q&amp;A into your earbuds only">Earbud TTS</button>
-      <button type="button" class="tool-btn" id="fontDownBtn" title="Smaller host text">A-</button>
-      <button type="button" class="tool-btn" id="fontUpBtn" title="Larger host text (Confidence Monitor)">A+</button>
-      <button type="button" class="tool-btn" id="pinTopBtn" title="Keep window Always On Top">Pin Top</button>
-      <button type="button" class="tool-btn" id="dockBackBtn" title="Close secondary window and dock back into Studio">Dock Back</button>
-    </div>
+    <button type="button" class="tool-btn" id="dockBackBtn" title="Close secondary window and dock back into Studio">Dock Back</button>
   </header>
 
   <div class="stats-strip">
-    <span id="roomStatusText">Waiting for LIVE connection...</span>
-    <button type="button" class="act-pill" id="clearPinnedQBtn" style="display:none;background:#fe2c55;border-color:#fe2c55;color:#fff;">Clear Pinned Q</button>
+    <span id="roomStatusText" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 160px;">Waiting for LIVE connection...</span>
+    <div class="hdr-tools">
+      <button type="button" class="act-pill" id="clearPinnedQBtn" style="display:none;background:#d91b42;border-color:#fe2c55;color:#fff;">Clear Q</button>
+      <button type="button" class="tool-btn" id="earbudPopBtn" title="Whisper pinned buyer Q&amp;A into your earbuds only">Earbud</button>
+      <button type="button" class="tool-btn" id="fontDownBtn" title="Smaller host text">A-</button>
+      <button type="button" class="tool-btn" id="fontUpBtn" title="Larger host text (Confidence Monitor)">A+</button>
+      <button type="button" class="tool-btn" id="pinTopBtn" title="Keep window Always On Top">Pin Top</button>
+    </div>
   </div>
 
   <!-- 1-Tap LIVE Growth Co-Pilot Suggestion Strip (Mirrored on 2nd Screen) -->
   <div id="popCopilotBar" style="display:none;background:rgba(16,185,129,0.14);border-bottom:1px solid rgba(16,185,129,0.45);padding:8px 12px;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;">
     <div style="min-width:0;flex:1;">
-      <div id="popCpTitle" style="font-size:12.5px;font-weight:800;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Suggested Event</div>
-      <div id="popCpReason" style="font-size:11px;color:rgba(255,255,255,0.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      <div id="popCpTitle" style="font-size:13px;font-weight:800;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Suggested Event</div>
+      <div id="popCpReason" style="font-size:12px;color:rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
     </div>
     <div style="display:flex;gap:6px;flex-shrink:0;">
       <button type="button" class="act-pill" id="popCpLaunchBtn" style="background:#10b981;border-color:#10b981;color:#052e16;padding:4px 10px;">Launch</button>
@@ -286,11 +308,11 @@
 
   <!-- Isolated Earbud Output Device Bar -->
   <div id="popEarbudBar" style="display:none;background:#1b1b22;border-bottom:1px solid rgba(37,244,238,0.3);padding:7px 12px;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
-    <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;">
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;">
       <input type="checkbox" id="popEarbudCheck" style="accent-color:#25f4ee;" />
       <span>Whisper Pinned Qs</span>
     </label>
-    <select id="popEarbudDeviceSelect" style="flex:1;max-width:210px;background:#272730;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:5px;padding:3px 6px;font-size:11px;">
+    <select id="popEarbudDeviceSelect" style="flex:1;max-width:210px;background:#272730;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:5px;padding:5px 8px;font-size:13px;min-height:30px;">
       <option value="default">Default Headphones</option>
     </select>
     <button type="button" class="act-pill" id="popEarbudTestBtn">Test</button>
@@ -313,7 +335,7 @@
 
   <div id="bagPane" class="pane" style="display:none;">
     <div style="padding:10px 12px 0;display:flex;flex-direction:column;gap:7px;flex-shrink:0;">
-      <input id="popBagSearchInput" type="text" placeholder="Search #SKU or product..." style="background:#202026;border:1px solid rgba(255,255,255,0.12);border-radius:7px;color:#fff;padding:7px 11px;font-size:12.5px;outline:none;" />
+      <input id="popBagSearchInput" type="text" placeholder="Search #SKU or product..." style="background:#202026;border:1px solid rgba(255,255,255,0.14);border-radius:7px;color:#fff;padding:8px 12px;font-size:14px;outline:none;" />
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button type="button" class="act-pill" data-console-act="repin" style="color:#25f4ee;">Re-Pin Active</button>
         <button type="button" class="act-pill" data-console-act="coupon">Drop Coupon</button>
@@ -522,8 +544,8 @@
             return `
               <div class="sku-card${pinned ? " pinned" : ""}" style="${show ? "" : "display:none;"}${lowStock ? "border-color:rgba(245,158,11,0.55);" : ""}">
                 <div style="min-width:0;">
-                  <div style="font-size:13.5px;font-weight:700;color:#fff;">#${esc(String(idx).padStart(2, "0"))} ${esc(p.title || "Product")}</div>
-                  <div style="font-size:11.5px;color:${lowStock ? "#fcd34d" : "rgba(255,255,255,0.6)"};margin-top:2px;">${esc(metaParts)}</div>
+                  <div style="font-size:14px;font-weight:700;color:#fff;">#${esc(String(idx).padStart(2, "0"))} ${esc(p.title || "Product")}</div>
+                  <div style="font-size:12.5px;color:${lowStock ? "#fcd34d" : "rgba(255,255,255,0.72)"};margin-top:2px;">${esc(metaParts)}</div>
                 </div>
                 <div style="display:flex;gap:5px;flex-shrink:0;">
                   <button type="button" class="act-pill${pinned ? " on-air" : ""}" data-bag-act="${pinned ? "unpin" : "pin"}" data-idx="${esc(idx)}" data-title="${esc(p.title || "")}" data-price="${esc(p.price || "")}">${pinned ? "Pinned" : "Pin"}</button>
@@ -571,9 +593,18 @@
           });
           if (r.ok) {
             const blob = await r.blob();
+            if (popIsoAudio.__objUrl) {
+              try { URL.revokeObjectURL(popIsoAudio.__objUrl); } catch (e) {}
+            }
             const u = URL.createObjectURL(blob);
+            popIsoAudio.__objUrl = u;
             popIsoAudio.src = u;
-            popIsoAudio.onended = () => URL.revokeObjectURL(u);
+            popIsoAudio.onended = () => {
+              if (popIsoAudio.__objUrl === u) {
+                popIsoAudio.__objUrl = null;
+                URL.revokeObjectURL(u);
+              }
+            };
             await popIsoAudio.play().catch(() => {});
           }
         } catch (e) {}
@@ -671,7 +702,10 @@
         }).catch(() => {});
       });
 
+      let pollInFlight = false;
       async function poll() {
+        if (pollInFlight) return;
+        pollInFlight = true;
         try {
           const r = await fetch(`/live-telemetry/status?sinceSeq=${lastSeq}`);
           const d = await r.json();
@@ -716,7 +750,9 @@
               renderBag();
             }
           }
-        } catch (e) {}
+        } catch (e) {} finally {
+          pollInFlight = false;
+        }
       }
 
       fetch("/window/chat-popout")

@@ -32,55 +32,56 @@
       .v35-tab-btn {
         background: transparent;
         border: none;
-        color: #94a3b8;
-        font-size: 10.5px;
+        color: #cbd5e1;
+        font-size: 13px;
         font-weight: 700;
-        padding: 4px 6px;
+        min-height: 30px;
+        padding: 5px 8px;
         border-radius: 4px;
         cursor: pointer;
       }
       .v35-tab-btn.active {
-        background: rgba(37, 244, 238, 0.14);
+        background: rgba(37, 244, 238, 0.16);
         color: #25f4ee;
       }
       .v35-slider-row {
         display: grid;
-        grid-template-columns: 76px 1fr 34px;
+        grid-template-columns: 88px 1fr 44px;
         align-items: center;
         gap: 6px;
-        font-size: 10.5px;
-        color: #cbd5e1;
+        font-size: 13px;
+        color: #e2e8f0;
       }
       .v35-slider-row input[type="range"] {
         width: 100%;
         padding: 0;
         margin: 0;
-        height: 16px;
+        height: 18px;
       }
       .v35-slider-val {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 9.8px;
+        font-size: 12px;
         color: #93c5fd;
         text-align: right;
       }
       .v35-pill-btn {
         background: #141b29;
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        color: #f1f5f9;
         border-radius: 6px;
-        font-size: 10.5px;
+        font-size: 13px;
         font-weight: 700;
-        padding: 4px 7px;
+        padding: 5px 9px;
         cursor: pointer;
         white-space: nowrap;
-        min-height: 26px;
+        min-height: 30px;
       }
       .v35-pill-btn:hover {
-        border-color: rgba(37, 244, 238, 0.5);
+        border-color: rgba(37, 244, 238, 0.55);
         color: #ffffff;
       }
       .v35-pill-btn.active-lock {
-        background: rgba(16, 185, 129, 0.18);
+        background: rgba(16, 185, 129, 0.2);
         border-color: rgba(16, 185, 129, 0.65);
         color: #6ee7b7;
       }
@@ -116,22 +117,29 @@
         text-align: center;
         padding: 6px;
         color: #f8fafc;
-        font-size: 10.5px;
+        font-size: 12.5px;
         font-weight: 700;
       }
       #tiktokSecShieldPill {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 5px;
-        padding: 3px 8px;
+        min-height: 28px;
+        min-width: 164px;
+        padding: 4px 10px;
         border-radius: 6px;
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.36);
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.42);
         color: #6ee7b7;
-        font-size: 10.5px;
+        font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
+      }
+      #tiktokSecShieldPill:disabled {
+        opacity: 0.7;
+        cursor: wait;
       }
       #tiktokSecShieldPill.warn {
         background: rgba(245, 158, 11, 0.15);
@@ -146,7 +154,6 @@
     if (document.getElementById("tiktokSecShieldPill")) return;
     const deckBtn =
       document.getElementById("openDeckControllerModalBtn") ||
-      document.getElementById("openDeckModalBtn") ||
       document.querySelector("[id*='PinPrompter'], #pinPrompterBtn");
     const pill = document.createElement("button");
     pill.type = "button";
@@ -157,20 +164,25 @@
       deckBtn.parentElement.insertBefore(pill, deckBtn);
     }
     pill.addEventListener("click", async () => {
-      if (!window.xlCamAudioPro) return;
+      if (!window.xlCamAudioPro || pill.disabled) return;
+      pill.disabled = true;
       pill.textContent = "Scanning HW & Wi-Fi...";
-      const rep = await window.xlCamAudioPro.runBootAutoTuneSync("", true);
-      if (rep && rep.recommended) {
-        updateBootAndSecurityUI(rep);
-        if (typeof window.connectCameraAndMic === "function") {
-          const camEl = document.getElementById("camSelect");
-          const micEl = document.getElementById("micSelect");
-          window.connectCameraAndMic(
-            micEl && micEl.value ? micEl.value : undefined,
-            camEl && camEl.value ? camEl.value : undefined,
-            false
-          ).catch(() => {});
+      try {
+        const rep = await window.xlCamAudioPro.runBootAutoTuneSync("", true);
+        if (rep && rep.recommended) {
+          updateBootAndSecurityUI(rep);
+          if (typeof window.connectCameraAndMic === "function") {
+            const camEl = document.getElementById("camSelect");
+            const micEl = document.getElementById("micSelect");
+            window.connectCameraAndMic(
+              micEl && micEl.value ? micEl.value : undefined,
+              camEl && camEl.value ? camEl.value : undefined,
+              false
+            ).catch(() => {});
+          }
         }
+      } finally {
+        pill.disabled = false;
       }
     });
   }
@@ -184,7 +196,7 @@
     ov.innerHTML = `
       <div class="v35-grey-target-box" id="v35GreyTargetBox">
         <span id="v35GreyReticleLabel">Hold 18% Grey Card Here</span>
-        <span id="v35GreyReticleSub" style="font-size:9.5px;color:#25f4ee;margin-top:2px;">Sampling...</span>
+        <span id="v35GreyReticleSub" style="font-size:12px;color:#25f4ee;margin-top:2px;">Sampling...</span>
       </div>
     `;
     frame.appendChild(ov);
@@ -237,9 +249,9 @@
     wrap.id = "v35EzEnhancerWrap";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:7px;margin-top:4px;border-top:1px solid rgba(148,163,184,0.14);padding-top:7px;";
     wrap.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#090e18;border:1px solid rgba(37,244,238,0.22);border-radius:6px;padding:5px 7px;">
-        <span id="v35EzBootStatusText" style="font-size:10px;font-weight:700;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Auto-Tuning System &amp; Wi-Fi...</span>
-        <button type="button" id="v35EzRetestBtn" class="seg-mini-btn" style="padding:2px 6px;font-size:9.5px;flex-shrink:0;">Re-Tune</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#090e18;border:1px solid rgba(37,244,238,0.22);border-radius:6px;padding:6px 8px;">
+        <span id="v35EzBootStatusText" style="font-size:12px;font-weight:700;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Auto-Tuning System &amp; Wi-Fi...</span>
+        <button type="button" id="v35EzRetestBtn" class="seg-mini-btn" style="padding:4px 9px;min-height:28px;font-size:12px;flex-shrink:0;">Re-Tune</button>
       </div>
 
       <div class="grid-2" style="gap:6px;">
@@ -269,17 +281,17 @@
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;">
-        <label class="studio-switch-row" style="padding:3px 6px;background:#090d16;border:1px solid rgba(148,163,184,0.16);border-radius:6px;min-height:26px;">
-          <span style="font-size:10px;">Portrait Polish</span>
+        <label class="studio-switch-row" style="padding:4px 8px;background:#090d16;border:1px solid rgba(148,163,184,0.18);border-radius:6px;min-height:30px;">
+          <span style="font-size:12.5px;">Portrait Polish</span>
           <input type="checkbox" id="v35EzSkinCheck" />
           <span class="switch-pill"></span>
         </label>
-        <select id="v35EzAecSelect" title="Echo Cancellation (Auto turns off on headphones for richer voice)" style="font-size:10.5px;padding:3px 5px;min-height:26px;">
+        <select id="v35EzAecSelect" title="Echo Cancellation (Auto turns off on headphones for richer voice)" style="font-size:13px;padding:4px 7px;min-height:30px;">
           <option value="auto">Echo: Auto</option>
           <option value="on">Echo: On</option>
           <option value="off">Echo: Off</option>
         </select>
-        <button type="button" id="v35EzMicTestBtn" class="v35-pill-btn" style="padding:3px 7px;" title="Record 3 seconds and hear your mastered voice">Mic Check</button>
+        <button type="button" id="v35EzMicTestBtn" class="v35-pill-btn" style="padding:4px 9px;" title="Record 3 seconds and hear your mastered voice">Mic Check</button>
       </div>
     `;
     ezCard.appendChild(wrap);
@@ -292,50 +304,50 @@
     const anchor = camCard.querySelector("details.adv-drawer") || camCard.lastElementChild;
     const wrap = document.createElement("div");
     wrap.id = "v35ProCamWrap";
-    wrap.style.cssText = "display:flex;flex-direction:column;gap:7px;border-top:1px solid rgba(148,163,184,0.14);padding-top:8px;";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(148,163,184,0.14);padding-top:8px;";
     wrap.innerHTML = `
       <div class="v35-subcard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <span style="font-size:10.5px;font-weight:800;color:#e2e8f0;">4K Resolution &amp; Output Format</span>
-          <span id="v35ActiveSensorBadge" class="mono-readout" style="font-size:9.5px;color:#25f4ee;">1080×1920 Ready</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:13px;font-weight:700;color:#f1f5f9;">4K Resolution &amp; Output</span>
+          <span id="v35ActiveSensorBadge" class="mono-readout" style="font-size:12px;color:#25f4ee;">1080×1920 Ready</span>
         </div>
-        <div style="display:grid;grid-template-columns:1.1fr 0.75fr 1.15fr;gap:5px;">
-          <select id="v35InputResSelect" title="Camera Sensor Capture Resolution" style="font-size:10.5px;padding:4px 5px;">
+        <div style="display:grid;grid-template-columns:1fr 94px;gap:6px;">
+          <select id="v35InputResSelect" title="Camera Sensor Capture Resolution" style="font-size:13px;padding:5px 8px;min-height:32px;">
             <option value="auto">Cam: Auto Best</option>
             <option value="4k">Cam: 4K (2160p)</option>
             <option value="2k">Cam: 2K (1440p)</option>
             <option value="1080p">Cam: 1080p FHD</option>
             <option value="720p">Cam: 720p HD</option>
           </select>
-          <select id="v35FpsSelect" title="Target Camera & Stream Frame Rate" style="font-size:10.5px;padding:4px 5px;">
+          <select id="v35FpsSelect" title="Target Camera & Stream Frame Rate" style="font-size:13px;padding:5px 8px;min-height:32px;">
             <option value="30">30 FPS</option>
             <option value="60">60 FPS</option>
             <option value="24">24 FPS</option>
           </select>
-          <select id="v35OutputResSelect" title="Stage Canvas & Recording Output Resolution (4K->1080p Supersampled recommended for LIVE)" style="font-size:10.5px;padding:4px 5px;">
-            <option value="1080p">Out: 1080p (Supersampled)</option>
-            <option value="2k">Out: 2K (1440×2560)</option>
-            <option value="4k">Out: True 4K (2160×3840)</option>
-            <option value="720p">Out: 720p Shield</option>
-          </select>
         </div>
+        <select id="v35OutputResSelect" title="Stage Canvas & Recording Output Resolution (4K->1080p Supersampled recommended for LIVE)" style="font-size:13px;padding:5px 8px;min-height:32px;width:100%;">
+          <option value="1080p">Out: 1080p (Supersampled)</option>
+          <option value="2k">Out: 2K (1440×2560)</option>
+          <option value="4k">Out: True 4K (2160×3840)</option>
+          <option value="720p">Out: 720p Shield</option>
+        </select>
       </div>
 
       <!-- 18% Neutral Grey Card Calibration Strip -->
       <div class="v35-subcard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <span style="font-size:10.5px;font-weight:800;color:#e2e8f0;">Grey Card Color &amp; Exposure</span>
-          <span id="v35GreyCardStatus" class="mono-readout" style="font-size:9.5px;color:#94a3b8;">Uncalibrated</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Grey Card Color &amp; Exposure</span>
+          <span id="v35GreyCardStatus" class="mono-readout" style="font-size:12px;color:#cbd5e1;">Uncalibrated</span>
         </div>
-        <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:4px;">
-          <select id="v35GreyModeSelect" style="font-size:10.5px;padding:3px 5px;" title="Reference Target Type">
-            <option value="grey18">18% Grey (WB + Exp)</option>
-            <option value="white90">90% White Card</option>
-            <option value="wb_only">WB Neutral Only</option>
-          </select>
-          <button type="button" id="v35GreySampleCenterBtn" class="v35-pill-btn" style="padding:3px 6px;" title="2s countdown sampling center box">Center</button>
-          <button type="button" id="v35GreyPickStageBtn" class="v35-pill-btn" style="padding:3px 6px;" title="Click anywhere on the 9:16 preview where your grey card is held">Pick</button>
-          <button type="button" id="v35GreyResetBtn" class="v35-pill-btn" style="padding:3px 6px;" title="Reset grey card calibration">Reset</button>
+        <select id="v35GreyModeSelect" style="font-size:13px;padding:5px 8px;min-height:32px;width:100%;" title="Reference Target Type">
+          <option value="grey18">18% Grey Card (WB + Exposure)</option>
+          <option value="white90">90% White Card</option>
+          <option value="wb_only">WB Neutral Only</option>
+        </select>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+          <button type="button" id="v35GreySampleCenterBtn" class="v35-pill-btn" title="2s countdown sampling center box">Center</button>
+          <button type="button" id="v35GreyPickStageBtn" class="v35-pill-btn" title="Click anywhere on the 9:16 preview where your grey card is held">Pick</button>
+          <button type="button" id="v35GreyResetBtn" class="v35-pill-btn" title="Reset grey card calibration">Reset</button>
         </div>
       </div>
 
@@ -348,15 +360,15 @@
             <button type="button" class="v35-tab-btn" data-v35-camtab="uvc">UVC Lens &amp; Driver</button>
           </div>
 
-          <div id="v35TabEnhancePane" style="display:flex;flex-direction:column;gap:5px;">
-            <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
-              <select id="v35ProScenePreset" style="font-size:10.5px;padding:3px 6px;">
+          <div id="v35TabEnhancePane" style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:grid;grid-template-columns:1fr auto;gap:6px;">
+              <select id="v35ProScenePreset" style="font-size:13px;padding:5px 8px;min-height:32px;">
                 <option value="auto_smart">Preset: Auto Smart Crisp</option>
                 <option value="true_color">Preset: True Product Color</option>
                 <option value="crisp_macro">Preset: Crisp Label Macro</option>
                 <option value="bright_rescue">Preset: Bright Low-Light</option>
               </select>
-              <button type="button" id="v35ResetSlidersBtn" class="seg-mini-btn" style="padding:2px 7px;font-size:9.5px;">Reset</button>
+              <button type="button" id="v35ResetSlidersBtn" class="seg-mini-btn" style="padding:4px 10px;min-height:32px;font-size:13px;">Reset</button>
             </div>
             <div class="v35-slider-row"><span>Sharpness</span><input id="v35SlSharp" type="range" min="0" max="100" step="1" value="22" /><span id="v35ValSharp" class="v35-slider-val">22</span></div>
             <div class="v35-slider-row"><span>Brightness</span><input id="v35SlBright" type="range" min="-50" max="50" step="1" value="4" /><span id="v35ValBright" class="v35-slider-val">+4</span></div>
@@ -373,22 +385,22 @@
               <input id="v35SlSensorZoom" type="range" min="100" max="250" step="5" value="100" />
               <span id="v35ValSensorZoom" class="v35-slider-val">1.0x</span>
             </div>
-            <div style="display:grid;grid-template-columns:auto 1fr 38px;align-items:center;gap:6px;">
-              <button type="button" id="v35UvcFocusBtn" class="v35-pill-btn" style="padding:2px 6px;font-size:10px;">AF Auto</button>
+            <div style="display:grid;grid-template-columns:88px 1fr 44px;align-items:center;gap:6px;">
+              <button type="button" id="v35UvcFocusBtn" class="v35-pill-btn" style="padding:4px 7px;font-size:12px;">AF Auto</button>
               <input id="v35SlUvcFocus" type="range" min="0" max="1000" step="5" value="250" />
               <span id="v35ValUvcFocus" class="v35-slider-val">Auto</span>
             </div>
-            <div style="display:grid;grid-template-columns:auto 1fr 38px;align-items:center;gap:6px;">
-              <button type="button" id="v35UvcWbBtn" class="v35-pill-btn" style="padding:2px 6px;font-size:10px;">WB Auto</button>
+            <div style="display:grid;grid-template-columns:88px 1fr 44px;align-items:center;gap:6px;">
+              <button type="button" id="v35UvcWbBtn" class="v35-pill-btn" style="padding:4px 7px;font-size:12px;">WB Auto</button>
               <input id="v35SlUvcKelvin" type="range" min="2800" max="7500" step="50" value="5200" />
               <span id="v35ValUvcKelvin" class="v35-slider-val">Auto</span>
             </div>
-            <div style="display:grid;grid-template-columns:auto 1fr 38px;align-items:center;gap:6px;">
-              <button type="button" id="v35UvcExpBtn" class="v35-pill-btn" style="padding:2px 6px;font-size:10px;">Exp Auto</button>
+            <div style="display:grid;grid-template-columns:88px 1fr 44px;align-items:center;gap:6px;">
+              <button type="button" id="v35UvcExpBtn" class="v35-pill-btn" style="padding:4px 7px;font-size:12px;">Exp Auto</button>
               <input id="v35SlUvcExp" type="range" min="-20" max="20" step="1" value="0" />
               <span id="v35ValUvcExp" class="v35-slider-val">Auto</span>
             </div>
-            <button type="button" id="v35OpenDriverDialogBtn" class="btn-secondary" style="min-height:28px;font-size:11px;border-color:rgba(56,189,248,0.4);color:#bae6fd;" title="Open native Windows DirectShow camera driver properties window">
+            <button type="button" id="v35OpenDriverDialogBtn" class="btn-secondary" style="min-height:32px;font-size:13px;border-color:rgba(56,189,248,0.45);color:#bae6fd;" title="Open native Windows DirectShow camera driver properties window">
               Driver Settings (Windows Camera Dialog)
             </button>
           </div>
@@ -411,34 +423,34 @@
     wrap.id = "v35ProAudioWrap";
     wrap.className = "v35-subcard";
     wrap.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <span style="font-size:10.5px;font-weight:800;color:#e2e8f0;">Noise Reduction &amp; Echo Control</span>
-        <div style="display:inline-flex;gap:4px;">
-          <button type="button" id="v35ProMonitorToggleBtn" class="v35-pill-btn" style="padding:2px 7px;font-size:10px;" title="Toggle live microphone monitoring in your headphones">Monitor: OFF</button>
-          <button type="button" id="v35ProMicTestBtn" class="v35-pill-btn" style="padding:2px 7px;font-size:10px;">Test Mic (3s)</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:13px;font-weight:700;color:#f1f5f9;">Noise Reduction &amp; Echo Control</span>
+        <div style="display:inline-flex;gap:5px;">
+          <button type="button" id="v35ProMonitorToggleBtn" class="v35-pill-btn" style="padding:4px 9px;font-size:12px;min-width:96px;" title="Toggle live microphone monitoring in your headphones">Monitor: OFF</button>
+          <button type="button" id="v35ProMicTestBtn" class="v35-pill-btn" style="padding:4px 9px;font-size:12px;">Test Mic (3s)</button>
         </div>
       </div>
-      <div class="grid-2" style="gap:5px;">
+      <div class="grid-2" style="gap:6px;">
         <div class="control-group">
-          <label class="control-label" for="v35ProNrSelect" style="font-size:10px;">Noise Reduction</label>
-          <select id="v35ProNrSelect" style="font-size:10.5px;padding:4px 5px;">
-            <option value="off">Off (Raw Room)</option>
-            <option value="clean">Clean (-12 dB)</option>
-            <option value="strong">Strong (-18 dB)</option>
+          <label class="control-label" for="v35ProNrSelect" style="font-size:13px;">Noise Reduction</label>
+          <select id="v35ProNrSelect" style="font-size:13px;padding:5px 6px;min-height:32px;">
+            <option value="off">Off (Raw)</option>
+            <option value="clean">Clean (-12dB)</option>
+            <option value="strong">Strong (-18dB)</option>
             <option value="max_ai">Max AI-Clean</option>
           </select>
         </div>
         <div class="control-group">
-          <label class="control-label" for="v35ProAecSelect" style="font-size:10px;">Echo Cancellation</label>
-          <select id="v35ProAecSelect" style="font-size:10.5px;padding:4px 5px;">
-            <option value="auto">Auto (Smart)</option>
+          <label class="control-label" for="v35ProAecSelect" style="font-size:13px;">Echo Cancellation</label>
+          <select id="v35ProAecSelect" style="font-size:13px;padding:5px 6px;min-height:32px;">
+            <option value="auto">Auto Smart</option>
             <option value="on">On (Speakers)</option>
-            <option value="off">Off (Headphones)</option>
+            <option value="off">Off (Headset)</option>
           </select>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:auto 1fr 40px;align-items:center;gap:6px;">
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#cbd5e1;cursor:pointer;">
+      <div style="display:grid;grid-template-columns:88px 1fr 44px;align-items:center;gap:6px;">
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#e2e8f0;cursor:pointer;">
           <input type="checkbox" id="v35NoiseGateCheck" checked style="margin:0;accent-color:#25f4ee;" />
           <span>Gate</span>
         </label>
@@ -672,12 +684,18 @@
     const ezRetest = document.getElementById("v35EzRetestBtn");
     if (ezRetest) {
       ezRetest.addEventListener("click", async () => {
+        if (ezRetest.disabled) return;
+        ezRetest.disabled = true;
         ezRetest.textContent = "...";
-        const rep = await api.runBootAutoTuneSync("", true);
-        ezRetest.textContent = "Re-Tune";
-        if (rep) updateBootAndSecurityUI(rep);
-        syncAllV35Controls();
-        reconnectCam();
+        try {
+          const rep = await api.runBootAutoTuneSync("", true);
+          if (rep) updateBootAndSecurityUI(rep);
+          syncAllV35Controls();
+          reconnectCam();
+        } finally {
+          ezRetest.textContent = "Re-Tune";
+          ezRetest.disabled = false;
+        }
       });
     }
 

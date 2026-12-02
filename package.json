@@ -1,7 +1,7 @@
 {
   "name": "xl-creator-studio",
   "productName": "XL Creator Studio",
-  "version": "3.5.1",
+  "version": "3.6.0",
   "description": "XL Creator Studio — 9:16 TikTok LIVE Broadcaster, Teleprompter, -14 LUFS Audio Mastering & Short-Form Video Suite",
   "main": "main.js",
   "author": "XL Exhibit Production LLC",
@@ -14,7 +14,8 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
-    "dist": "electron-builder --win nsis"
+    "test": "node tests/run-all-tests.js",
+    "dist": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
@@ -29,7 +30,12 @@
     "appId": "com.xlexhibitproduction.creatorstudio",
     "productName": "XL Creator Studio",
     "icon": "assets/icon.ico",
-    "asar": false,
+    "asar": true,
+    "asarUnpack": [
+      "assets/whisper/**/*",
+      "assets/Uninstall XL Creator Studio.exe",
+      "node_modules/ffmpeg-static/**/*"
+    ],
     "electronDist": "node_modules/electron/dist",
     "files": [
       "main.js",
@@ -40,10 +46,18 @@
       "illustration_episodes.js",
       "render_illustration_video.js",
       "webcam_practice_recorder.html",
-      "assets/**/*"
+      "assets/**/*",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/test/**",
+      "!**/tests/**",
+      "!**/docs/**"
     ],
     "win": {
       "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
         "publisherName": [
           "Frank Liu",
           "XL Exhibit Production LLC"
@@ -68,7 +82,7 @@
       "menuCategory": "XL Creator Studio",
       "shortcutName": "XL Creator Studio",
       "uninstallDisplayName": "Uninstall XL Creator Studio",
-      "deleteAppDataOnUninstall": true,
+      "deleteAppDataOnUninstall": false,
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
       "installerSidebar": "build/installerSidebar.bmp",

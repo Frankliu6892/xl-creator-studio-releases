@@ -1,20 +1,20 @@
 # XL Creator Studio
 
-**XL Creator Studio** is a free, open-source 9:16 vertical teleprompter, `-14 LUFS` broadcast audio mastering suite, and short-form video studio for Windows 10/11 (64-bit).
+**XL Creator Studio (`v3.6.0`)** is a free, open-source 9:16 vertical TikTok LIVE broadcaster, eye-line teleprompter, `-14 LUFS` broadcast audio mastering suite, and short-form video studio for Windows 10/11 (64-bit).
 
 - **Website & Download Page**: [https://xlexhibitproduction.com/creator-studio](https://xlexhibitproduction.com/creator-studio)
-- **Latest Windows Release**: [GitHub Releases (`v1.0.0`)](https://github.com/Frankliu6892/xl-creator-studio-releases/releases/latest)
+- **Latest Windows Release**: [GitHub Releases (`v3.6.0`)](https://github.com/Frankliu6892/xl-creator-studio-releases/releases/latest)
 - **License**: [MIT License](./LICENSE)
 
 ---
 
 ## Core Features
 
-1. **Camera & Custom Virtual Backgrounds**: 9:16 vertical stage framing (`38%` Eye-Line guide), MediaPipe AI person segmentation, and custom background image upload.
-2. **5-Second Broadcast Sound Check (`-14 LUFS`)**: Automatic high-pass filtering, FFT noise reduction (`afftdn`), dynamic range compression (`acompressor`), and EBU R128 / `-14 LUFS` loudness normalization (`loudnorm`).
-3. **Eye-Line Teleprompter & Offline Whisper AI ASR**: Top-edge eye-line teleprompter and free-record mode powered by local `whisper.cpp` (`ggml-tiny.en`) speech-to-text transcription.
-4. **Inline Transcript Editor, Hook Banner & 1080p MP4 Export**: Edit burned-in captions inline, customize 3-second hook banners, encode `1080x1920` H.264 MP4s via hardware GPU (`h264_nvenc` / `h264_amf` / `h264_qsv` with CPU `libx264` fallback), and transfer to phone via local Wi-Fi QR code.
-5. **Uninstallation**: Includes both standard Windows Add/Remove Programs uninstallation (`build/installer.nsh`) and standalone `Uninstall XL Creator Studio.exe`.
+1. **9:16 LIVE Broadcast Stage & 4K Supersampling**: Eye-line framing (`38%`), 18% grey-card color/exposure calibration, MediaPipe AI background segmentation, multi-cam scenes (`F1–F4`), and hardware-encrypted RTMPS / keyless Virtual Camera streaming.
+2. **Stage Pads, Compliant LIVE Auctions & Companion Touch Deck**: 4-minute conversion loop timer, movable 9:16 Shop widgets, interactive LIVE games, TikTok Shop–compliant LIVE Auction lot queue & CSV packing ledger, and PIN-protected Wi-Fi Phone/Tablet Touch Deck + USB MIDI Learn.
+3. **-14 LUFS Broadcast Audio & Local Spotify Auto-Ducker**: Zero-latency AudioWorklet compressor/limiter, 5-second room calibration, and zero-key Windows CoreAudio per-app auto-ducking for local media players.
+4. **Eye-Line Teleprompter, Offline Whisper AI ASR & 1080p MP4 Export**: Bundled offline `whisper.cpp` (`ggml-tiny.en`) speech-to-text captions, inline transcript editor, 3-second hook banners, GPU H.264 encoding (`h264_nvenc` / `h264_amf` / `h264_qsv` with `libx264` fallback), and Wi-Fi QR phone transfer.
+5. **Safe Uninstallation**: Includes Windows Installed Apps NSIS uninstallation (`build/installer.nsh`) and standalone `Uninstall XL Creator Studio.exe` that preserves user recordings by default.
 
 ---
 
