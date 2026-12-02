@@ -346,8 +346,36 @@
       .replace(/"/g, "&quot;");
   }
 
+  let lastShopPinAtMs = 0;
+  let latestTelemetrySnapshot = {};
+
+  function notifyShopProductsUpdated() {
+    if (currentShopProducts.length > 0) {
+      const hero = currentShopProducts.find((p) => p.isPinned) || currentShopProducts[0];
+      if (hero && hero.title) {
+        const wIn = document.getElementById("wSpotlightInput");
+        const ezIn = document.getElementById("ezSpotlightInput");
+        const bIn = document.getElementById("wSpotlightBadgeInput");
+        const formatted = hero.price ? `${hero.title} • ${hero.price}` : hero.title;
+        if (wIn && (!wIn.value || /^(Featured Drop|ITEM #01|Insulated 30oz)/i.test(wIn.value.trim()))) {
+          wIn.value = formatted;
+        }
+        if (ezIn && (!ezIn.value || /^(Featured Drop|ITEM #01|Insulated 30oz)/i.test(ezIn.value.trim()))) {
+          ezIn.value = formatted;
+        }
+        if (bIn && (!bIn.value || bIn.value === "LIVE")) {
+          bIn.value = `#${String(hero.index || "1").padStart(2, "0")} LIVE`;
+        }
+      }
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("xl-shop-products-updated", { detail: { products: currentShopProducts.slice() } }));
+    } catch (e) {}
+  }
+
   function renderShopBagList() {
     if (shopBagCountLabel) shopBagCountLabel.textContent = String(currentShopProducts.length);
+    notifyShopProductsUpdated();
     if (!shopBagListEl) return;
     if (!currentShopProducts.length) {
       shopBagListEl.innerHTML = `
@@ -408,12 +436,21 @@
         currentShopProducts = d.telemetry.shopProducts;
         renderShopBagList();
       }
+      if (action === "pin" || action === "repin" || action === "flash") {
+        lastShopPinAtMs = Date.now();
+        try {
+          window.dispatchEvent(new CustomEvent("xl-last-pin-updated", { detail: { atMs: lastShopPinAtMs, action, idx, title, price } }));
+        } catch (e) {}
+      }
       if ((action === "pin" || action === "repin") && title && !skipWidgetToggle) {
         const bIn = document.getElementById("wSpotlightBadgeInput");
         const tIn = document.getElementById("wSpotlightInput");
+        const ezIn = document.getElementById("ezSpotlightInput");
         const padIdx = String(idx || "1").padStart(2, "0");
+        const formatted = price ? `${title} • ${price}` : title;
         if (bIn) bIn.value = `#${padIdx} LIVE`;
-        if (tIn) tIn.value = price ? `${title} • ${price}` : title;
+        if (tIn) tIn.value = formatted;
+        if (ezIn) ezIn.value = formatted;
         if (window.xlStudioV2 && typeof window.xlStudioV2.setWidgetActive === "function") {
           window.xlStudioV2.setWidgetActive("spotlight", true);
         }
@@ -456,24 +493,68 @@
     });
   }
 
+  async function addLocalShopSku(rawTitle, rawPrice, makePinned = false) {
+    const title = String(rawTitle || "").trim();
+    if (!title) return null;
+    let price = String(rawPrice || "").trim() || "$29.99";
+    if (!price.startsWith("$")) price = `$${price}`;
+    const existingIdx = currentShopProducts.findIndex((p) => String(p.title || "").toLowerCase() === title.toLowerCase());
+    let nextList;
+    let savedItem;
+    if (existingIdx >= 0) {
+      nextList = currentShopProducts.map((p, i) => {
+        if (i === existingIdx) {
+          savedItem = Object.assign({}, p, { title, price, isPinned: makePinned ? true : Boolean(p.isPinned) });
+          return savedItem;
+        }
+        return makePinned ? Object.assign({}, p, { isPinned: false }) : p;
+      });
+    } else {
+      const nextIdx = String(currentShopProducts.length + 1);
+      const shouldPin = Boolean(makePinned || currentShopProducts.length === 0);
+      savedItem = { index: nextIdx, title, price, isPinned: shouldPin };
+      nextList = (shouldPin ? currentShopProducts.map((p) => Object.assign({}, p, { isPinned: false })) : currentShopProducts.slice()).concat([savedItem]);
+    }
+    const ingestPayload = {
+      managerLinked: Boolean(latestTelemetrySnapshot && latestTelemetrySnapshot.managerLinked),
+      shopProducts: nextList
+    };
+    if (savedItem && savedItem.isPinned) {
+      ingestPayload.pinnedProduct = {
+        index: String(savedItem.index || "1"),
+        title: savedItem.title,
+        price: savedItem.price
+      };
+    }
+    await fetch(`${baseHost}/live-telemetry/ingest`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ingestPayload)
+    }).catch(() => {});
+    currentShopProducts = nextList;
+    if (savedItem && savedItem.isPinned) {
+      lastShopPinAtMs = Date.now();
+      const formatted = savedItem.price ? `${savedItem.title} • ${savedItem.price}` : savedItem.title;
+      const wIn = document.getElementById("wSpotlightInput");
+      const ezIn = document.getElementById("ezSpotlightInput");
+      const bIn = document.getElementById("wSpotlightBadgeInput");
+      if (wIn) wIn.value = formatted;
+      if (ezIn) ezIn.value = formatted;
+      if (bIn) bIn.value = `#${String(savedItem.index || "1").padStart(2, "0")} LIVE`;
+    }
+    renderShopBagList();
+    return savedItem;
+  }
+
   if (addLocalSkuForm) {
     addLocalSkuForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = (addLocalSkuTitle && addLocalSkuTitle.value.trim()) || "";
       if (!title) return;
-      let price = (addLocalSkuPrice && addLocalSkuPrice.value.trim()) || "$29.99";
-      if (!price.startsWith("$")) price = `$${price}`;
-      const nextIdx = String(currentShopProducts.length + 1);
-      const nextList = currentShopProducts.concat([{ index: nextIdx, title, price, isPinned: currentShopProducts.length === 0 }]);
+      const price = (addLocalSkuPrice && addLocalSkuPrice.value.trim()) || "$29.99";
       if (addLocalSkuTitle) addLocalSkuTitle.value = "";
       if (addLocalSkuPrice) addLocalSkuPrice.value = "";
-      await fetch(`${baseHost}/live-telemetry/ingest`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shopProducts: nextList })
-      }).catch(() => {});
-      currentShopProducts = nextList;
-      renderShopBagList();
+      await addLocalShopSku(title, price, currentShopProducts.length === 0);
     });
   }
 
@@ -623,6 +704,10 @@
   // Real-Time SSE Listener (Telemetry, Shop Bag, Network Shield)
   function applyTelemetryUpdateV3(tel) {
     if (!tel) return;
+    latestTelemetrySnapshot = Object.assign({}, tel);
+    try {
+      window.dispatchEvent(new CustomEvent("xl-telemetry-updated", { detail: { telemetry: latestTelemetrySnapshot } }));
+    } catch (e) {}
     if (Array.isArray(tel.shopProducts) && tel.shopProducts.length > 0) {
       const changed = JSON.stringify(tel.shopProducts) !== JSON.stringify(currentShopProducts);
       if (changed) {
@@ -1032,7 +1117,7 @@
         await fetch(`${baseHost}/live-telemetry/open-manager`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ target: "livecenter" })
+          body: JSON.stringify({ target: "livecenter", tileSideBySide: true })
         }).catch(() => {});
       } finally {
         startKeylessLiveBtn.disabled = false;
@@ -1985,7 +2070,19 @@
     getUiLevel: () => uiLevel,
     switchCommerceTab,
     activateSceneSlot,
+    isBrbActive: () => activeSlateMode !== "none",
+    toggleBrbSlate: () => activateSceneSlot(activeSceneId === "s4" ? "s1" : "s4"),
     triggerShopBagAction,
+    addLocalShopSku,
+    getShopProducts: () => currentShopProducts.slice(),
+    getLastPinAtMs: () => lastShopPinAtMs,
+    getLatestTelemetry: () => Object.assign({}, latestTelemetrySnapshot),
+    isKeylessActive: () => keylessSessionActive,
+    getVcamState: () => {
+      if (vcamPeerConn && vcamPeerConn.connectionState === "connected") return "linked";
+      if (keylessSessionActive) return "waiting";
+      return "off";
+    },
     runModalSpeedProbe,
     setWidgetTransform,
     resetWidgetTransform,

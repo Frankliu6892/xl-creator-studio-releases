@@ -26,6 +26,7 @@
     fps: 30, // 24 | 30 | 60
     outputRes: "1080p", // 1080p (1080x1920) | 2k (1440x2560) | 4k (2160x3840)
     sensorZoom: 1.0, // 1.0 .. 2.5 lossless pre-canvas sensor crop
+    hdmiRange: "full", // full (0-255) | limited (16-235 -> 0-255 broadcast expand)
 
     // TTLS-Style Image Enhancers
     scenePreset: "auto_smart",
@@ -131,6 +132,7 @@
     uniform float u_sharpness;
     uniform float u_denoise;
     uniform float u_skinSmooth;
+    uniform float u_hdmiExpand;
 
     vec3 srgbToLinear(vec3 c) {
       return pow(max(c, vec3(0.0)), vec3(2.2));
@@ -158,6 +160,9 @@
       vec3 w = texture(u_tex, v_uv + vec2(-u_texel.x, 0.0)).rgb;
 
       vec3 col = center;
+      if (u_hdmiExpand > 0.5) {
+        col = clamp((col - vec3(16.0 / 255.0)) * (255.0 / 219.0), 0.0, 1.0);
+      }
 
       // 1. Edge-preserving spatial denoise + portrait skin polish
       float blurNeed = max(u_denoise, u_skinSmooth);
@@ -305,7 +310,8 @@
           warmth: gl.getUniformLocation(glProgram, "u_warmth"),
           sharpness: gl.getUniformLocation(glProgram, "u_sharpness"),
           denoise: gl.getUniformLocation(glProgram, "u_denoise"),
-          skinSmooth: gl.getUniformLocation(glProgram, "u_skinSmooth")
+          skinSmooth: gl.getUniformLocation(glProgram, "u_skinSmooth"),
+          hdmiExpand: gl.getUniformLocation(glProgram, "u_hdmiExpand")
         };
       }
       if (glCanvas.width !== w || glCanvas.height !== h) {
@@ -322,6 +328,7 @@
   function hasActiveImageEnhancements() {
     const gc = state.greyCard || {};
     if (gc.calibrated) return true;
+    if (state.hdmiRange === "limited") return true;
     return (
       Math.abs(state.sharpness) > 0.5 ||
       Math.abs(state.brightness) > 0.5 ||
@@ -376,6 +383,7 @@
     gl.uniform1f(glUniforms.sharpness, Math.max(0, Number(state.sharpness) || 0) / 100);
     gl.uniform1f(glUniforms.denoise, Math.max(0, Number(state.denoise) || 0) / 100);
     gl.uniform1f(glUniforms.skinSmooth, Math.max(0, Number(state.skinSmooth) || 0) / 100);
+    gl.uniform1f(glUniforms.hdmiExpand, state.hdmiRange === "limited" ? 1.0 : 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 

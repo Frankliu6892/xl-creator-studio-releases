@@ -3425,7 +3425,7 @@
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Support &amp; Version</div>
           <button id="copyDiagnosticsMenuBtn" type="button" class="btn-popout" title="Copy redacted hardware, encoder, ASR, and log diagnostics to clipboard">Copy Diagnostics</button>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for software updates">v3.7.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for software updates">v3.8.0</button>
           <button id="uninstallAppMenuBtn" type="button" class="btn-popout" style="color:#fda4af;" title="Uninstall XL Creator Studio">Uninstall App...</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="" title="Click to copy local Studio URL">Local Studio</span>
         </div>
@@ -4818,7 +4818,7 @@
             <span style="font-size:11.5px;font-weight:700;color:#f8fafc;">1. Highlight Active Product</span>
             <button type="button" class="live-chat-act-btn" data-ez-toggle-widget="spotlight" style="padding:2px 9px;font-size:10px;">Show</button>
           </div>
-          <input id="ezSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+          <input id="ezSpotlightInput" type="text" value="Featured Drop" style="font-size:11px;padding:4px 7px;" />
         </div>
 
         <div class="ez-booster-row">
@@ -4974,7 +4974,7 @@
           <div class="staging-pane active-pane" data-staging-pane="spotlight">
             <div style="display:grid;grid-template-columns:68px 1fr;gap:4px;">
               <input id="wSpotlightBadgeInput" type="text" value="LIVE" title="Badge Tag (e.g. LIVE, #01, NEW, DROP)" style="font-size:10.5px;padding:4px 6px;text-align:center;font-weight:700;" />
-              <input id="wSpotlightInput" type="text" value="ITEM #01 • 24-Hr Ice Cold Proof" style="font-size:11px;padding:4px 7px;" />
+              <input id="wSpotlightInput" type="text" value="Featured Drop" style="font-size:11px;padding:4px 7px;" />
             </div>
           </div>
 
@@ -5952,6 +5952,90 @@
     let camRotateDeg = 0;
     let camFlipH = false;
     let camFlipV = false;
+    let studioMicMuted = false;
+    let studioLipSyncMs = 0;
+    let studioAutoLipSync = true;
+    let studioCableAutoRecovery = true;
+    let cableBumpHoldActive = false;
+    let hasRenderedLiveCropFrame = false;
+    let activeLipSyncDelayNode = null;
+    const RIG_DEVICE_MEM_KEY = "xl_v39_rig_device_mem_v1";
+
+    try {
+      const savedSync = JSON.parse(localStorage.getItem("xl_v39_audio_sync_cfg") || "null");
+      if (savedSync && typeof savedSync === "object") {
+        if (typeof savedSync.auto === "boolean") studioAutoLipSync = savedSync.auto;
+        if (typeof savedSync.ms === "number") studioLipSyncMs = Math.max(0, Math.min(250, Math.round(savedSync.ms)));
+        if (typeof savedSync.cableRecovery === "boolean") studioCableAutoRecovery = savedSync.cableRecovery;
+      }
+    } catch (e) {}
+
+    function loadRigDeviceMemory() {
+      try {
+        return JSON.parse(localStorage.getItem(RIG_DEVICE_MEM_KEY) || "{}") || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCurrentDeviceRigMemory() {
+      try {
+        const vTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        const key = (vTrack && vTrack.label) || (camSelect && camSelect.value) || "";
+        if (!key || key === "__none__") return;
+        const mem = loadRigDeviceMemory();
+        mem[key] = {
+          rotateDeg: camRotateDeg,
+          hdmiRange: window.xlCamAudioPro && window.xlCamAudioPro.getState ? window.xlCamAudioPro.getState().hdmiRange : "full"
+        };
+        localStorage.setItem(RIG_DEVICE_MEM_KEY, JSON.stringify(mem));
+      } catch (e) {}
+    }
+
+    function applyStudioLipSyncNode() {
+      try {
+        if (activeLipSyncDelayNode && window.xlAudioCtx) {
+          const targetSec = Math.max(0, Math.min(0.25, (Number(studioLipSyncMs) || 0) / 1000));
+          activeLipSyncDelayNode.delayTime.setTargetAtTime(targetSec, window.xlAudioCtx.currentTime, 0.02);
+        }
+      } catch (e) {}
+    }
+
+    function setCamRotationDegrees(deg, persist = true) {
+      const clean = [0, 90, -90, 180].includes(Number(deg)) ? Number(deg) : 0;
+      camRotateDeg = clean;
+      if (rotateCamBtn) {
+        rotateCamBtn.textContent = camRotateDeg === 0 ? "Rotate 90°" : `Rotated ${camRotateDeg}°`;
+      }
+      if (persist) saveCurrentDeviceRigMemory();
+      try {
+        window.dispatchEvent(new CustomEvent("xl-rig-state-changed", { detail: { rotateDeg: camRotateDeg } }));
+      } catch (e) {}
+      return camRotateDeg;
+    }
+
+    function applyStudioMicMuteToTracks() {
+      try {
+        if (stream && typeof stream.getAudioTracks === "function") {
+          stream.getAudioTracks().forEach((t) => {
+            t.enabled = !studioMicMuted;
+          });
+        }
+      } catch (e) {}
+    }
+
+    window.xlStudioMic = {
+      isMuted: () => studioMicMuted,
+      setMuted: (muted) => {
+        studioMicMuted = Boolean(muted);
+        applyStudioMicMuteToTracks();
+        try {
+          window.dispatchEvent(new CustomEvent("xl-mic-mute-changed", { detail: { muted: studioMicMuted } }));
+        } catch (e) {}
+        return studioMicMuted;
+      },
+      toggle: () => window.xlStudioMic.setMuted(!studioMicMuted)
+    };
 
     // 1. HARDWARE OPTICAL/SENSOR CAMERA ZOOM (Uses MediaStreamTrack hardware zoom — NO digital canvas cropping)
     const HW_ZOOM_STEPS = [1.0, 1.5, 2.0];
@@ -6457,8 +6541,8 @@
     if (rotateCamBtn) {
       rotateCamBtn.addEventListener("click", () => {
         const order = [0, 90, -90, 180];
-        camRotateDeg = order[(order.indexOf(camRotateDeg) + 1) % order.length];
-        rotateCamBtn.textContent = camRotateDeg === 0 ? "Rotate 90°" : `Rotated ${camRotateDeg}°`;
+        const nextDeg = order[(order.indexOf(camRotateDeg) + 1) % order.length];
+        setCamRotationDegrees(nextDeg, true);
       });
     }
     if (flipHBtn) {
@@ -6687,6 +6771,7 @@
         .join(" ");
     }
 
+    window.xlDrawCanvasStageOverlays = drawCanvasStageOverlays;
     // Continuous Unified Canvas Loop + Background-Safe 30fps Pump for Minimized / Occluded Live Streams
     let segmenterHasResult = false;
     let lastRafRenderMs = 0;
@@ -6722,17 +6807,22 @@
               });
               drawCanvasStageOverlays(ctx);
             } else if (visualFormat === "webcam") {
+              const isPhoneWifiSel = Boolean(camSelect && camSelect.value === "__phone_wifi__");
+              const phoneWifiCanvas = isPhoneWifiSel && window.__xlPhoneCam1Active ? window.__xlPhoneCam1Canvas : null;
               const hasLiveVideo =
-                rawVideo &&
-                rawVideo.readyState >= 2 &&
-                rawVideo.videoWidth > 0 &&
-                stream &&
-                stream.getVideoTracks().some((t) => t.readyState === "live");
+                Boolean(phoneWifiCanvas) ||
+                (rawVideo &&
+                  rawVideo.readyState >= 2 &&
+                  rawVideo.videoWidth > 0 &&
+                  stream &&
+                  stream.getVideoTracks().some((t) => t.readyState === "live"));
 
               if (hasLiveVideo) {
-                const rawW = rawVideo.videoWidth || 1080;
-                const rawH = rawVideo.videoHeight || 1920;
-                let srcImg = rawVideo;
+                hasRenderedLiveCropFrame = true;
+                const activeSourceEl = phoneWifiCanvas || rawVideo;
+                const rawW = phoneWifiCanvas ? (phoneWifiCanvas.width || 720) : (rawVideo.videoWidth || 1080);
+                const rawH = phoneWifiCanvas ? (phoneWifiCanvas.height || 1280) : (rawVideo.videoHeight || 1920);
+                let srcImg = activeSourceEl;
                 let vw = rawW;
                 let vh = rawH;
 
@@ -6748,7 +6838,7 @@
                   rotCtx.clearRect(0, 0, vw, vh);
                   rotCtx.translate(vw / 2, vh / 2);
                   rotCtx.rotate((camRotateDeg * Math.PI) / 180);
-                  rotCtx.drawImage(rawVideo, -rawW / 2, -rawH / 2, rawW, rawH);
+                  rotCtx.drawImage(activeSourceEl, -rawW / 2, -rawH / 2, rawW, rawH);
                   rotCtx.restore();
                   srcImg = rotCanvas;
                 }
@@ -6813,27 +6903,39 @@
                       });
                   }
                 }
+              } else if (cableBumpHoldActive && hasRenderedLiveCropFrame) {
+                // HDMI / USB cable bump shield: hold last clean frame seamlessly while hot-reacquiring camera
+                ctx.drawImage(cropCanvas, 0, 0);
+                drawCanvasStageOverlays(ctx);
+                drawWebcamOverlayCaptions();
               } else {
-                // Clean dark camera standby backdrop (supports Camera-Off OBS Mode + Live Widgets/Layers)
+                // Clean dark camera standby backdrop (supports Co-Pilot / Camera-Off + Wireless Phone QR waiting)
                 ctx.save();
                 ctx.fillStyle = "#080d18";
                 ctx.fillRect(0, 0, camCanvas.width, camCanvas.height);
                 const stScale = camCanvas.width / 540;
                 const isCamOffMode = camSelect && camSelect.value === "__none__";
+                const isPhoneWait = camSelect && camSelect.value === "__phone_wifi__";
                 ctx.fillStyle = isCamOffMode ? "#6ee7b7" : "#7dd3fc";
                 ctx.font = `700 ${Math.round(17 * stScale)}px 'Inter', 'Segoe UI', sans-serif`;
                 ctx.textAlign = "center";
                 ctx.fillText(
-                  isCamOffMode ? "Camera Off (External / OBS Mode)" : "Camera Standby",
+                  isPhoneWait
+                    ? "Waiting for Phone Camera (Wi-Fi QR)"
+                    : isCamOffMode
+                    ? "Phone App Co-Pilot / Camera Off"
+                    : "Camera Standby",
                   camCanvas.width / 2,
                   camCanvas.height / 2 - 14 * stScale
                 );
                 ctx.fillStyle = "#94a3b8";
                 ctx.font = `500 ${Math.round(13 * stScale)}px 'Inter', 'Segoe UI', sans-serif`;
                 ctx.fillText(
-                  isCamOffMode
-                    ? "Teleprompter, -14 LUFS Mic & Overlays Active"
-                    : "Connect a camera in the Left Camera tab",
+                  isPhoneWait
+                    ? "Scan the Phone Cam QR code and tap Start Camera on your phone"
+                    : isCamOffMode
+                    ? "Teleprompter, -14 LUFS Mic & Live Commerce Active"
+                    : "Select DSLR Capture Card or Phone Camera in Rig Setup",
                   camCanvas.width / 2,
                   camCanvas.height / 2 + 12 * stScale
                 );
@@ -8724,21 +8826,114 @@
       } catch (e) {}
     }
 
-    const VIRTUAL_OR_PHONE_CAM_RE = /windows virtual camera|virtual|lsvcam|bytecast|tiktok|obs|vcam|phone link|pixel|iphone|galaxy|android|continuity|droidcam|iriun|camo|epoccam|ndi|snap camera|manycam|xsplit/i;
-    const DSLR_CAPTURE_CAM_RE = /canon|eos|sony|nikon|fuji|panasonic|lumix|cam link|elgato|capture|hdmi|blackmagic/i;
+    const LOOPBACK_VCAM_RE = /windows virtual camera|virtual|lsvcam|bytecast|tiktok|obs|vcam|snap camera|manycam|xsplit/i;
+    const VIRTUAL_OR_PHONE_CAM_RE = LOOPBACK_VCAM_RE;
+    const DSLR_CAPTURE_CAM_RE = /canon|eos|sony|fx30|alpha|nikon|fuji|panasonic|lumix|cam link|elgato|capture|hdmi|blackmagic|atem|magewell|aver|uvc.*hdmi|usb3.*video/i;
+    const PHONE_CAM_RE = /camo|droidcam|iriun|continuity|epoccam|iphone|pixel|galaxy|android|phone link|ndi.*hx|ivcam|neuralcam/i;
+    const INTEGRATED_LAPTOP_CAM_RE = /integrated|front camera|hd user facing|facetime|surface camera|chicony|sunplus|realtek.*cam/i;
+
+    function classifyCameraLabel(rawLabel, rawVal = "") {
+      if (rawVal === "__none__") return "copilot";
+      if (rawVal === "__phone_wifi__") return "phone";
+      const lbl = String(rawLabel || "");
+      if (DSLR_CAPTURE_CAM_RE.test(lbl)) return "dslr_capture";
+      if (PHONE_CAM_RE.test(lbl)) return "phone";
+      if (LOOPBACK_VCAM_RE.test(lbl)) return "virtual";
+      if (INTEGRATED_LAPTOP_CAM_RE.test(lbl)) return "laptop_webcam";
+      return "usb_webcam";
+    }
 
     function sortPhysicalCamerasFirst(videoInputs) {
       const dslr = [];
-      const phys = [];
+      const phone = [];
+      const usbWeb = [];
+      const laptopWeb = [];
       const virt = [];
       for (const d of videoInputs || []) {
-        const lbl = d.label || "";
-        if (DSLR_CAPTURE_CAM_RE.test(lbl)) dslr.push(d);
-        else if (VIRTUAL_OR_PHONE_CAM_RE.test(lbl)) virt.push(d);
-        else phys.push(d);
+        const kind = classifyCameraLabel(d.label || "");
+        if (kind === "dslr_capture") dslr.push(d);
+        else if (kind === "phone") phone.push(d);
+        else if (kind === "usb_webcam") usbWeb.push(d);
+        else if (kind === "laptop_webcam") laptopWeb.push(d);
+        else virt.push(d);
       }
-      return [...dslr, ...phys, ...virt];
+      return [...dslr, ...phone, ...usbWeb, ...laptopWeb, ...virt];
     }
+
+    function persistSyncCfg() {
+      try {
+        localStorage.setItem(
+          "xl_v39_audio_sync_cfg",
+          JSON.stringify({ auto: studioAutoLipSync, ms: studioLipSyncMs, cableRecovery: studioCableAutoRecovery })
+        );
+      } catch (e) {}
+    }
+
+    function recomputeAutoLipSyncIfEnabled() {
+      if (!studioAutoLipSync) return studioLipSyncMs;
+      const vTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+      const aTrack = stream && stream.getAudioTracks ? stream.getAudioTracks()[0] : null;
+      const vLbl = (vTrack && vTrack.label) || (camSelect && camSelect.selectedOptions[0]?.textContent) || "";
+      const aLbl = (aTrack && aTrack.label) || (micSelect && micSelect.selectedOptions[0]?.textContent) || "";
+      const isCaptureVideo = DSLR_CAPTURE_CAM_RE.test(vLbl);
+      const isCaptureEmbeddedAudio = /cam link|hdmi|capture|atem|blackmagic|magewell/i.test(aLbl);
+      studioLipSyncMs = isCaptureVideo && !isCaptureEmbeddedAudio ? 85 : 0;
+      applyStudioLipSyncNode();
+      try {
+        window.dispatchEvent(new CustomEvent("xl-rig-state-changed", { detail: { lipSyncMs: studioLipSyncMs } }));
+      } catch (e) {}
+      return studioLipSyncMs;
+    }
+
+    window.xlStudioRig = {
+      classifyCameraLabel,
+      getActiveRigInfo: () => {
+        const val = camSelect ? camSelect.value : "";
+        const vTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        const lbl =
+          val === "__phone_wifi__"
+            ? "Wireless Phone Cam"
+            : val === "__none__"
+            ? "Phone App Co-Pilot"
+            : (vTrack && vTrack.label) || (camSelect && camSelect.selectedOptions[0]?.textContent) || "Studio Camera";
+        return {
+          value: val,
+          label: lbl,
+          kind: classifyCameraLabel(lbl, val),
+          rotateDeg: camRotateDeg,
+          lipSyncMs: studioLipSyncMs,
+          autoLipSync: studioAutoLipSync,
+          cableAutoRecovery: studioCableAutoRecovery,
+          reconnecting: cableBumpHoldActive
+        };
+      },
+      getRotationDeg: () => camRotateDeg,
+      setRotationDeg: (deg) => setCamRotationDegrees(deg, true),
+      getLipSyncMs: () => studioLipSyncMs,
+      setLipSyncMs: (ms, isManual = true) => {
+        if (isManual) studioAutoLipSync = false;
+        studioLipSyncMs = Math.max(0, Math.min(250, Math.round(Number(ms) || 0)));
+        applyStudioLipSyncNode();
+        persistSyncCfg();
+        try {
+          window.dispatchEvent(new CustomEvent("xl-rig-state-changed", { detail: { lipSyncMs: studioLipSyncMs } }));
+        } catch (e) {}
+        return studioLipSyncMs;
+      },
+      isAutoLipSync: () => studioAutoLipSync,
+      setAutoLipSync: (on) => {
+        studioAutoLipSync = Boolean(on);
+        if (studioAutoLipSync) recomputeAutoLipSyncIfEnabled();
+        persistSyncCfg();
+        return studioAutoLipSync;
+      },
+      isCableAutoRecovery: () => studioCableAutoRecovery,
+      setCableAutoRecovery: (on) => {
+        studioCableAutoRecovery = Boolean(on);
+        persistSyncCfg();
+        return studioCableAutoRecovery;
+      }
+    };
 
     async function probeVideoStreamHasLivePicture(vStream) {
       try {
@@ -8836,13 +9031,17 @@
       const rawVideoInputs = (devices || []).filter((d) => d.kind === "videoinput");
       const videoInputs = sortPhysicalCamerasFirst(rawVideoInputs);
       const isNoneSel = activeVideoId === "__none__";
-      const noneOpt = `<option value="__none__" ${isNoneSel ? "selected" : ""}>Camera Off (Let OBS / External App Own Cam)</option>`;
+      const isPhoneWifiSel = activeVideoId === "__phone_wifi__";
+      const noneOpt = `<option value="__none__" ${isNoneSel ? "selected" : ""}>Phone App Co-Pilot / Camera Off</option>`;
+      const phoneWifiOpt = `<option value="__phone_wifi__" ${isPhoneWifiSel ? "selected" : ""}>Wireless Phone Camera (Wi-Fi QR)</option>`;
       const camOpts =
         noneOpt +
+        phoneWifiOpt +
         videoInputs
           .map((d, i) => {
             const isSel =
               !isNoneSel &&
+              !isPhoneWifiSel &&
               ((activeVideoId && d.deviceId === activeVideoId) ||
                 (!activeVideoId && activeVideoLabel && d.label === activeVideoLabel) ||
                 (!activeVideoId && !activeVideoLabel && i === 0));
@@ -9009,12 +9208,17 @@
               ? { deviceId: { exact: preferredAudioId }, echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 }
               : { echoCancellation: true, noiseSuppression: false, autoGainControl: false, sampleRate: 48000 };
 
-          if (visualFormat === "illustration" || preferredVideoId === "__none__") {
-            if (preferredVideoId === "__none__") {
-              if (camSelect) camSelect.value = "__none__";
-              if (quickCamSelect) quickCamSelect.value = "__none__";
+          if (visualFormat === "illustration" || preferredVideoId === "__none__" || preferredVideoId === "__phone_wifi__") {
+            if (preferredVideoId === "__none__" || preferredVideoId === "__phone_wifi__") {
+              if (camSelect) camSelect.value = preferredVideoId;
+              if (quickCamSelect) quickCamSelect.value = preferredVideoId;
               if (enableCamOverlay) enableCamOverlay.style.display = "none";
-              if (statusPrompt && !isRunning) statusPrompt.textContent = "Camera Off • Mic & Prompter Ready";
+              if (statusPrompt && !isRunning) {
+                statusPrompt.textContent =
+                  preferredVideoId === "__phone_wifi__"
+                    ? "Wireless Phone Cam Ready • Scan QR to Stream"
+                    : "Co-Pilot Ready • Mic & Prompter Active";
+              }
             }
             try {
               const audS = await getUserMediaWithTimeout({ video: false, audio: audioConstraints }, 3500);
@@ -9262,6 +9466,7 @@
               ...(audioStream ? audioStream.getAudioTracks() : [])
             ];
             stream = new MediaStream(combinedTracks);
+            applyStudioMicMuteToTracks();
             rawVideo.muted = true;
             rawVideo.playsInline = true;
             rawVideo.srcObject = stream;
@@ -9301,6 +9506,38 @@
           );
 
           if (currentVTrack) {
+            cableBumpHoldActive = false;
+            const mem = loadRigDeviceMemory()[currentVTrack.label || ""] || null;
+            if (mem && typeof mem.rotateDeg === "number") {
+              setCamRotationDegrees(mem.rotateDeg, false);
+            }
+            if (mem && mem.hdmiRange && window.xlCamAudioPro && typeof window.xlCamAudioPro.updateState === "function") {
+              window.xlCamAudioPro.updateState({ hdmiRange: mem.hdmiRange });
+            }
+            const lostDeviceId = resolvedVidId;
+            currentVTrack.addEventListener("ended", () => {
+              if (!studioCableAutoRecovery || (camSelect && (camSelect.value === "__none__" || camSelect.value === "__phone_wifi__"))) return;
+              cableBumpHoldActive = true;
+              let tries = 0;
+              const attemptReacquire = async () => {
+                if (!cableBumpHoldActive || tries >= 18) {
+                  cableBumpHoldActive = false;
+                  return;
+                }
+                tries++;
+                try {
+                  const devs = await navigator.mediaDevices.enumerateDevices();
+                  const match = devs.find((d) => d.kind === "videoinput" && (d.deviceId === lostDeviceId || (currentVTrack.label && d.label === currentVTrack.label)));
+                  if (match) {
+                    await connectCameraAndMic(micSelect ? micSelect.value || undefined : undefined, match.deviceId, true);
+                    cableBumpHoldActive = false;
+                    return;
+                  }
+                } catch (e) {}
+                autoRecoveryRetryTimer = setTimeout(attemptReacquire, 1800);
+              };
+              autoRecoveryRetryTimer = setTimeout(attemptReacquire, 1200);
+            });
             applyHardwareCameraZoom(hwTargetZoom);
             if (window.xlCamAudioPro) {
               const vInfo = window.xlCamAudioPro.inspectVideoTrack(stream);
@@ -9308,6 +9545,10 @@
               window.xlCamAudioPro.applyUvcHardwareConstraints();
             }
           }
+          recomputeAutoLipSyncIfEnabled();
+          try {
+            window.dispatchEvent(new CustomEvent("xl-rig-state-changed", { detail: window.xlStudioRig.getActiveRigInfo() }));
+          } catch (e) {}
           if (stream && stream.getAudioTracks().length > 0) {
             setupStudioAudioChain(stream);
             if (window.xlCamAudioPro) {
@@ -9458,8 +9699,13 @@
           window.xlLiveBroadcastDest = audioCtx.createMediaStreamDestination();
         }
         window.xlAudioCtx = audioCtx;
+        const lipSyncDelayNode = audioCtx.createDelay(0.5);
+        lipSyncDelayNode.delayTime.value = Math.max(0, Math.min(0.25, (Number(studioLipSyncMs) || 0) / 1000));
+        activeLipSyncDelayNode = lipSyncDelayNode;
+
         activeVoiceGraphNodes = [
           src,
+          lipSyncDelayNode,
           rawAnalyser,
           hpFilter,
           mudFilter,
@@ -9489,28 +9735,29 @@
           monitorGainNode
         };
 
-        // 1. Clean high-headroom path to MediaRecorder (prevents double-EQ when FFmpeg masters the take)
-        src.connect(rawAnalyser);
+        // 1. Clean high-headroom path to MediaRecorder (prevents double-EQ when FFmpeg masters the take) + Lip-Sync Delay
+        src.connect(lipSyncDelayNode);
+        lipSyncDelayNode.connect(rawAnalyser);
         rawAnalyser.connect(recordGainNode);
         recordGainNode.connect(recSafetyLimiter);
         recSafetyLimiter.connect(masteredDest);
 
         // 2. Real-time Broadcast Monitor, Live RTMPS Stream Bus & Level Meter Chain (+ v3.5 Hum Notch & AudioWorklet Noise Gate)
         if (window.xlCamAudioPro && typeof window.xlCamAudioPro.createStudioNoiseGateNode === "function") {
-          src.connect(hpFilter);
+          lipSyncDelayNode.connect(hpFilter);
           window.xlCamAudioPro
             .createStudioNoiseGateNode(audioCtx)
             .then((gateWrap) => {
               if (gateWrap && gateWrap.inputNode && gateWrap.outputNode) {
                 activeVoiceGraphNodes.push(gateWrap.inputNode, gateWrap.outputNode);
-                try { src.disconnect(hpFilter); } catch (e) {}
-                src.connect(gateWrap.inputNode);
+                try { lipSyncDelayNode.disconnect(hpFilter); } catch (e) {}
+                lipSyncDelayNode.connect(gateWrap.inputNode);
                 gateWrap.outputNode.connect(hpFilter);
               }
             })
             .catch(() => {});
         } else {
-          src.connect(hpFilter);
+          lipSyncDelayNode.connect(hpFilter);
         }
         hpFilter.connect(mudFilter);
         mudFilter.connect(echoFilter);
@@ -11770,13 +12017,13 @@
     // Auto-Updater & Package Download Listener
     const appUpdateBtn = document.getElementById("appUpdateBtn");
     const topInstallUpdateBtn = document.getElementById("topInstallUpdateBtn");
-    let currentUpdateState = { status: "idle", currentVersion: "3.7.0", latestVersion: "3.7.0", percent: 0 };
+    let currentUpdateState = { status: "idle", currentVersion: "3.8.0", latestVersion: "3.8.0", percent: 0 };
     let updateResetTimer = null;
 
     function applyUpdateButtonState(uState) {
       if (!uState || !appUpdateBtn) return;
       currentUpdateState = uState;
-      const ver = uState.currentVersion || "3.7.0";
+      const ver = uState.currentVersion || "3.8.0";
       const nextVer = uState.latestVersion || ver;
       if (updateResetTimer) {
         clearTimeout(updateResetTimer);
@@ -12784,10 +13031,20 @@
         if (b) b.addEventListener("click", toggleFourMinLoop);
       });
 
-      // 8 Customizable Widgets State (Max 2 Active Simultaneously)
+      // 8 Customizable Widgets State (Max 2 Persistent Active + 1 Dedicated Transient Callout Slot)
+      const TRANSIENT_WIDGET_IDS = new Set(["cta_arrow", "proof_badge"]);
       let activeWidgets = [];
+      let activeTransientWidget = "";
       let widgetAutoHideTimers = {};
       let flashDealEndsAtMs = performance.now() + 180000;
+
+      function isWidgetOnAir(id) {
+        return TRANSIENT_WIDGET_IDS.has(id) ? activeTransientWidget === id : activeWidgets.includes(id);
+      }
+
+      function getAllActiveWidgets() {
+        return activeTransientWidget ? activeWidgets.concat([activeTransientWidget]) : activeWidgets.slice();
+      }
       let groupDealCount = 0;
       let groupDealGoal = 25;
       let groupDealStepSize = 25;
@@ -12988,7 +13245,7 @@
         if (prSub) prSub.textContent = prTxt.slice(0, 22);
         if (prBar) {
           const meta = timedWidgetMeta.proof_badge;
-          if (activeWidgets.includes("proof_badge") && meta && meta.dur > 0) {
+          if (isWidgetOnAir("proof_badge") && meta && meta.dur > 0) {
             const rem = Math.max(0, meta.end - performance.now());
             prBar.style.width = `${Math.min(100, (rem / meta.dur) * 100)}%`;
           } else {
@@ -13004,7 +13261,7 @@
         }
         if (ctaBar) {
           const meta = timedWidgetMeta.cta_arrow;
-          if (activeWidgets.includes("cta_arrow") && meta && meta.dur > 0) {
+          if (isWidgetOnAir("cta_arrow") && meta && meta.dur > 0) {
             const rem = Math.max(0, meta.end - performance.now());
             ctaBar.style.width = `${Math.min(100, (rem / meta.dur) * 100)}%`;
           } else {
@@ -13024,7 +13281,7 @@
         }
         document.querySelectorAll("[data-widget-card]").forEach((pad) => {
           const id = pad.getAttribute("data-widget-card");
-          const isOn = activeWidgets.includes(id);
+          const isOn = isWidgetOnAir(id);
           const isStaged = id === stagedWidgetId;
           pad.classList.toggle("live-pad", isOn);
           pad.classList.toggle("staged-pad", isStaged);
@@ -13048,7 +13305,7 @@
         const stagedMeta = PAD_ORDER.find((p) => p.id === stagedWidgetId) || PAD_ORDER[0];
         if (stagingPadTitle) stagingPadTitle.textContent = stagedMeta.title;
         if (stagingTakeLiveBtn) {
-          const stagedIsLive = activeWidgets.includes(stagedWidgetId);
+          const stagedIsLive = isWidgetOnAir(stagedWidgetId);
           stagingTakeLiveBtn.classList.toggle("is-live", stagedIsLive);
           stagingTakeLiveBtn.textContent = stagedIsLive ? "Take Off Air" : "Send LIVE";
         }
@@ -13077,6 +13334,40 @@
           delete widgetAutoHideTimers[id];
         }
         delete timedWidgetMeta[id];
+
+        if (TRANSIENT_WIDGET_IDS.has(id)) {
+          const alreadyTransient = activeTransientWidget === id;
+          const shouldEnable = typeof forceOn === "boolean" ? forceOn : !alreadyTransient;
+          if (!shouldEnable) {
+            if (activeTransientWidget === id) activeTransientWidget = "";
+            syncWidgetButtonsUI();
+            return;
+          }
+          if (activeTransientWidget && activeTransientWidget !== id) {
+            if (widgetAutoHideTimers[activeTransientWidget]) {
+              clearTimeout(widgetAutoHideTimers[activeTransientWidget]);
+              delete widgetAutoHideTimers[activeTransientWidget];
+            }
+            delete timedWidgetMeta[activeTransientWidget];
+          }
+          activeTransientWidget = id;
+          if (id === "proof_badge") {
+            const dur = parseInt(wProofDurSelect?.value || "8000", 10) || 0;
+            if (dur > 0) {
+              timedWidgetMeta[id] = { dur, end: performance.now() + dur };
+              widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("proof_badge", false), dur);
+            }
+          } else if (id === "cta_arrow") {
+            const dur = parseInt(wCtaDurSelect?.value || "5000", 10) || 0;
+            if (dur > 0) {
+              timedWidgetMeta[id] = { dur, end: performance.now() + dur };
+              widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("cta_arrow", false), dur);
+            }
+          }
+          syncWidgetButtonsUI();
+          return;
+        }
+
         const already = activeWidgets.includes(id);
         const shouldEnable = typeof forceOn === "boolean" ? forceOn : !already;
         if (!shouldEnable) {
@@ -13101,19 +13392,6 @@
         }
         if (id === "flash_timer") {
           flashDealEndsAtMs = performance.now() + getConfiguredFlashDurationMs();
-        }
-        if (id === "proof_badge") {
-          const dur = parseInt(wProofDurSelect?.value || "8000", 10) || 0;
-          if (dur > 0) {
-            timedWidgetMeta[id] = { dur, end: performance.now() + dur };
-            widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("proof_badge", false), dur);
-          }
-        } else if (id === "cta_arrow") {
-          const dur = parseInt(wCtaDurSelect?.value || "5000", 10) || 0;
-          if (dur > 0) {
-            timedWidgetMeta[id] = { dur, end: performance.now() + dur };
-            widgetAutoHideTimers[id] = setTimeout(() => setWidgetActive("cta_arrow", false), dur);
-          }
         }
         syncWidgetButtonsUI();
       }
@@ -13427,16 +13705,58 @@
       } catch (e) {}
 
       let webcastCurrentlyConnected = false;
+      let armedHandleValue = "";
+      let armedHandleRetryTimer = null;
+
+      function clearArmedHandleLoop() {
+        armedHandleValue = "";
+        if (armedHandleRetryTimer) {
+          clearInterval(armedHandleRetryTimer);
+          armedHandleRetryTimer = null;
+        }
+      }
+
+      async function trySilentArmedHandleConnect() {
+        if (!armedHandleValue || webcastCurrentlyConnected) return;
+        try {
+          const r = await fetch(`${baseHost}/live-telemetry/connect-handle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ handle: armedHandleValue })
+          });
+          const d = await r.json();
+          if (d && d.ok) {
+            clearArmedHandleLoop();
+            const curOrd = (d.telemetry && d.telemetry.ordersTotal) || 0;
+            lastSeenLiveOrdersTotal = curOrd;
+            groupRoundBaselineOrders = curOrd;
+            groupManualOffset = 0;
+            groupDealCount = 0;
+            groupDealUnlocked = false;
+            syncWidgetButtonsUI();
+          }
+        } catch (e) {}
+      }
 
       if (liveSyncConnectBtn && liveSyncHandleInput) {
         liveSyncConnectBtn.addEventListener("click", async () => {
           if (webcastCurrentlyConnected) {
+            clearArmedHandleLoop();
             liveSyncConnectBtn.textContent = "...";
             try {
               await fetch(`${baseHost}/live-telemetry/disconnect`, { method: "POST" });
             } catch (e) {}
             webcastCurrentlyConnected = false;
             liveSyncConnectBtn.textContent = "Connect";
+            return;
+          }
+          if (armedHandleValue) {
+            clearArmedHandleLoop();
+            liveSyncConnectBtn.textContent = "Connect";
+            if (liveSyncStatusBadge) {
+              liveSyncStatusBadge.textContent = "Offline";
+              liveSyncStatusBadge.style.color = "#94a3b8";
+            }
             return;
           }
           const h = (liveSyncHandleInput.value || "").replace(/^@+/, "").trim();
@@ -13459,11 +13779,17 @@
             });
             const d = await r.json();
             if (!d || !d.ok) {
+              armedHandleValue = h;
+              liveSyncConnectBtn.textContent = "Armed";
               if (liveSyncStatusBadge) {
-                liveSyncStatusBadge.textContent = (d && d.error) ? d.error.slice(0, 34) : "Not LIVE";
-                liveSyncStatusBadge.style.color = "#fda4af";
+                liveSyncStatusBadge.textContent = `Armed (@${h})`;
+                liveSyncStatusBadge.title = "Saved — auto-connects every 12s once your TikTok LIVE starts";
+                liveSyncStatusBadge.style.color = "#7dd3fc";
               }
+              if (armedHandleRetryTimer) clearInterval(armedHandleRetryTimer);
+              armedHandleRetryTimer = setInterval(trySilentArmedHandleConnect, 12000);
             } else {
+              clearArmedHandleLoop();
               // Start Group Deal round cleanly from current live orders
               const curOrd = (d.telemetry && d.telemetry.ordersTotal) || 0;
               lastSeenLiveOrdersTotal = curOrd;
@@ -13771,8 +14097,11 @@
           const tel = d.telemetry;
 
           webcastCurrentlyConnected = Boolean(tel.webcastConnected);
+          if (tel.connected && armedHandleValue) {
+            clearArmedHandleLoop();
+          }
           if (liveSyncConnectBtn) {
-            liveSyncConnectBtn.textContent = webcastCurrentlyConnected ? "Disconnect" : "Connect";
+            liveSyncConnectBtn.textContent = webcastCurrentlyConnected ? "Disconnect" : armedHandleValue ? "Armed" : "Connect";
           }
 
           if (liveSyncStatusBadge) {
@@ -13783,6 +14112,9 @@
               if (tel.gmvText) parts.push(tel.gmvText);
               liveSyncStatusBadge.textContent = parts.length ? `LIVE • ${parts.join(" • ")}` : (tel.statusText || "LIVE Linked");
               liveSyncStatusBadge.style.color = "#25f4ee";
+            } else if (armedHandleValue) {
+              liveSyncStatusBadge.textContent = `Armed (@${armedHandleValue})`;
+              liveSyncStatusBadge.style.color = "#7dd3fc";
             } else {
               liveSyncStatusBadge.textContent = tel.statusText && tel.statusText !== "Not connected" ? tel.statusText.slice(0, 28) : "Offline";
               liveSyncStatusBadge.style.color = "#94a3b8";
@@ -14077,8 +14409,9 @@
         if (tCtx.canvas === camCanvas) {
           window.xlLastWidgetBounds = {};
         }
-        const bonusArrowOn = !activeWidgets.includes("cta_arrow") && performance.now() < groupDealBonusArrowEndsAtMs;
-        const renderWidgets = bonusArrowOn ? activeWidgets.concat(["cta_arrow"]) : activeWidgets;
+        const baseRenderList = getAllActiveWidgets();
+        const bonusArrowOn = !baseRenderList.includes("cta_arrow") && performance.now() < groupDealBonusArrowEndsAtMs;
+        const renderWidgets = bonusArrowOn ? baseRenderList.concat(["cta_arrow"]) : baseRenderList;
         if (!renderWidgets.length && !pinnedViewerQuestion) {
           if (tCtx.canvas === camCanvas && typeof window.xlSyncWidgetTransformBoxDom === "function") {
             window.xlSyncWidgetTransformBoxDom();
@@ -14909,15 +15242,33 @@
           applyWorkspaceAndTabUI();
         },
         setWidgetActive,
-        getActiveWidgets: () => activeWidgets.slice(),
+        getActiveWidgets: () => getAllActiveWidgets(),
+        getPersistentActiveWidgets: () => activeWidgets.slice(),
+        getTransientActiveWidget: () => activeTransientWidget || "",
         setActiveWidgets: (arr) => {
           Object.keys(widgetAutoHideTimers).forEach((k) => {
             clearTimeout(widgetAutoHideTimers[k]);
             delete widgetAutoHideTimers[k];
           });
-          activeWidgets = Array.isArray(arr) ? arr.slice(0, 2) : [];
+          Object.keys(timedWidgetMeta).forEach((k) => delete timedWidgetMeta[k]);
+          const list = Array.isArray(arr) ? arr : [];
+          activeWidgets = list.filter((id) => !TRANSIENT_WIDGET_IDS.has(id)).slice(0, 2);
+          activeTransientWidget = list.find((id) => TRANSIENT_WIDGET_IDS.has(id)) || "";
           syncWidgetButtonsUI();
         },
+        isFourMinLoopRunning: () => liveLoopRunning,
+        toggleFourMinLoop,
+        getFlashRemainingSec: () =>
+          activeWidgets.includes("flash_timer") || groupDealClaimActive
+            ? Math.max(0, Math.ceil((flashDealEndsAtMs - performance.now()) / 1000))
+            : -1,
+        getLiveChatHistory: () => liveChatHistory.slice(),
+        pinChatBySeq: (seq) => {
+          const found = liveChatHistory.find((x) => x.seq === Number(seq));
+          if (found) setPinnedViewerQuestion(found);
+        },
+        getPinnedQuestion: () => (pinnedViewerQuestion ? Object.assign({}, pinnedViewerQuestion) : null),
+        getArmedHandle: () => armedHandleValue,
         getStagedWidgetId: () => stagedWidgetId,
         selectStagedPad,
         setGroupDealCustom: (cnt, goal) => {
@@ -14971,5 +15322,7 @@
   <script src="/public/js/v35-studio-ui.js"></script>
   <script src="/public/js/v36-auction-and-music.js"></script>
   <script src="/public/js/v37-simplified-ux.js"></script>
+  <script src="/public/js/v38-production-and-host-kpi.js"></script>
+  <script src="/public/js/v39-pro-live-ecommerce.js"></script>
 </body>
 </html>

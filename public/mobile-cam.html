@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XL Wireless Phone Macro Camera</title>
+  <title>XL Studio Wireless Phone Camera</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    *:focus-visible { outline: 2px solid #25f4ee; outline-offset: 2px; }
+    *:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
     body {
       background: #06090f;
       color: #f8fafc;
@@ -18,23 +18,52 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px;
+      gap: 10px;
     }
-    .top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
-    .badge { padding: 4px 10px; border-radius: 999px; background: rgba(37, 244, 238, 0.16); color: #25f4ee; font-size: 12px; font-weight: 700; }
+    .top { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; gap: 8px; }
+    .badge { padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .slot-bar {
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      background: #0d1320;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+    }
+    .slot-btn {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .slot-btn.active {
+      background: rgba(248, 250, 252, 0.14);
+      border-color: rgba(248, 250, 252, 0.36);
+      color: #ffffff;
+    }
     video {
       width: 100%;
       max-width: 400px;
+      flex: 1 1 auto;
+      min-height: 0;
       aspect-ratio: 9 / 16;
       object-fit: cover;
       border-radius: 14px;
       border: 1px solid rgba(148, 163, 184, 0.3);
       background: #0f172a;
     }
-    .controls { width: 100%; max-width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .controls { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     button {
       min-height: 44px;
-      padding: 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.34);
       background: #111827;
@@ -46,22 +75,28 @@
     }
     button.primary { background: #d91b42; border-color: #fe2c55; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .note { font-size: 13px; color: #cbd5e1; text-align: center; line-height: 1.45; }
+    .note { font-size: 12.5px; color: #cbd5e1; text-align: center; line-height: 1.4; max-width: 420px; }
   </style>
 </head>
 <body>
   <div class="top">
-    <span>XL Macro Cam (Camera 2)</span>
+    <span id="headerTitle">XL Phone Camera</span>
     <span class="badge" id="statusBadge">Ready</span>
   </div>
+  <div class="slot-bar" role="tablist" aria-label="Target Camera Slot">
+    <button type="button" class="slot-btn" id="slotCam1Btn" data-slot="cam1">Main Camera 1</button>
+    <button type="button" class="slot-btn" id="slotCam2Btn" data-slot="cam2">Macro Camera 2</button>
+  </div>
   <video id="camVid" autoplay playsinline muted></video>
-  <canvas id="sendCanvas" width="540" height="960" style="display:none;"></canvas>
+  <canvas id="sendCanvas" width="720" height="1280" style="display:none;"></canvas>
   <div class="controls">
     <button id="startBtn" class="primary" type="button">Start Rear Cam</button>
     <button id="flipBtn" type="button">Lens: Rear</button>
   </div>
-  <div class="note" id="noteText">Streams live 9:16 close-up video over Wi-Fi straight into XL Creator Studio Camera 2.</div>
+  <div class="note" id="noteText">Streams live 9:16 video over Wi-Fi straight into XL Studio.</div>
   <script>
+    const params = new URLSearchParams(location.search);
+    let activeSlot = params.get('slot') === 'cam1' ? 'cam1' : 'cam2';
     const vid = document.getElementById('camVid');
     const canvas = document.getElementById('sendCanvas');
     const ctx = canvas.getContext('2d');
@@ -69,23 +104,43 @@
     const noteText = document.getElementById('noteText');
     const startBtn = document.getElementById('startBtn');
     const flipBtn = document.getElementById('flipBtn');
+    const headerTitle = document.getElementById('headerTitle');
     let facing = 'environment';
     let currentStream = null;
     let pumpTimer = null;
     let inFlight = false;
     let consecutiveUploadErrors = 0;
 
+    function syncSlotUI() {
+      const isMain = activeSlot === 'cam1';
+      document.getElementById('slotCam1Btn').classList.toggle('active', isMain);
+      document.getElementById('slotCam2Btn').classList.toggle('active', !isMain);
+      headerTitle.textContent = isMain ? 'XL Main Camera 1' : 'XL Macro Camera 2';
+      canvas.width = isMain ? 720 : 540;
+      canvas.height = isMain ? 1280 : 960;
+      noteText.textContent = isMain
+        ? 'Streaming 9:16 video into XL Studio Primary Camera 1.'
+        : 'Streaming 9:16 close-up video into XL Studio Camera 2.';
+    }
+
+    document.querySelectorAll('[data-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSlot = btn.getAttribute('data-slot') === 'cam1' ? 'cam1' : 'cam2';
+        syncSlotUI();
+      });
+    });
+
     function syncControlLabels() {
       const active = Boolean(currentStream);
       const lensName = facing === 'environment' ? 'Rear' : 'Front';
-      flipBtn.textContent = `Lens: ${lensName}`;
-      startBtn.textContent = active ? 'Stop Camera' : `Start ${lensName} Cam`;
+      flipBtn.textContent = 'Lens: ' + lensName;
+      startBtn.textContent = active ? 'Stop Camera' : 'Start ' + lensName + ' Cam';
     }
 
     function stopCam() {
       if (pumpTimer) { clearInterval(pumpTimer); pumpTimer = null; }
       if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
+        currentStream.getTracks().forEach((t) => t.stop());
         currentStream = null;
       }
       vid.srcObject = null;
@@ -97,11 +152,13 @@
     async function startCam() {
       startBtn.disabled = true;
       try {
-        if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+        if (currentStream) currentStream.getTracks().forEach((t) => t.stop());
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          noteText.textContent = 'Tip: On iOS/Android HTTP LAN, use USB tether or enable insecure origin in Chrome flags, or select DroidCam/Camo in XL Studio.';
+          const guessHttpsPort = (parseInt(location.port || '3100', 10) || 3100) + 443;
+          const secureHref = 'https://' + location.hostname + ':' + guessHttpsPort + '/mobile-cam?slot=' + activeSlot;
+          noteText.innerHTML = 'Phone browsers require HTTPS for camera access. <a href="' + secureHref + '" style="color:#38bdf8;font-weight:700;">Tap here to open Secure HTTPS Link</a> (then tap Advanced -> Proceed).';
           statusBadge.classList.add('warn');
-          statusBadge.textContent = 'HTTPS Needed';
+          statusBadge.textContent = 'Tap HTTPS Link';
           return;
         }
         currentStream = await navigator.mediaDevices.getUserMedia({
@@ -117,14 +174,16 @@
         if (pumpTimer) clearInterval(pumpTimer);
         pumpTimer = setInterval(() => {
           if (inFlight || vid.readyState < 2) return;
-          const vw = vid.videoWidth || 540;
-          const vh = vid.videoHeight || 960;
-          const sc = Math.max(540 / vw, 960 / vh);
-          ctx.drawImage(vid, (540 - vw * sc) / 2, (960 - vh * sc) / 2, vw * sc, vh * sc);
+          const tw = canvas.width;
+          const th = canvas.height;
+          const vw = vid.videoWidth || tw;
+          const vh = vid.videoHeight || th;
+          const sc = Math.max(tw / vw, th / vh);
+          ctx.drawImage(vid, (tw - vw * sc) / 2, (th - vh * sc) / 2, vw * sc, vh * sc);
           inFlight = true;
           canvas.toBlob((blob) => {
             if (!blob) { inFlight = false; return; }
-            fetch('/mobile-cam/frame', { method: 'POST', body: blob })
+            fetch('/mobile-cam/frame?slot=' + activeSlot, { method: 'POST', body: blob })
               .then((r) => {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 if (consecutiveUploadErrors > 0) {
@@ -137,22 +196,24 @@
                 consecutiveUploadErrors++;
                 if (consecutiveUploadErrors >= 4) {
                   statusBadge.classList.add('warn');
-                  statusBadge.textContent = 'Disconnected — Retrying';
+                  statusBadge.textContent = 'Reconnecting...';
                 }
               })
               .finally(() => { inFlight = false; });
-          }, 'image/jpeg', 0.76);
-        }, 65);
+          }, 'image/jpeg', 0.8);
+        }, 55);
       } catch (err) {
         statusBadge.classList.add('warn');
         statusBadge.textContent = 'Permission Needed';
-        noteText.textContent = err && err.message ? err.message : 'Allow camera access to stream macro feed.';
+        noteText.textContent = err && err.message ? err.message : 'Allow camera access to stream video.';
         syncControlLabels();
       } finally {
         startBtn.disabled = false;
       }
     }
 
+    syncSlotUI();
+    syncControlLabels();
     startBtn.addEventListener('click', () => {
       if (currentStream) stopCam();
       else startCam();

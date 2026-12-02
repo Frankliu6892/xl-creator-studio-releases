@@ -310,12 +310,17 @@
         pointer-events: auto;
       }
 
-      /* 5. TRUE 2-ZONE EZ STUDIO (Night-and-Day Separation from Pro Desk) */
-      body[data-ui-level="ez"] .workspace-grid {
+      /* 5. TRUE 2-ZONE EZ STUDIO (Opens Left Dock Dynamically When User Drags a Window There!) */
+      body[data-ui-level="ez"]:not(.v39-ez-left-populated) .workspace-grid {
         --left-pane-w: 0px !important;
       }
-      body[data-ui-level="ez"] #leftDock,
-      body[data-ui-level="ez"] #leftPaneResizer,
+      body[data-ui-level="ez"]:not(.v39-ez-left-populated) #leftDock,
+      body[data-ui-level="ez"]:not(.v39-ez-left-populated) #leftPaneResizer,
+      body[data-ui-level="ez"] #leftDockTabBar,
+      body[data-ui-level="ez"] #v37InteractiveSwitchWrap,
+      body[data-ui-level="ez"] #webcamSettingsCard,
+      body[data-ui-level="ez"] #module-layers,
+      body[data-ui-level="ez"] #module-hook,
       body[data-ui-level="ez"] #openDeckControllerModalBtn,
       body[data-ui-level="ez"] #pinStripBtn,
       body[data-ui-level="ez"] #v37ProProfileSelect,
@@ -1553,6 +1558,23 @@
     const isLive = !document.getElementById("liveStreamTransportDock")?.classList.contains("ws-hidden");
     document.body.setAttribute("data-v37-ws", isLive ? "live" : "video");
 
+    // Keep #module-ez-boosters pinned inside #rightDock below #module-live-sync unless user explicitly docked it elsewhere
+    const ezBoostersEl = document.getElementById("module-ez-boosters");
+    const rightDockEl = document.getElementById("rightDock");
+    const liveSyncEl = document.getElementById("module-live-sync");
+    if (ezBoostersEl && rightDockEl && !ezBoostersEl.dataset.v39Docked) {
+      if (ezBoostersEl.parentElement !== rightDockEl) {
+        if (liveSyncEl && liveSyncEl.parentElement === rightDockEl) {
+          liveSyncEl.insertAdjacentElement("afterend", ezBoostersEl);
+        } else {
+          rightDockEl.insertBefore(ezBoostersEl, rightDockEl.firstChild);
+        }
+      }
+      if (!document.body.classList.contains("v37-layout-unlocked") && ezBoostersEl.classList.contains("collapsed")) {
+        ezBoostersEl.classList.remove("collapsed");
+      }
+    }
+
     if (typeof applyProLeftTabFn === "function" && document.body.getAttribute("data-ui-level") === "advanced") {
       applyProLeftTabFn(currentProLeftTab);
     }
@@ -1656,10 +1678,16 @@
     const bottomLoopBtn = document.getElementById("bottomLoopToggleBtn");
     const loopClock = document.getElementById("liveLoopClock");
     const loopPhase = document.getElementById("liveLoopPhaseLabel");
-    if (bottomLoopBtn && /stop/i.test(bottomLoopBtn.textContent || "") && loopPhase && loopClock) {
+    const loopActive =
+      (window.xlStudioV2 && typeof window.xlStudioV2.isFourMinLoopRunning === "function" && window.xlStudioV2.isFourMinLoopRunning()) ||
+      Boolean(bottomLoopBtn && /reset|stop/i.test(bottomLoopBtn.textContent || ""));
+    if (loopActive && loopPhase && loopClock) {
       const banner = document.getElementById("v37StageCoachBanner");
       if (banner && !coachBannerTimer) {
-        banner.textContent = `${loopPhase.textContent} • ${loopClock.textContent}`;
+        const actCue = document.getElementById("liveLoopActionCue");
+        banner.textContent = actCue && actCue.textContent
+          ? `${loopPhase.textContent} (${loopClock.textContent}) — ${actCue.textContent}`
+          : `${loopPhase.textContent} • ${loopClock.textContent}`;
         banner.style.display = "inline-flex";
       }
     } else if (!coachBannerTimer) {

@@ -1,4 +1,5 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -121,6 +122,7 @@ const { auditLiveOverlayCompliance, sanitizeLiveOverlayText, validateScarcityCla
 const { createDeckHub, synthesizeEarbudSpeechWav } = require('./lib/deck-and-tts-hub.js');
 const { createBootAutoTuner } = require('./lib/boot-auto-tuner.js');
 const { createTikTokSecurityShield } = require('./lib/tiktok-security-shield.js');
+const { generateSelfSignedLanTls } = require('./lib/self-signed-lan-tls.js');
 const { createWindowsMediaBridge } = require('./lib/windows-media-bridge.js');
 const { createAuctionEngine } = require('./lib/auction-engine.js');
 const {
@@ -134,7 +136,7 @@ const {
 } = require('./lib/http-utils.js');
 let STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
 const APP_PKG_VERSION = (() => {
-  try { return require('./package.json').version || '3.7.0'; } catch (_) { return '3.7.0'; }
+  try { return require('./package.json').version || '3.8.0'; } catch (_) { return '3.8.0'; }
 })();
 
 const STUDIO_CSP_HEADER =
@@ -401,6 +403,9 @@ setTimeout(() => {
 const sseClients = new Set();
 let latestMobileCamJpeg = null;
 let latestMobileCamTs = 0;
+let latestMobileCam1Jpeg = null;
+let latestMobileCam1Ts = 0;
+const liveHighlightMarkers = [];
 
 function broadcastSseEvent(eventName, dataObj) {
   if (sseClients.size === 0) return;
@@ -3085,27 +3090,57 @@ function burnCleanMp4WithPhrases({ vaultKey, preset = 'auto', burnCaptions, burn
 
 let lanCompanionServer = null;
 let lanCompanionBoundIp = '';
+let lanHttpsCompanionServer = null;
+let lanHttpsBoundPort = 0;
 
 function ensureLanCompanionListener() {
-  if (lanCompanionServer) return true;
   const lanIp = getLanIp();
   if (!lanIp || lanIp === '127.0.0.1') return false;
-  try {
-    const srv = http.createServer(handleStudioHttpRequest);
-    srv.on('error', (err) => {
-      appendStudioDiagnosticLog('lanCompanion.error', err);
-      lanCompanionServer = null;
-      lanCompanionBoundIp = '';
-    });
-    srv.listen({ port: STUDIO_LISTEN_PORT, host: lanIp }, () => {
-      lanCompanionBoundIp = lanIp;
-    });
-    lanCompanionServer = srv;
-    return true;
-  } catch (err) {
-    appendStudioDiagnosticLog('lanCompanion.init', err);
-    return false;
+  if (!lanCompanionServer) {
+    try {
+      const srv = http.createServer(handleStudioHttpRequest);
+      srv.on('error', (err) => {
+        appendStudioDiagnosticLog('lanCompanion.error', err);
+        lanCompanionServer = null;
+        lanCompanionBoundIp = '';
+      });
+      srv.listen({ port: STUDIO_LISTEN_PORT, host: lanIp }, () => {
+        lanCompanionBoundIp = lanIp;
+      });
+      lanCompanionServer = srv;
+    } catch (err) {
+      appendStudioDiagnosticLog('lanCompanion.init', err);
+    }
   }
+  if (!lanHttpsCompanionServer) {
+    try {
+      const tlsPair = generateSelfSignedLanTls(lanIp);
+      const hSrv = https.createServer(tlsPair, handleStudioHttpRequest);
+      const preferredHttpsPort = STUDIO_LISTEN_PORT + 443;
+      hSrv.on('error', () => {
+        try {
+          const hSrv2 = https.createServer(tlsPair, handleStudioHttpRequest);
+          hSrv2.on('error', () => {
+            lanHttpsCompanionServer = null;
+            lanHttpsBoundPort = 0;
+          });
+          hSrv2.listen({ port: 0, host: lanIp }, () => {
+            const addr = hSrv2.address();
+            lanHttpsBoundPort = (addr && addr.port) || 0;
+          });
+          lanHttpsCompanionServer = hSrv2;
+        } catch (_) {}
+      });
+      hSrv.listen({ port: preferredHttpsPort, host: lanIp }, () => {
+        const addr = hSrv.address();
+        lanHttpsBoundPort = (addr && addr.port) || preferredHttpsPort;
+      });
+      lanHttpsCompanionServer = hSrv;
+    } catch (err) {
+      appendStudioDiagnosticLog('lanHttpsCompanion.init', err);
+    }
+  }
+  return Boolean(lanCompanionServer || lanHttpsCompanionServer);
 }
 
 function handleStudioHttpRequest(req, res) {
@@ -4535,43 +4570,132 @@ function handleStudioHttpRequest(req, res) {
   if (req.method === 'GET' && cleanUrl === '/mobile-cam/qr') {
     req.resume();
     ensureLanCompanionListener();
-    const lanUrl = `http://${getLanIp()}:${STUDIO_LISTEN_PORT}/mobile-cam`;
+    const uObj = new URL(req.url || '/mobile-cam/qr', 'http://127.0.0.1');
+    const slot = uObj.searchParams.get('slot') === 'cam1' ? 'cam1' : 'cam2';
+    const lanIp = getLanIp();
+    const httpsPort = lanHttpsBoundPort || (STUDIO_LISTEN_PORT + 443);
+    const httpsUrl = lanIp && lanIp !== '127.0.0.1'
+      ? `https://${lanIp}:${httpsPort}/mobile-cam?slot=${slot}`
+      : `http://127.0.0.1:${STUDIO_LISTEN_PORT}/mobile-cam?slot=${slot}`;
+    const httpUrl = `http://${lanIp}:${STUDIO_LISTEN_PORT}/mobile-cam?slot=${slot}`;
     return sendJson(res, 200, {
       ok: true,
-      url: lanUrl,
-      qrSvg: generateQrSvg(lanUrl)
+      slot,
+      url: httpsUrl,
+      httpUrl,
+      httpsPort,
+      qrSvg: generateQrSvg(httpsUrl)
     });
   }
 
   if (req.method === 'POST' && cleanUrl === '/mobile-cam/frame') {
+    const uObj = new URL(req.url || '/mobile-cam/frame', 'http://127.0.0.1');
+    const slot = uObj.searchParams.get('slot') === 'cam1' ? 'cam1' : 'cam2';
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
       const buf = Buffer.concat(chunks);
       if (buf && buf.length > 128) {
-        latestMobileCamJpeg = buf;
-        latestMobileCamTs = Date.now();
+        if (slot === 'cam1') {
+          latestMobileCam1Jpeg = buf;
+          latestMobileCam1Ts = Date.now();
+        } else {
+          latestMobileCamJpeg = buf;
+          latestMobileCamTs = Date.now();
+        }
       }
-      return sendJson(res, 200, { ok: true });
+      return sendJson(res, 200, { ok: true, slot });
     });
     return;
   }
 
   if (req.method === 'GET' && cleanUrl === '/mobile-cam/latest') {
     req.resume();
-    if (latestMobileCamJpeg && Date.now() - latestMobileCamTs < 15000) {
+    const uObj = new URL(req.url || '/mobile-cam/latest', 'http://127.0.0.1');
+    const slot = uObj.searchParams.get('slot') === 'cam1' ? 'cam1' : 'cam2';
+    const targetBuf = slot === 'cam1' ? latestMobileCam1Jpeg : latestMobileCamJpeg;
+    const targetTs = slot === 'cam1' ? latestMobileCam1Ts : latestMobileCamTs;
+    if (targetBuf && Date.now() - targetTs < 15000) {
       res.writeHead(200, {
         'Content-Type': 'image/jpeg',
-        'Content-Length': latestMobileCamJpeg.length,
+        'Content-Length': targetBuf.length,
         'Cache-Control': 'no-store',
         'Connection': 'close'
       });
-      res.end(latestMobileCamJpeg);
+      res.end(targetBuf);
       return;
     }
     res.writeHead(204, { 'Connection': 'close' });
     res.end();
     return;
+  }
+
+  // Storage Vault & Highlight Marker Endpoints (v3.9 Professional Live E-Commerce Suite)
+  if (req.method === 'GET' && cleanUrl === '/api/storage/status') {
+    req.resume();
+    let freeGb = null;
+    try {
+      if (typeof fs.statfsSync === 'function') {
+        const st = fs.statfsSync(scratchDir);
+        freeGb = Number(((Number(st.bavail) * Number(st.bsize)) / (1024 * 1024 * 1024)).toFixed(1));
+      }
+    } catch (_) {}
+    let mp4Count = 0;
+    try {
+      mp4Count = fs.readdirSync(scratchDir).filter((f) => /\.mp4$/i.test(f)).length;
+    } catch (_) {}
+    return sendJson(res, 200, {
+      ok: true,
+      vaultDir: scratchDir,
+      freeGb,
+      mp4Count
+    });
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/api/storage/open-folder') {
+    req.resume();
+    try {
+      if (!fs.existsSync(scratchDir)) fs.mkdirSync(scratchDir, { recursive: true });
+      if (typeof global.xlOpenLocalFolder === 'function') {
+        global.xlOpenLocalFolder(scratchDir);
+      } else if (process.platform === 'win32') {
+        spawn('explorer.exe', [scratchDir], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+      }
+      return sendJson(res, 200, { ok: true, vaultDir: scratchDir });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: 'Unable to open recordings folder' });
+    }
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/live-telemetry/mark-highlight') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let label = 'Viral Demo Moment';
+      let elapsedText = '';
+      try {
+        const b = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        if (b.label) label = String(b.label).trim().slice(0, 80);
+        if (b.elapsedText) elapsedText = String(b.elapsedText).trim().slice(0, 24);
+      } catch (_) {}
+      const pinnedTitle = (liveTelemetryState.pinnedProduct && liveTelemetryState.pinnedProduct.title) || '';
+      const entry = {
+        id: `hl_${Date.now()}`,
+        ts: Date.now(),
+        elapsedText: elapsedText || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        label,
+        pinnedSku: pinnedTitle
+      };
+      liveHighlightMarkers.push(entry);
+      if (liveHighlightMarkers.length > 100) liveHighlightMarkers.shift();
+      return sendJson(res, 200, { ok: true, marker: entry, total: liveHighlightMarkers.length, markers: liveHighlightMarkers.slice(-20) });
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && cleanUrl === '/live-telemetry/highlights') {
+    req.resume();
+    return sendJson(res, 200, { ok: true, markers: liveHighlightMarkers });
   }
 
   // v3.5 Boot Hardware & Network Auto-Tuner + DPAPI Security Vault + Windows Camera Driver Dialog
@@ -5199,12 +5323,14 @@ function handleStudioHttpRequest(req, res) {
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
       let target = 'livecenter';
+      let tileSideBySide = false;
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         if (body.target === 'shop_console') target = 'shop_console';
+        if (body.tileSideBySide) tileSideBySide = true;
       } catch (e) {}
       if (global.xlLiveManagerController && typeof global.xlLiveManagerController.openWindow === 'function') {
-        const st = global.xlLiveManagerController.openWindow(target);
+        const st = global.xlLiveManagerController.openWindow(target, { tileSideBySide });
         return sendJson(res, 200, { ok: true, state: st });
       }
       return sendJson(res, 200, { ok: false, error: 'Desktop LIVE Manager controller unavailable' });
@@ -6538,6 +6664,11 @@ function shutdownStudioServer() {
     try { lanCompanionServer.close(); } catch (e) {}
     lanCompanionServer = null;
     lanCompanionBoundIp = '';
+  }
+  if (lanHttpsCompanionServer) {
+    try { lanHttpsCompanionServer.close(); } catch (e) {}
+    lanHttpsCompanionServer = null;
+    lanHttpsBoundPort = 0;
   }
   try { server.close(); } catch (e) {}
 }

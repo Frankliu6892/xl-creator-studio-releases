@@ -7,6 +7,7 @@ const { LIVE_MANAGER_OBSERVER_V3_SCRIPT, buildShopBagDomActionScript } = require
 const { applyTikTokPartitionHardening } = require("./lib/tiktok-security-shield");
 
 global.xlSafeStorage = safeStorage;
+global.xlOpenLocalFolder = (dirPath) => shell.openPath(String(dirPath || ""));
 
 function resolveUnpackedPath(p) {
   const s = String(p || "");
@@ -197,7 +198,7 @@ function broadcastUpdateState() {
 }
 
 function setupAutoUpdater() {
-  const currentVersion = app.getVersion ? app.getVersion() : "3.7.0";
+  const currentVersion = app.getVersion ? app.getVersion() : "3.8.0";
   const feedUrl = getConfiguredUpdateFeedUrl();
 
   global.xlUpdaterState = {
@@ -705,15 +706,42 @@ async function createWindow() {
           ? "https://seller-us.tiktok.com/compass/live-Streaming"
           : "https://livecenter.tiktok.com/";
       const openHidden = Boolean(opts && opts.background);
+      const tileSideBySide = Boolean(opts && opts.tileSideBySide);
+
+      const applySideBySideTilingIfRequested = () => {
+        if (openHidden || !tileSideBySide) return;
+        if (!mainWindow || mainWindow.isDestroyed() || !liveManagerWindow || liveManagerWindow.isDestroyed()) return;
+        try {
+          const displays = screen.getAllDisplays();
+          if (displays.length > 1) {
+            const mainDisp = screen.getDisplayMatching(mainWindow.getBounds());
+            const altDisp = displays.find((d) => d.id !== mainDisp.id);
+            if (altDisp && altDisp.workArea) {
+              const aw = altDisp.workArea;
+              liveManagerWindow.setBounds({ x: aw.x + 20, y: aw.y + 20, width: Math.min(1220, aw.width - 40), height: Math.min(900, aw.height - 40) });
+              return;
+            }
+          }
+          const disp = screen.getDisplayMatching(mainWindow.getBounds());
+          const wa = disp && disp.workArea ? disp.workArea : { x: 0, y: 0, width: 1920, height: 1040 };
+          if (mainWindow.isMaximized()) mainWindow.unmaximize();
+          if (liveManagerWindow.isMaximized()) liveManagerWindow.unmaximize();
+          const leftW = Math.max(760, Math.round(wa.width * 0.58));
+          const rightW = Math.max(520, wa.width - leftW);
+          mainWindow.setBounds({ x: wa.x, y: wa.y, width: leftW, height: wa.height });
+          liveManagerWindow.setBounds({ x: wa.x + leftW, y: wa.y, width: rightW, height: wa.height });
+        } catch (_) {}
+      };
 
       if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
         if (!openHidden) {
           if (opts && opts.reloadUrl) liveManagerWindow.loadURL(targetUrl).catch(() => {});
           if (liveManagerWindow.isMinimized()) liveManagerWindow.restore();
+          applySideBySideTilingIfRequested();
           liveManagerWindow.show();
           liveManagerWindow.focus();
         }
-        return { open: true, url: targetUrl };
+        return { open: true, url: targetUrl, tiled: tileSideBySide };
       }
 
       liveManagerWindow = new BrowserWindow({
@@ -732,6 +760,7 @@ async function createWindow() {
           backgroundThrottling: false
         }
       });
+      applySideBySideTilingIfRequested();
 
       const cleanUa = liveManagerWindow.webContents
         .getUserAgent()

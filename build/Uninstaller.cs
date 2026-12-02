@@ -8,8 +8,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Uninstall XL Creator Studio")]
 [assembly: AssemblyProduct("XL Creator Studio")]
 [assembly: AssemblyCompany("XL Exhibit Production LLC")]
-[assembly: AssemblyVersion("3.7.0.0")]
-[assembly: AssemblyFileVersion("3.7.0.0")]
+[assembly: AssemblyVersion("3.8.0.0")]
+[assembly: AssemblyFileVersion("3.8.0.0")]
 
 namespace XLCreatorStudioUninstaller
 {
