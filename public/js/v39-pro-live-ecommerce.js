@@ -30,6 +30,8 @@
       slaHours: "24h",
       freeShipNote: "Free US Shipping"
     },
+    shopLinksOpenMode: "browser", // browser | linked
+    customShopLinks: [],
     hiddenWindows: {}
   };
 
@@ -93,6 +95,7 @@
     if (raw && typeof raw === "object") {
       prefs = Object.assign(cloneObj(DEFAULT_PREFS), raw);
       prefs.brandFacts = Object.assign(cloneObj(DEFAULT_PREFS.brandFacts), raw.brandFacts || {});
+      prefs.customShopLinks = Array.isArray(raw.customShopLinks) ? raw.customShopLinks : [];
       prefs.hiddenWindows = Object.assign({}, raw.hiddenWindows || {});
     }
   } catch (_) {}
@@ -437,11 +440,12 @@
         gap: 5px !important;
       }
 
-      /* De-Clutter EZ Stage Bar & Hide Legacy EZ Setup Card (Replaced by Center Rig Pill + Settings) */
+      /* De-Clutter EZ Stage Bar & Move Legacy Setup + TikTok Sync Card Into Settings */
       #ezBarCamSelect,
       #ezBarMicSelect,
       #ezBarMusicSelect,
-      #module-ez-setup {
+      #module-ez-setup,
+      #module-live-sync {
         display: none !important;
       }
 
@@ -754,6 +758,53 @@
         border: 1px solid rgba(148, 163, 184, 0.3);
         color: #e2e8f0;
       }
+      .v39-portal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 640px) {
+        .v39-portal-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .v39-portal-btn {
+        min-height: 40px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: #131926;
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        color: #f1f5f9;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+      }
+      .v39-portal-btn:hover {
+        background: rgba(248, 250, 252, 0.1);
+        border-color: rgba(248, 250, 252, 0.45);
+        color: #ffffff;
+      }
+      .v39-portal-sub {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+      .v39-saved-link-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: #111723;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
     `;
     document.head.appendChild(st);
   }
@@ -811,7 +862,6 @@
     { id: "prompterCard", label: "Teleprompter" },
     { id: "module-live-chat", label: "Chat & Shop" },
     { id: "module-ez-boosters", label: "Quick Overlays" },
-    { id: "module-live-sync", label: "TikTok Connection" },
     { id: "module-script", label: "Script Editor" },
     { id: "module-takes", label: "Recorded Takes" }
   ];
@@ -1402,6 +1452,7 @@
           </label>
           <button type="button" class="v39-menu-item" id="v39MarkHighlightMenuBtn"><span>Mark Highlight</span><span class="mono-readout" style="font-size:11px;color:#94a3b8;">B</span></button>
           <button type="button" class="v39-menu-item" id="v39PinPrompterMenuBtn"><span>Pin Mini Teleprompter Strip</span></button>
+          <button type="button" class="v39-menu-item" id="v39TikTokShopMenuBtn"><span>TikTok &amp; Shop Links...</span></button>
           <button type="button" class="v39-menu-item" id="v39ResetLayoutMenuBtn" style="color:#fda4af;"><span>Reset Default Layout</span></button>
         </div>
       `;
@@ -1471,6 +1522,11 @@
       document.getElementById("v39PinPrompterMenuBtn")?.addEventListener("click", () => {
         dropdown.classList.remove("is-open");
         document.getElementById("pinStripBtn")?.click();
+      });
+
+      document.getElementById("v39TikTokShopMenuBtn")?.addEventListener("click", () => {
+        dropdown.classList.remove("is-open");
+        openSettingsModal("tiktok_shop");
       });
 
       document.getElementById("v39ResetLayoutMenuBtn")?.addEventListener("click", () => {
@@ -1789,6 +1845,10 @@
         <nav class="v39-settings-nav" role="tablist" aria-label="Settings Categories">
           <div style="font-size:15px;font-weight:800;color:#ffffff;padding:2px 10px 10px;">Studio Settings</div>
           <button type="button" class="v39-settings-nav-btn active" data-v39-set-tab="appearance">Appearance &amp; Layout</button>
+          <button type="button" class="v39-settings-nav-btn" data-v39-set-tab="tiktok_shop" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span>TikTok &amp; Shop</span>
+            <span id="v39NavTikTokDot" style="width:7px;height:7px;border-radius:999px;background:rgba(148,163,184,0.4);flex-shrink:0;"></span>
+          </button>
           <button type="button" class="v39-settings-nav-btn" data-v39-set-tab="rig">Camera &amp; Rig</button>
           <button type="button" class="v39-settings-nav-btn" data-v39-set-tab="audio">Audio &amp; Lip-Sync</button>
           <button type="button" class="v39-settings-nav-btn" data-v39-set-tab="shortcuts">Shortcuts &amp; Clicker</button>
@@ -1854,7 +1914,104 @@
             </div>
           </div>
 
-          <!-- TAB 2: CAMERA & RIG -->
+          <!-- TAB 2: TIKTOK LIVE MANAGER & SHOP LINKS -->
+          <div class="v39-set-pane" data-v39-set-pane="tiktok_shop">
+            <div class="v39-set-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div class="v39-set-group-title">TikTok LIVE Room Connection</div>
+                <span id="v39SetSyncStatusText" class="mono-readout" style="font-size:12px;color:#94a3b8;">Offline</span>
+              </div>
+              <div class="v39-set-desc">Enter your @handle to sync live buyer comments, questions, orders, and product pins automatically once your stream goes live.</div>
+              <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                <input id="v39SetHandleInput" type="text" placeholder="@tiktok_handle" />
+                <button type="button" id="v39SetConnectHandleBtn" class="btn-primary-rec" style="min-height:36px;padding:0 16px;">Connect</button>
+              </div>
+              <label style="display:flex;justify-content:space-between;align-items:center;font-size:13px;cursor:pointer;margin-top:2px;">
+                <span>Auto-sync Live Orders, Pinned Product &amp; Votes</span>
+                <input type="checkbox" id="v39SetAutoSyncCheck" checked />
+              </label>
+            </div>
+
+            <div class="v39-set-group">
+              <div class="v39-set-group-title">TikTok LIVE Manager &amp; Broadcast Consoles</div>
+              <div class="v39-set-desc">Launch the linked desktop TikTok LIVE Manager window for keyless Virtual Camera streaming and 1-tap Shop Bag relay.</div>
+              <div class="v39-portal-grid">
+                <button type="button" id="v39OpenLiveMgrBtn" class="v39-portal-btn">
+                  <span>Open TikTok LIVE Manager</span>
+                  <span class="v39-portal-sub">Linked</span>
+                </button>
+                <button type="button" id="v39OpenLiveMgrTileBtn" class="v39-portal-btn">
+                  <span>Open &amp; Tile Side-by-Side</span>
+                  <span class="v39-portal-sub">Split View</span>
+                </button>
+                <button type="button" id="v39OpenShopLiveConsoleBtn" class="v39-portal-btn">
+                  <span>Open Shop LIVE Console</span>
+                  <span class="v39-portal-sub">Linked</span>
+                </button>
+                <button type="button" id="v39CopyChromeBridgeBtn" class="v39-portal-btn">
+                  <span id="v39CopyChromeBridgeLabel">Copy Chrome Sync Snippet</span>
+                  <span class="v39-portal-sub">Clipboard</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="v39-set-group">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="v39-set-group-title">TikTok Shop &amp; Seller Center Links</div>
+                <div style="display:inline-flex;gap:4px;">
+                  <button type="button" class="v39-choice-btn" data-v39-shop-open-mode="browser" style="min-height:28px;padding:2px 9px;font-size:11.5px;">Default Browser</button>
+                  <button type="button" class="v39-choice-btn" data-v39-shop-open-mode="linked" style="min-height:28px;padding:2px 9px;font-size:11.5px;">Linked Window</button>
+                </div>
+              </div>
+              <div class="v39-portal-grid">
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="seller_center" data-v39-tt-url="https://seller-us.tiktok.com/">
+                  <span>Seller Center Home</span>
+                  <span class="v39-portal-sub">seller-us</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="shop_products" data-v39-tt-url="https://seller-us.tiktok.com/product/manage">
+                  <span>Manage Shop Products</span>
+                  <span class="v39-portal-sub">Catalog</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="shop_orders" data-v39-tt-url="https://seller-us.tiktok.com/order">
+                  <span>Orders &amp; Fulfillment</span>
+                  <span class="v39-portal-sub">48h SLA</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="shop_promotions" data-v39-tt-url="https://seller-us.tiktok.com/promotion/marketing-tools">
+                  <span>Promotions &amp; Flash Deals</span>
+                  <span class="v39-portal-sub">Deals</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="live_analytics" data-v39-tt-url="https://seller-us.tiktok.com/compass/live-analysis">
+                  <span>LIVE Analytics (Compass)</span>
+                  <span class="v39-portal-sub">Post-LIVE</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="affiliate_center" data-v39-tt-url="https://affiliate-us.tiktok.com/">
+                  <span>Affiliate Center</span>
+                  <span class="v39-portal-sub">Collab</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="gmv_max_ads" data-v39-tt-url="https://ads.tiktok.com/">
+                  <span>Ads Manager &amp; LIVE GMV Max</span>
+                  <span class="v39-portal-sub">Ads</span>
+                </button>
+                <button type="button" class="v39-portal-btn" data-v39-tt-portal="tiktok_studio" data-v39-tt-url="https://www.tiktok.com/tiktokstudio">
+                  <span>Creator Center / TikTok Studio</span>
+                  <span class="v39-portal-sub">Creator</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="v39-set-group" style="border-bottom:none;">
+              <div class="v39-set-group-title">Saved Custom Shop &amp; Product Links</div>
+              <div class="v39-set-desc">Save brand storefront URLs, hero product links, or Seller Center contract links for 1-click access.</div>
+              <form id="v39CustomShopLinkForm" style="display:grid;grid-template-columns:160px 1fr auto;gap:8px;align-items:center;" autocomplete="off">
+                <input id="v39CustomLinkLabelIn" type="text" placeholder="Label (e.g. Storefront)" />
+                <input id="v39CustomLinkUrlIn" type="url" placeholder="https://..." />
+                <button type="submit" class="btn-secondary" style="min-height:36px;">Save Link</button>
+              </form>
+              <div id="v39CustomShopLinksList" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: CAMERA & RIG -->
           <div class="v39-set-pane" data-v39-set-pane="rig">
             <div class="v39-set-group">
               <div class="v39-set-group-title">Camera Inputs (DSLR Capture Cards &amp; Phone Ranked First)</div>
@@ -2224,6 +2381,247 @@
     document.getElementById("v39SysObsUrlBtn")?.addEventListener("click", () => { document.getElementById("copyObsCleanUrlBtn")?.click(); });
     document.getElementById("v39SysDiagBtn")?.addEventListener("click", () => { document.getElementById("copyDiagnosticsMenuBtn")?.click(); });
     document.getElementById("v39SysUpdateBtn")?.addEventListener("click", () => { document.getElementById("appUpdateBtn")?.click(); });
+
+    // TikTok & Shop Tab Wiring
+    const setHandleIn = document.getElementById("v39SetHandleInput");
+    const setConnBtn = document.getElementById("v39SetConnectHandleBtn");
+    const setAutoSyncChk = document.getElementById("v39SetAutoSyncCheck");
+    const realHandleIn = document.getElementById("liveSyncHandleInput");
+    const realConnBtn = document.getElementById("liveSyncConnectBtn");
+    const realAutoSyncChk = document.getElementById("liveAutoSyncCheck");
+
+    if (setHandleIn && realHandleIn) {
+      setHandleIn.value = realHandleIn.value || "";
+      setHandleIn.addEventListener("input", () => {
+        realHandleIn.value = setHandleIn.value;
+        realHandleIn.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      setHandleIn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          setConnBtn?.click();
+        }
+      });
+    }
+    if (setConnBtn && realConnBtn) {
+      setConnBtn.addEventListener("click", () => {
+        if (setHandleIn && realHandleIn && realHandleIn.value !== setHandleIn.value) {
+          realHandleIn.value = setHandleIn.value;
+        }
+        realConnBtn.click();
+        setTimeout(syncTikTokShopSettingsUI, 80);
+      });
+    }
+    if (setAutoSyncChk && realAutoSyncChk) {
+      setAutoSyncChk.checked = Boolean(realAutoSyncChk.checked);
+      setAutoSyncChk.addEventListener("change", () => {
+        realAutoSyncChk.checked = Boolean(setAutoSyncChk.checked);
+        realAutoSyncChk.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
+    document.getElementById("v39OpenLiveMgrBtn")?.addEventListener("click", () => {
+      openTikTokPortalTarget("livecenter", { openIn: "linked", tileSideBySide: false });
+    });
+    document.getElementById("v39OpenLiveMgrTileBtn")?.addEventListener("click", () => {
+      close();
+      openTikTokPortalTarget("livecenter", { openIn: "linked", tileSideBySide: true });
+    });
+    document.getElementById("v39OpenShopLiveConsoleBtn")?.addEventListener("click", () => {
+      openTikTokPortalTarget("shop_console", { openIn: "linked", reloadUrl: true });
+    });
+    document.getElementById("v39CopyChromeBridgeBtn")?.addEventListener("click", () => {
+      document.getElementById("copyChromeSyncBtn")?.click();
+      const lbl = document.getElementById("v39CopyChromeBridgeLabel");
+      if (lbl) {
+        lbl.textContent = "Copied Sync Snippet!";
+        setTimeout(() => { lbl.textContent = "Copy Chrome Sync Snippet"; }, 1800);
+      }
+    });
+
+    modal.querySelectorAll("[data-v39-shop-open-mode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        prefs.shopLinksOpenMode = b.getAttribute("data-v39-shop-open-mode") === "linked" ? "linked" : "browser";
+        savePrefs();
+        syncTikTokShopSettingsUI();
+      });
+    });
+
+    modal.querySelectorAll("[data-v39-tt-portal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const portal = btn.getAttribute("data-v39-tt-portal");
+        const fallbackUrl = btn.getAttribute("data-v39-tt-url") || "";
+        const mode = prefs.shopLinksOpenMode === "linked" ? "linked" : "browser";
+        openTikTokPortalTarget(portal, { openIn: mode, reloadUrl: true, fallbackUrl });
+      });
+    });
+
+    const linkForm = document.getElementById("v39CustomShopLinkForm");
+    const linkLblIn = document.getElementById("v39CustomLinkLabelIn");
+    const linkUrlIn = document.getElementById("v39CustomLinkUrlIn");
+    const linkListEl = document.getElementById("v39CustomShopLinksList");
+
+    if (linkForm) {
+      linkForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        let rawUrl = (linkUrlIn?.value || "").trim();
+        if (!rawUrl) return;
+        if (!/^https?:\/\//i.test(rawUrl)) rawUrl = `https://${rawUrl}`;
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+          const label = (linkLblIn?.value || "").trim() || parsed.hostname.replace(/^www\./, "");
+          if (!Array.isArray(prefs.customShopLinks)) prefs.customShopLinks = [];
+          const normalizedUrl = parsed.toString();
+          const existingIdx = prefs.customShopLinks.findIndex((x) => x && x.url === normalizedUrl);
+          if (existingIdx >= 0) {
+            prefs.customShopLinks[existingIdx].label = label;
+          } else {
+            prefs.customShopLinks.push({
+              id: `lnk_${Date.now().toString(36)}`,
+              label,
+              url: normalizedUrl
+            });
+          }
+          savePrefs();
+          if (linkLblIn) linkLblIn.value = "";
+          if (linkUrlIn) linkUrlIn.value = "";
+          renderCustomShopLinksList();
+        } catch (_) {}
+      });
+    }
+
+    if (linkListEl) {
+      linkListEl.addEventListener("click", (e) => {
+        const openBtn = e.target.closest("[data-v39-open-custom-link]");
+        if (openBtn) {
+          openExternalHttpUrl(openBtn.getAttribute("data-v39-open-custom-link"));
+          return;
+        }
+        const copyBtn = e.target.closest("[data-v39-copy-custom-link]");
+        if (copyBtn) {
+          const u = copyBtn.getAttribute("data-v39-copy-custom-link") || "";
+          if (navigator.clipboard && u) navigator.clipboard.writeText(u).catch(() => {});
+          copyBtn.textContent = "Copied";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+          return;
+        }
+        const delBtn = e.target.closest("[data-v39-del-custom-link]");
+        if (delBtn) {
+          const id = delBtn.getAttribute("data-v39-del-custom-link");
+          prefs.customShopLinks = (prefs.customShopLinks || []).filter((x) => x.id !== id);
+          savePrefs();
+          renderCustomShopLinksList();
+        }
+      });
+    }
+
+    renderCustomShopLinksList();
+    syncTikTokShopSettingsUI();
+  }
+
+  async function openExternalHttpUrl(url) {
+    if (!url) return;
+    try {
+      const r = await fetch("/api/system/open-external-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })
+      });
+      const d = await r.json();
+      if (!d || !d.ok) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    } catch (_) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  async function openTikTokPortalTarget(target, opts = {}) {
+    const openIn = opts.openIn === "browser" ? "browser" : "linked";
+    try {
+      const r = await fetch("/live-telemetry/open-manager", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target,
+          openIn,
+          tileSideBySide: Boolean(opts.tileSideBySide),
+          reloadUrl: Boolean(opts.reloadUrl)
+        })
+      });
+      const d = await r.json();
+      if ((!d || !d.ok) && opts.fallbackUrl) {
+        openExternalHttpUrl(opts.fallbackUrl);
+      }
+    } catch (_) {
+      if (opts.fallbackUrl) openExternalHttpUrl(opts.fallbackUrl);
+    }
+  }
+
+  function renderCustomShopLinksList() {
+    const listEl = document.getElementById("v39CustomShopLinksList");
+    if (!listEl) return;
+    const links = Array.isArray(prefs.customShopLinks) ? prefs.customShopLinks : [];
+    if (!links.length) {
+      listEl.innerHTML = `<div style="font-size:12px;color:#64748b;">No saved custom links yet.</div>`;
+      return;
+    }
+    listEl.innerHTML = links
+      .map(
+        (item) => `
+        <div class="v39-saved-link-row">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:700;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(item.label)}</div>
+            <div class="mono-readout" style="font-size:11px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(item.url)}</div>
+          </div>
+          <button type="button" class="btn-secondary" data-v39-open-custom-link="${escHtml(item.url)}" style="min-height:28px;padding:2px 10px;font-size:12px;">Open</button>
+          <button type="button" class="btn-secondary" data-v39-copy-custom-link="${escHtml(item.url)}" style="min-height:28px;padding:2px 9px;font-size:12px;">Copy</button>
+          <button type="button" class="btn-secondary" data-v39-del-custom-link="${escHtml(item.id)}" style="min-height:28px;padding:2px 8px;font-size:12px;color:#fda4af;">Remove</button>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  function syncTikTokShopSettingsUI() {
+    const realBadge = document.getElementById("liveSyncStatusBadge");
+    const realHandle = document.getElementById("liveSyncHandleInput");
+    const realBtn = document.getElementById("liveSyncConnectBtn");
+    const realAuto = document.getElementById("liveAutoSyncCheck");
+
+    const setStatus = document.getElementById("v39SetSyncStatusText");
+    const setHandle = document.getElementById("v39SetHandleInput");
+    const setBtn = document.getElementById("v39SetConnectHandleBtn");
+    const setAuto = document.getElementById("v39SetAutoSyncCheck");
+    const navDot = document.getElementById("v39NavTikTokDot");
+
+    const statusTxt = (realBadge?.textContent || "Offline").trim();
+    const isConnected = /connected|live/i.test(statusTxt) && !/offline|error/i.test(statusTxt);
+    const isArmed = /^armed/i.test(statusTxt);
+
+    if (setStatus) {
+      setStatus.textContent = statusTxt;
+      setStatus.style.color = isConnected ? "#34d399" : isArmed ? "#7dd3fc" : "#94a3b8";
+    }
+    if (navDot) {
+      navDot.style.background = isConnected ? "#34d399" : isArmed ? "#38bdf8" : "rgba(148,163,184,0.38)";
+    }
+    if (setHandle && realHandle && document.activeElement !== setHandle && setHandle.value !== realHandle.value) {
+      setHandle.value = realHandle.value;
+    }
+    if (setBtn && realBtn) {
+      setBtn.textContent = (realBtn.textContent || "Connect").trim();
+      setBtn.disabled = Boolean(realBtn.disabled);
+    }
+    if (setAuto && realAuto) {
+      setAuto.checked = Boolean(realAuto.checked);
+    }
+
+    document.querySelectorAll("[data-v39-shop-open-mode]").forEach((b) => {
+      const m = b.getAttribute("data-v39-shop-open-mode");
+      b.classList.toggle("active", (prefs.shopLinksOpenMode || "browser") === m);
+    });
   }
 
   async function importStudioRigObject(parsed) {
@@ -2231,9 +2629,11 @@
     if (parsed.prefs && typeof parsed.prefs === "object") {
       prefs = Object.assign(cloneObj(DEFAULT_PREFS), parsed.prefs);
       prefs.brandFacts = Object.assign(cloneObj(DEFAULT_PREFS.brandFacts), parsed.prefs.brandFacts || {});
+      prefs.customShopLinks = Array.isArray(parsed.prefs.customShopLinks) ? parsed.prefs.customShopLinks : [];
       prefs.hiddenWindows = Object.assign({}, parsed.prefs.hiddenWindows || {});
       savePrefs();
       applyAppearancePrefs();
+      renderCustomShopLinksList();
     }
     if (parsed.docks && typeof parsed.docks === "object") {
       localStorage.setItem(V39_DOCK_KEY, JSON.stringify(parsed.docks));
@@ -2345,6 +2745,7 @@
     if (clkChk) clkChk.checked = Boolean(prefs.pocketClickerMode);
     const grdChk = document.getElementById("v39SetEndGuardCheck");
     if (grdChk) grdChk.checked = Boolean(prefs.endLiveConfirmGuard);
+    syncTikTokShopSettingsUI();
   }
 
   function updateInlineMicMeterTick() {
@@ -2425,7 +2826,10 @@
     }
 
     setInterval(updateInlineMicMeterTick, 120);
-    setInterval(recomputeDynamicDockColumns, 800);
+    setInterval(() => {
+      recomputeDynamicDockColumns();
+      syncTikTokShopSettingsUI();
+    }, 800);
 
     window.xlStudioV39 = {
       getPrefs: () => cloneObj(prefs),

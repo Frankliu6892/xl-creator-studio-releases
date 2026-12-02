@@ -136,7 +136,7 @@ const {
 } = require('./lib/http-utils.js');
 let STUDIO_LISTEN_PORT = parseInt(process.env.XL_STUDIO_PORT || '3100', 10) || 3100;
 const APP_PKG_VERSION = (() => {
-  try { return require('./package.json').version || '3.8.1'; } catch (_) { return '3.8.1'; }
+  try { return require('./package.json').version || '3.8.2'; } catch (_) { return '3.8.2'; }
 })();
 
 const STUDIO_CSP_HEADER =
@@ -5324,16 +5324,47 @@ function handleStudioHttpRequest(req, res) {
     req.on('end', () => {
       let target = 'livecenter';
       let tileSideBySide = false;
+      let openIn = 'linked';
+      let customUrl = '';
+      let reloadUrl = false;
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        if (body.target === 'shop_console') target = 'shop_console';
+        if (typeof body.target === 'string' && /^[a-z0-9_]+$/i.test(body.target)) {
+          target = body.target;
+        }
         if (body.tileSideBySide) tileSideBySide = true;
+        if (body.openIn === 'browser') openIn = 'browser';
+        if (typeof body.customUrl === 'string') customUrl = body.customUrl.trim();
+        if (body.reloadUrl) reloadUrl = true;
       } catch (e) {}
       if (global.xlLiveManagerController && typeof global.xlLiveManagerController.openWindow === 'function') {
-        const st = global.xlLiveManagerController.openWindow(target, { tileSideBySide });
+        const st = global.xlLiveManagerController.openWindow(target, { tileSideBySide, openIn, customUrl, reloadUrl });
         return sendJson(res, 200, { ok: true, state: st });
       }
       return sendJson(res, 200, { ok: false, error: 'Desktop LIVE Manager controller unavailable' });
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && cleanUrl === '/api/system/open-external-url') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const rawUrl = String(body.url || '').trim();
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          return sendJson(res, 400, { ok: false, error: 'Only HTTP/HTTPS links are allowed' });
+        }
+        if (typeof global.xlOpenExternalUrl === 'function') {
+          const opened = global.xlOpenExternalUrl(parsed.toString());
+          return sendJson(res, 200, { ok: Boolean(opened), url: parsed.toString() });
+        }
+        return sendJson(res, 200, { ok: false, fallbackBrowserOpen: true, url: parsed.toString() });
+      } catch (_) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid URL' });
+      }
     });
     return;
   }

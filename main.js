@@ -198,7 +198,7 @@ function broadcastUpdateState() {
 }
 
 function setupAutoUpdater() {
-  const currentVersion = app.getVersion ? app.getVersion() : "3.8.1";
+  const currentVersion = app.getVersion ? app.getVersion() : "3.8.2";
   const feedUrl = getConfiguredUpdateFeedUrl();
 
   global.xlUpdaterState = {
@@ -698,13 +698,57 @@ async function createWindow() {
       .catch(() => {});
   });
 
+  const TIKTOK_PORTAL_URLS = {
+    livecenter: "https://livecenter.tiktok.com/",
+    shop_console: "https://seller-us.tiktok.com/compass/live-Streaming",
+    seller_center: "https://seller-us.tiktok.com/",
+    shop_products: "https://seller-us.tiktok.com/product/manage",
+    shop_orders: "https://seller-us.tiktok.com/order",
+    shop_promotions: "https://seller-us.tiktok.com/promotion/marketing-tools",
+    live_analytics: "https://seller-us.tiktok.com/compass/live-analysis",
+    affiliate_center: "https://affiliate-us.tiktok.com/",
+    gmv_max_ads: "https://ads.tiktok.com/",
+    tiktok_studio: "https://www.tiktok.com/tiktokstudio"
+  };
+
+  function isTrustedTikTokPortalUrl(rawUrl) {
+    try {
+      const u = new URL(String(rawUrl || ""));
+      if (u.protocol !== "https:") return false;
+      const h = u.hostname.toLowerCase();
+      return (
+        h === "tiktok.com" ||
+        h.endsWith(".tiktok.com") ||
+        h === "tiktokshop.com" ||
+        h.endsWith(".tiktokshop.com")
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  global.xlOpenExternalUrl = (rawUrl) => {
+    try {
+      const u = new URL(String(rawUrl || "").trim());
+      if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+      shell.openExternal(u.toString());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
   global.xlLiveManagerController = {
     isOpen: () => Boolean(liveManagerWindow && !liveManagerWindow.isDestroyed()),
     openWindow: (target = "livecenter", opts = {}) => {
-      const targetUrl =
-        target === "shop_console"
-          ? "https://seller-us.tiktok.com/compass/live-Streaming"
-          : "https://livecenter.tiktok.com/";
+      let targetUrl = TIKTOK_PORTAL_URLS[target] || TIKTOK_PORTAL_URLS.livecenter;
+      if (opts && opts.customUrl && isTrustedTikTokPortalUrl(opts.customUrl)) {
+        targetUrl = String(opts.customUrl).trim();
+      }
+      if (opts && opts.openIn === "browser") {
+        shell.openExternal(targetUrl);
+        return { open: true, url: targetUrl, external: true };
+      }
       const openHidden = Boolean(opts && opts.background);
       const tileSideBySide = Boolean(opts && opts.tileSideBySide);
 
@@ -735,7 +779,9 @@ async function createWindow() {
 
       if (liveManagerWindow && !liveManagerWindow.isDestroyed()) {
         if (!openHidden) {
-          if (opts && opts.reloadUrl) liveManagerWindow.loadURL(targetUrl).catch(() => {});
+          const curUrl = liveManagerWindow.webContents.getURL() || "";
+          const shouldNavigate = Boolean(opts && opts.reloadUrl) || (target !== "livecenter" && curUrl !== targetUrl);
+          if (shouldNavigate) liveManagerWindow.loadURL(targetUrl).catch(() => {});
           if (liveManagerWindow.isMinimized()) liveManagerWindow.restore();
           applySideBySideTilingIfRequested();
           liveManagerWindow.show();
