@@ -3425,7 +3425,7 @@
           <div class="view-menu-divider"></div>
           <div class="view-menu-section-label">Support &amp; Version</div>
           <button id="copyDiagnosticsMenuBtn" type="button" class="btn-popout" title="Copy redacted hardware, encoder, ASR, and log diagnostics to clipboard">Copy Diagnostics</button>
-          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for software updates">v3.6.0</button>
+          <button id="appUpdateBtn" type="button" class="btn-popout" title="Click to check for software updates">v3.7.0</button>
           <button id="uninstallAppMenuBtn" type="button" class="btn-popout" style="color:#fda4af;" title="Uninstall XL Creator Studio">Uninstall App...</button>
           <span id="lanUrlPill" class="lan-url-pill" data-url="" title="Click to copy local Studio URL">Local Studio</span>
         </div>
@@ -4773,10 +4773,10 @@
           <button type="button" id="liveSyncConnectBtn" class="btn-primary-rec" style="flex:0 0 auto;min-height:28px;padding:3px 12px !important;font-size:11px !important;border-radius:6px !important;">Connect</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:4px;">
-          <button type="button" id="openLiveManagerBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;" title="Open linked TikTok LIVE Manager window (syncs Orders, Pinned Product, Flash Timer &amp; Stream Key)">LIVE Manager</button>
-          <button type="button" id="openShopConsoleBtn" class="seg-mini-btn" style="padding:4px 6px;font-size:10.2px;" title="Open linked TikTok Shop Seller Center LIVE Console">Shop Console</button>
-          <button type="button" id="copyChromeSyncBtn" class="seg-mini-btn" style="padding:4px 7px;font-size:10px;" title="Copy 1-click sync snippet if TikTok LIVE Manager is open in external Chrome">Chrome</button>
+        <div id="v37SyncToolsRow" style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" id="openLiveManagerBtn" class="seg-mini-btn" style="flex:1 1 auto;padding:5px 8px;font-size:12px;white-space:nowrap;justify-content:center;" title="Open linked TikTok LIVE Manager window (syncs Orders, Pinned Product, Flash Timer &amp; Stream Key)">LIVE Manager</button>
+          <button type="button" id="openShopConsoleBtn" class="seg-mini-btn" style="flex:1 1 auto;padding:5px 8px;font-size:12px;white-space:nowrap;justify-content:center;" title="Open linked TikTok Shop Seller Center LIVE Console">Shop Console</button>
+          <button type="button" id="copyChromeSyncBtn" class="seg-mini-btn" style="flex:0 1 auto;padding:5px 9px;font-size:12px;white-space:nowrap;justify-content:center;" title="Copy 1-click sync snippet if TikTok LIVE Manager is open in external Chrome">Chrome</button>
         </div>
 
         <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:rgba(255,255,255,0.72);cursor:pointer;">
@@ -11069,10 +11069,10 @@
           return;
         }
         if (parsed.leftW && workspaceGrid) {
-          workspaceGrid.style.setProperty("--left-pane-w", `${Math.max(250, Math.min(520, Number(parsed.leftW)))}px`);
+          workspaceGrid.style.setProperty("--left-pane-w", `${Math.max(292, Math.min(520, Number(parsed.leftW)))}px`);
         }
         if (parsed.rightW && workspaceGrid) {
-          workspaceGrid.style.setProperty("--right-pane-w", `${Math.max(250, Math.min(520, Number(parsed.rightW)))}px`);
+          workspaceGrid.style.setProperty("--right-pane-w", `${Math.max(292, Math.min(520, Number(parsed.rightW)))}px`);
         }
         forceLeftDockCollapsed = Boolean(parsed.forceLeftDockCollapsed);
         forceRightDockCollapsed = Boolean(parsed.forceRightDockCollapsed);
@@ -11201,7 +11201,9 @@
       });
       window.addEventListener("mousemove", (e) => {
         if (!resizingLeft) return;
-        const w = Math.max(250, Math.min(520, e.clientX));
+        const curRight = rightDock && rightDock.offsetParent !== null ? rightDock.getBoundingClientRect().width : 0;
+        const maxLeft = Math.max(292, Math.min(520, window.innerWidth - curRight - 280));
+        const w = Math.max(292, Math.min(maxLeft, e.clientX));
         workspaceGrid.style.setProperty("--left-pane-w", `${w}px`);
       });
       window.addEventListener("mouseup", () => {
@@ -11223,7 +11225,9 @@
       });
       window.addEventListener("mousemove", (e) => {
         if (!resizingRight) return;
-        const w = Math.max(250, Math.min(520, window.innerWidth - e.clientX));
+        const curLeft = leftDock && leftDock.offsetParent !== null ? leftDock.getBoundingClientRect().width : 0;
+        const maxRight = Math.max(292, Math.min(520, window.innerWidth - curLeft - 280));
+        const w = Math.max(292, Math.min(maxRight, window.innerWidth - e.clientX));
         workspaceGrid.style.setProperty("--right-pane-w", `${w}px`);
       });
       window.addEventListener("mouseup", () => {
@@ -11766,13 +11770,13 @@
     // Auto-Updater & Package Download Listener
     const appUpdateBtn = document.getElementById("appUpdateBtn");
     const topInstallUpdateBtn = document.getElementById("topInstallUpdateBtn");
-    let currentUpdateState = { status: "idle", currentVersion: "3.6.0", latestVersion: "3.6.0", percent: 0 };
+    let currentUpdateState = { status: "idle", currentVersion: "3.7.0", latestVersion: "3.7.0", percent: 0 };
     let updateResetTimer = null;
 
     function applyUpdateButtonState(uState) {
       if (!uState || !appUpdateBtn) return;
       currentUpdateState = uState;
-      const ver = uState.currentVersion || "3.6.0";
+      const ver = uState.currentVersion || "3.7.0";
       const nextVer = uState.latestVersion || ver;
       if (updateResetTimer) {
         clearTimeout(updateResetTimer);
@@ -12011,10 +12015,9 @@
         btn.addEventListener("click", () => {
           workspaceMode = btn.getAttribute("data-ws-mode") === "video" ? "video" : "live";
           try { localStorage.setItem("xl_v2_ws_mode", workspaceMode); } catch (e) {}
-          if (workspaceMode === "live") {
-            setSafeZoneGuideMode("tiktok-live", true);
-          } else {
-            setSafeZoneGuideMode("tiktok-fyp", true);
+          const guideWasOff = (localStorage.getItem("xl_studio_guide_mode") || "") === "off";
+          if (!guideWasOff) {
+            setSafeZoneGuideMode(workspaceMode === "live" ? "tiktok-live" : "tiktok-fyp", true);
           }
           applyWorkspaceAndTabUI();
         });
@@ -14967,5 +14970,6 @@
   <script src="/public/js/v34-studio-ui.js"></script>
   <script src="/public/js/v35-studio-ui.js"></script>
   <script src="/public/js/v36-auction-and-music.js"></script>
+  <script src="/public/js/v37-simplified-ux.js"></script>
 </body>
 </html>

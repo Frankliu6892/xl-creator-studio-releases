@@ -197,7 +197,7 @@ function broadcastUpdateState() {
 }
 
 function setupAutoUpdater() {
-  const currentVersion = app.getVersion ? app.getVersion() : "3.6.0";
+  const currentVersion = app.getVersion ? app.getVersion() : "3.7.0";
   const feedUrl = getConfiguredUpdateFeedUrl();
 
   global.xlUpdaterState = {

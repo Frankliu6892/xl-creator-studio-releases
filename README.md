@@ -1,9 +1,9 @@
 # XL Creator Studio
 
-**XL Creator Studio (`v3.6.0`)** is a free, open-source 9:16 vertical TikTok LIVE broadcaster, eye-line teleprompter, `-14 LUFS` broadcast audio mastering suite, and short-form video studio for Windows 10/11 (64-bit).
+**XL Creator Studio (`v3.7.0`)** is a free, open-source 9:16 vertical TikTok LIVE broadcaster, eye-line teleprompter, `-14 LUFS` broadcast audio mastering suite, and short-form video studio for Windows 10/11 (64-bit).
 
 - **Website & Download Page**: [https://xlexhibitproduction.com/creator-studio](https://xlexhibitproduction.com/creator-studio)
-- **Latest Windows Release**: [GitHub Releases (`v3.6.0`)](https://github.com/Frankliu6892/xl-creator-studio-releases/releases/latest)
+- **Latest Windows Release**: [GitHub Releases (`v3.7.0`)](https://github.com/Frankliu6892/xl-creator-studio-releases/releases/latest)
 - **License**: [MIT License](./LICENSE)
 
 ---

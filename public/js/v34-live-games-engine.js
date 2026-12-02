@@ -3,7 +3,8 @@
 // 7 TikTok-Shop-Compliant Games • 8 Visual Skins • 8-Handle Customizable Stage Perimeter
 // ============================================================================
 (function initXlV34LiveGamesEngine() {
-  const SAFE_ZONE = { minX: 24, minY: 104, maxX: 462, maxY: 680 };
+  const HIDDEN_COUNTER_Y = -99999;
+  const SAFE_ZONE = { minX: 8, minY: 104, maxX: 532, maxY: 680 };
   const STAGE_W = 540;
   const STAGE_H = 960;
 
@@ -606,67 +607,48 @@
 
     tCtx.save();
 
-    // 1. Perimeter Backdrop & Frame Style
-    if (globalPerimeterStyle.frameStyle !== "none" || op > 0.02) {
+    // Helper: Words always get a crisp pill background + border for high visibility,
+    // while the 3D game prop itself floats over the video with NO outer container box or background.
+    function drawGameWordPill(txt, centerX, centerY, maxW, opts) {
+      if (centerY === HIDDEN_COUNTER_Y) return; // bottom counter text removed
+      const o = opts || {};
+      const fontStr = o.font || `700 ${10 * s}px ui-monospace, monospace`;
       tCtx.save();
-      if (op > 0.02) {
-        const bgGrad = tCtx.createLinearGradient(bx, by, bx, by + bh);
-        bgGrad.addColorStop(0, `rgba(22, 26, 38, ${op})`);
-        bgGrad.addColorStop(1, `rgba(10, 12, 19, ${Math.min(0.96, op + 0.08)})`);
-        tCtx.shadowColor = "rgba(0,0,0,0.48)";
-        tCtx.shadowBlur = 14 * s;
-        tCtx.shadowOffsetY = 4 * s;
-        tCtx.fillStyle = bgGrad;
-        tCtx.beginPath();
-        tCtx.roundRect(bx, by, bw, bh, rad);
-        tCtx.fill();
-      }
+      tCtx.font = fontStr;
+      const measured = tCtx.measureText(txt).width;
+      const padH = (o.padX || 10) * s;
+      const pillH = (o.height || 20) * s;
+      const pillW = Math.min(maxW || (bw - 4 * s), Math.max(44 * s, measured + padH * 2));
+      const px = centerX - pillW / 2;
+      const py = centerY - pillH / 2;
+      const r = pillH / 2;
+
+      tCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+      tCtx.shadowBlur = 8 * s;
+      tCtx.shadowOffsetY = 2 * s;
+      tCtx.fillStyle = o.bg || "rgba(12, 16, 26, 0.88)";
+      tCtx.beginPath();
+      tCtx.roundRect(px, py, pillW, pillH, r);
+      tCtx.fill();
+
       tCtx.shadowBlur = 0;
       tCtx.shadowOffsetY = 0;
-      if (globalPerimeterStyle.frameStyle === "glow") {
-        tCtx.shadowColor = isDone ? "rgba(52,211,153,0.7)" : "rgba(37,244,238,0.55)";
-        tCtx.shadowBlur = 14 * s;
-        tCtx.strokeStyle = isDone ? "#34d399" : "#25f4ee";
-        tCtx.lineWidth = 1.8 * s;
-        tCtx.beginPath();
-        tCtx.roundRect(bx, by, bw, bh, rad);
-        tCtx.stroke();
-      } else if (globalPerimeterStyle.frameStyle === "glass" || globalPerimeterStyle.frameStyle === "hairline") {
-        tCtx.strokeStyle = isDone ? "rgba(52,211,153,0.85)" : "rgba(255,255,255,0.18)";
-        tCtx.lineWidth = 1.2 * s;
-        tCtx.beginPath();
-        tCtx.roundRect(bx, by, bw, bh, rad);
-        tCtx.stroke();
-      }
+      tCtx.strokeStyle = o.border || "rgba(255, 255, 255, 0.28)";
+      tCtx.lineWidth = (o.borderWidth || 1.3) * s;
+      tCtx.beginPath();
+      tCtx.roundRect(px, py, pillW, pillH, r);
+      tCtx.stroke();
+
+      tCtx.fillStyle = o.color || "#f8fafc";
+      tCtx.textAlign = "center";
+      tCtx.textBaseline = "middle";
+      tCtx.fillText(txt, centerX, centerY + 0.5 * s, pillW - padH * 1.3);
       tCtx.restore();
     }
 
-    // Clip interior content to Perimeter Box
-    tCtx.beginPath();
-    tCtx.roundRect(bx, by, bw, bh, Math.max(4 * s, rad));
-    tCtx.clip();
-
-    // 2. Top Frosted Header Pill inside Perimeter
-    const headTxt = sanitizeGameText(
-      isDone
-        ? st.params.unlockBanner
-        : remTimerSec !== null
-        ? `${st.params.headline} • ${remTimerSec}s`
-        : st.params.headline
-    );
-    const headerH = 24 * s;
-    tCtx.fillStyle = isDone ? "rgba(6, 78, 59, 0.92)" : "rgba(15, 19, 29, 0.88)";
-    tCtx.beginPath();
-    tCtx.roundRect(bx + 6 * s, by + 6 * s, bw - 12 * s, headerH, 12 * s);
-    tCtx.fill();
-    tCtx.fillStyle = isDone ? "#6ee7b7" : "#f8fafc";
-    tCtx.font = `800 ${Math.max(8.5, Math.min(11, b.w * 0.055)) * s}px system-ui, sans-serif`;
-    tCtx.textAlign = "center";
-    tCtx.textBaseline = "middle";
-    tCtx.fillText(headTxt, bx + bw / 2, by + 6 * s + headerH / 2, bw - 22 * s);
-
-    const innerTop = b.y + 36;
-    const innerBot = b.y + b.h - 24;
+    // Top headline text removed: the 3D prop floats on its own; only the bottom counter pill remains.
+    const innerTop = b.y + 10;
+    const innerBot = b.y + b.h - 8;
     const innerH = Math.max(60, innerBot - innerTop);
     const cx = b.x + b.w / 2;
 
@@ -804,11 +786,13 @@
         tCtx.fill();
       }
 
-      // Bottom numerical readout
-      tCtx.fillStyle = "#e2e8f0";
-      tCtx.font = `700 ${10 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`${Math.round(st.params.currentVal)} / ${st.params.targetGoal} (${pct}%)`, bx + bw / 2, (b.y + b.h - 10) * s);
+      // Bottom numerical readout pill (background + border on words)
+      drawGameWordPill(
+        `${Math.round(st.params.currentVal)} / ${st.params.targetGoal} (${pct}%)`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "filler_game") {
       const skin = st.skin || "cup_pour";
       fallingTokens = fallingTokens.filter((p) => {
@@ -922,23 +906,32 @@
           tCtx.fill();
         }
       }
-      tCtx.fillStyle = "#e2e8f0";
-      tCtx.font = `700 ${10 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Shares (${pct}%)`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        `${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Shares (${pct}%)`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "tug_of_war") {
       const padX = 16;
       const tx = b.x + padX;
       const tw = Math.max(80, b.w - padX * 2);
       const ty = b.y + b.h * 0.58;
 
-      tCtx.font = `800 ${9.8 * s}px system-ui, sans-serif`;
-      tCtx.fillStyle = "#67e8f9";
-      tCtx.textAlign = "left";
-      tCtx.fillText(sanitizeGameText(st.params.optionA, "A: #01"), tx * s, (ty - 22) * s, (tw * 0.46) * s);
-      tCtx.fillStyle = "#fda4af";
-      tCtx.textAlign = "right";
-      tCtx.fillText(sanitizeGameText(st.params.optionB, "B: #02"), (tx + tw) * s, (ty - 22) * s, (tw * 0.46) * s);
+      drawGameWordPill(
+        sanitizeGameText(st.params.optionA, "A: #01"),
+        (tx + tw * 0.24) * s,
+        (ty - 24) * s,
+        (tw * 0.47) * s,
+        { font: `800 ${9.6 * s}px system-ui, sans-serif`, height: 19, padX: 8, color: "#67e8f9", border: "rgba(37,244,238,0.45)" }
+      );
+      drawGameWordPill(
+        sanitizeGameText(st.params.optionB, "B: #02"),
+        (tx + tw * 0.76) * s,
+        (ty - 24) * s,
+        (tw * 0.47) * s,
+        { font: `800 ${9.6 * s}px system-ui, sans-serif`, height: 19, padX: 8, color: "#fda4af", border: "rgba(254,44,85,0.45)" }
+      );
 
       tCtx.fillStyle = "#060911";
       tCtx.strokeStyle = "rgba(255,255,255,0.22)";
@@ -968,30 +961,32 @@
       tCtx.arc(orbX * s, ty * s, 14 * s, 0, Math.PI * 2);
       tCtx.fill();
 
-      tCtx.fillStyle = "#cbd5e1";
-      tCtx.font = `700 ${9.5 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`A: ${st.params.votesA || 0}  |  B: ${st.params.votesB || 0}`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        `A: ${st.params.votesA || 0}  |  B: ${st.params.votesB || 0}`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "ice_melt") {
       const cy = innerTop + innerH / 2;
       const cw = Math.min(b.w - 24, 184);
       const ch = Math.min(innerH - 12, 106);
 
-      tCtx.fillStyle = "#0f172a";
-      tCtx.strokeStyle = isDone ? "#34d399" : "#fe2c55";
-      tCtx.lineWidth = 1.6 * s;
-      tCtx.beginPath();
-      tCtx.roundRect((cx - cw / 2) * s, (cy - ch / 2) * s, cw * s, ch * s, 10 * s);
-      tCtx.fill();
-      tCtx.stroke();
-
-      tCtx.fillStyle = "#fda4af";
-      tCtx.font = `800 ${9.5 * s}px system-ui, sans-serif`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(sanitizeGameText(st.params.optionA, "NEXT HERO DROP"), cx * s, (cy - ch * 0.2) * s, (cw - 12) * s);
-      tCtx.fillStyle = "#ffffff";
-      tCtx.font = `800 ${12 * s}px system-ui, sans-serif`;
-      tCtx.fillText(sanitizeGameText(st.params.optionB, "Flash Bundle"), cx * s, (cy + ch * 0.14) * s, (cw - 12) * s);
+      // No backing card: reveal words sit in their own pills behind the melting 3D ice block
+      drawGameWordPill(
+        sanitizeGameText(st.params.optionA, "NEXT HERO DROP"),
+        cx * s,
+        (cy - ch * 0.2) * s,
+        (cw - 8) * s,
+        { font: `800 ${9.5 * s}px system-ui, sans-serif`, height: 19, padX: 8, color: "#fda4af", border: "rgba(254,44,85,0.45)" }
+      );
+      drawGameWordPill(
+        sanitizeGameText(st.params.optionB, "Flash Bundle"),
+        cx * s,
+        (cy + ch * 0.14) * s,
+        (cw - 8) * s,
+        { font: `800 ${11.5 * s}px system-ui, sans-serif`, height: 23, padX: 10, color: "#ffffff" }
+      );
 
       if (!isDone) {
         const shrink = 1 - ratio * 0.22;
@@ -1009,10 +1004,12 @@
         }
         tCtx.restore();
       }
-      tCtx.fillStyle = "#e2e8f0";
-      tCtx.font = `700 ${9.5 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`Frost Melted: ${pct}%`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        `Frost Melted: ${pct}%`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "conveyor") {
       const cy = innerTop + innerH / 2;
       if (isSpriteReady("conveyor")) {
@@ -1025,14 +1022,7 @@
       const bayH = Math.min(92, innerH - 8);
       const bayY = cy - bayH / 2;
 
-      tCtx.fillStyle = "rgba(9,13,22,0.9)";
-      tCtx.strokeStyle = isDone ? "#34d399" : "#38bdf8";
-      tCtx.lineWidth = 1.6 * s;
-      tCtx.beginPath();
-      tCtx.roundRect(bayX * s, bayY * s, bayW * s, bayH * s, 8 * s);
-      tCtx.fill();
-      tCtx.stroke();
-
+      // No bay container box: dispatched parcels stack directly next to the 3D conveyor
       const boxes = Math.round(ratio * 9);
       const cellW = (bayW - 18) / 3;
       const cellH = (bayH - 22) / 3;
@@ -1044,10 +1034,12 @@
         tCtx.roundRect((bayX + 7 + col * (cellW + 2)) * s, (bayY + bayH - 8 - (row + 1) * cellH) * s, (cellW - 2) * s, (cellH - 3) * s, 2.5 * s);
         tCtx.fill();
       }
-      tCtx.fillStyle = "#e2e8f0";
-      tCtx.font = `700 ${9.5 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Orders Dispatched`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        `${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Orders Dispatched`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "vault_dial") {
       const cy = innerTop + innerH / 2 - 2;
       const maxR = Math.min(b.w, innerH) * 0.42;
@@ -1065,10 +1057,12 @@
       tCtx.arc(cx * s, cy * s, maxR * 0.92 * s, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
       tCtx.stroke();
 
-      tCtx.fillStyle = "#e2e8f0";
-      tCtx.font = `700 ${9.5 * s}px ui-monospace, monospace`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(`${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Locked (${pct}%)`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        `${Math.round(st.params.currentVal)} / ${st.params.targetGoal} Locked (${pct}%)`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     } else if (gid === "spec_sprint") {
       const nodes = Math.max(4, Math.min(16, Number(st.params.targetGoal) || 10));
       const lit = Math.round(ratio * nodes);
@@ -1081,18 +1075,27 @@
         const nx = cx + Math.cos(a) * rx;
         const ny = arcCy + Math.sin(a) * ry;
         const on = i < lit;
-        tCtx.fillStyle = on ? (isDone ? "#34d399" : "#25f4ee") : "rgba(255,255,255,0.14)";
+        tCtx.fillStyle = on ? (isDone ? "#34d399" : "#25f4ee") : "rgba(15,23,42,0.78)";
+        tCtx.strokeStyle = on ? "#ffffff" : "rgba(255,255,255,0.32)";
+        tCtx.lineWidth = 1.2 * s;
         tCtx.beginPath();
         tCtx.arc(nx * s, ny * s, 7.5 * s, 0, Math.PI * 2);
         tCtx.fill();
+        tCtx.stroke();
       }
-      tCtx.fillStyle = "#ffffff";
-      tCtx.font = `800 ${18 * s}px system-ui, sans-serif`;
-      tCtx.textAlign = "center";
-      tCtx.fillText(sanitizeGameText(st.params.specDisplay || st.params.specKeyword, "24 HRS"), cx * s, (arcCy - 18) * s, (b.w - 24) * s);
-      tCtx.fillStyle = "#cbd5e1";
-      tCtx.font = `700 ${9.5 * s}px ui-monospace, monospace`;
-      tCtx.fillText(`${lit} / ${nodes} Verified Chat Answers`, bx + bw / 2, (b.y + b.h - 10) * s);
+      drawGameWordPill(
+        sanitizeGameText(st.params.specDisplay || st.params.specKeyword, "24 HRS"),
+        cx * s,
+        (arcCy - 20) * s,
+        (b.w - 16) * s,
+        { font: `800 ${15 * s}px system-ui, sans-serif`, height: 28, padX: 14, color: "#ffffff", border: "rgba(37,244,238,0.5)" }
+      );
+      drawGameWordPill(
+        `${lit} / ${nodes} Verified Chat Answers`,
+        bx + bw / 2,
+        HIDDEN_COUNTER_Y,
+        bw - 4 * s
+      );
     }
 
     // 4. Celebratory Confetti/Sparkles Physics Overlay inside Perimeter

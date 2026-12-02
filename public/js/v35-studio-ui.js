@@ -152,16 +152,19 @@
 
   function mountHeaderSecurityPill() {
     if (document.getElementById("tiktokSecShieldPill")) return;
-    const deckBtn =
-      document.getElementById("openDeckControllerModalBtn") ||
-      document.querySelector("[id*='PinPrompter'], #pinPrompterBtn");
+    const menuEl = document.getElementById("viewDropdownMenu");
+    const diagBtn = document.getElementById("copyDiagnosticsMenuBtn");
     const pill = document.createElement("button");
     pill.type = "button";
     pill.id = "tiktokSecShieldPill";
+    pill.className = "btn-popout";
+    pill.style.cssText = "width:100%;justify-content:flex-start;text-align:left;";
     pill.title = "TikTok Server TLS Encryption, DPAPI Key Vault & Boot Hardware/Network Auto-Tuner (Click to Re-Scan)";
-    pill.textContent = "TLS Ready • Auto-Tuning";
-    if (deckBtn && deckBtn.parentElement) {
-      deckBtn.parentElement.insertBefore(pill, deckBtn);
+    pill.textContent = "Auto-Tune Hardware & Wi-Fi";
+    if (menuEl && diagBtn && diagBtn.parentElement === menuEl) {
+      menuEl.insertBefore(pill, diagBtn);
+    } else if (menuEl) {
+      menuEl.appendChild(pill);
     }
     pill.addEventListener("click", async () => {
       if (!window.xlCamAudioPro || pill.disabled) return;
@@ -242,59 +245,7 @@
   }
 
   function mountEzModeControls() {
-    const ezCard = document.getElementById("module-ez-setup");
-    if (!ezCard || document.getElementById("v35EzEnhancerWrap")) return;
-
-    const wrap = document.createElement("div");
-    wrap.id = "v35EzEnhancerWrap";
-    wrap.style.cssText = "display:flex;flex-direction:column;gap:7px;margin-top:4px;border-top:1px solid rgba(148,163,184,0.14);padding-top:7px;";
-    wrap.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#090e18;border:1px solid rgba(37,244,238,0.22);border-radius:6px;padding:6px 8px;">
-        <span id="v35EzBootStatusText" style="font-size:12px;font-weight:700;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Auto-Tuning System &amp; Wi-Fi...</span>
-        <button type="button" id="v35EzRetestBtn" class="seg-mini-btn" style="padding:4px 9px;min-height:28px;font-size:12px;flex-shrink:0;">Re-Tune</button>
-      </div>
-
-      <div class="grid-2" style="gap:6px;">
-        <div class="control-group">
-          <label class="control-label" for="v35EzScenePreset">Camera Look</label>
-          <select id="v35EzScenePreset">
-            <option value="auto_smart">Auto Smart Crisp</option>
-            <option value="true_color">True Product Color</option>
-            <option value="crisp_macro">Crisp Label Detail</option>
-            <option value="bright_rescue">Low-Light Rescue</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label class="control-label" for="v35EzNrSelect">Noise Reduction</label>
-          <select id="v35EzNrSelect">
-            <option value="clean">Clean Voice</option>
-            <option value="strong">Strong Filter</option>
-            <option value="off">Off</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
-        <button type="button" id="v35EzMacro2xBtn" class="v35-pill-btn" title="Lossless 2x close-up crop from 4K camera sensor">2x Close-Up</button>
-        <button type="button" id="v35EzGreyCardBtn" class="v35-pill-btn" title="Hold an 18% grey card in center of frame to lock true product color & exposure">Grey Card</button>
-        <button type="button" id="v35EzFocusLockBtn" class="v35-pill-btn" title="Lock camera autofocus so close-up products stay sharp">Lock Focus</button>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;">
-        <label class="studio-switch-row" style="padding:4px 8px;background:#090d16;border:1px solid rgba(148,163,184,0.18);border-radius:6px;min-height:30px;">
-          <span style="font-size:12.5px;">Portrait Polish</span>
-          <input type="checkbox" id="v35EzSkinCheck" />
-          <span class="switch-pill"></span>
-        </label>
-        <select id="v35EzAecSelect" title="Echo Cancellation (Auto turns off on headphones for richer voice)" style="font-size:13px;padding:4px 7px;min-height:30px;">
-          <option value="auto">Echo: Auto</option>
-          <option value="on">Echo: On</option>
-          <option value="off">Echo: Off</option>
-        </select>
-        <button type="button" id="v35EzMicTestBtn" class="v35-pill-btn" style="padding:4px 9px;" title="Record 3 seconds and hear your mastered voice">Mic Check</button>
-      </div>
-    `;
-    ezCard.appendChild(wrap);
+    // EZ Mode runs 100% automatic boot tuning without exposing manual DSP/sensor dropdown clutter.
   }
 
   function mountProCameraControls() {
